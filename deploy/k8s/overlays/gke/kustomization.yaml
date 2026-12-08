@@ -1,0 +1,19 @@
+# GKE: three node pools created by scripts/up-gke.sh
+#   infra  (Kafka x3, MinIO x4, ClickHouse, JobManager, monitoring)
+#   flink  (autoscaled 0..N, tainted; exactly one TaskManager per node)
+#   runner (harness, producer, DuckDB oracle, API; tainted)
+# Images are rewritten to the Artifact Registry by scripts/apply.sh.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: [../../base]
+patches:
+  - path: dedicated.yaml
+  - target: {kind: StatefulSet, name: kafka}
+    patch: |
+      - {op: add, path: /spec/volumeClaimTemplates/0/spec/storageClassName, value: premium-rwo}
+  - target: {kind: StatefulSet, name: "minio|clickhouse"}
+    patch: |
+      - {op: add, path: /spec/volumeClaimTemplates/0/spec/storageClassName, value: standard-rwo}
+  - target: {kind: PersistentVolumeClaim, name: finstream-work}
+    patch: |
+      - {op: add, path: /spec/storageClassName, value: premium-rwo}

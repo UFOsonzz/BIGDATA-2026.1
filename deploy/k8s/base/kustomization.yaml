@@ -1,0 +1,30 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: finstream
+labels:
+  - pairs: {app.kubernetes.io/part-of: finstream}
+    includeSelectors: false
+resources:
+  - namespace.yaml
+  - kafka.yaml
+  - minio.yaml
+  - clickhouse.yaml
+  - flink.yaml
+  - runner.yaml
+  - monitoring.yaml
+# Grafana provisioning and dashboards come from the same files the Compose stack uses (render with
+# --load-restrictor LoadRestrictionsNone; deploy/k8s/scripts/apply.sh does this).
+configMapGenerator:
+  - name: grafana-datasources
+    files: [finstream.yml=../../grafana/provisioning/datasources/finstream.yml]
+  - name: grafana-providers
+    files: [finstream.yml=../../grafana/provisioning/dashboards/finstream.yml]
+  - name: grafana-dashboards
+    files:
+      - ../../grafana/dashboards/benchmark.json
+      - ../../grafana/dashboards/global.json
+      - ../../grafana/dashboards/market.json
+      - ../../grafana/dashboards/quant.json
+      - ../../grafana/dashboards/system.json
+# finstream-secrets (MINIO_ROOT_USER, MINIO_ROOT_PASSWORD, CLICKHOUSE_PASSWORD, GRAFANA_PASSWORD) is created by
+# deploy/k8s/scripts/secrets.sh from the local .env and is never rendered into manifests.

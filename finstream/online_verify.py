@@ -12,8 +12,8 @@ def same(a,b,tolerance=1e-8):
     return abs(a-b)<=tolerance*max(1,abs(a))
 
 
-def verify_online(root,input_path,directory,slice_info):
-    out=Path(directory).parent/'online_oracle_cache';out.mkdir(exist_ok=True)
+def verify_online(root,input_path,directory,slice_info,cache=None):
+    out=Path(cache) if cache else Path(directory).parent/'online_oracle_cache';out.mkdir(parents=True,exist_ok=True)
     if not (out/'features.parquet').exists():
         build_features(root,out,input_path,(slice_info['start_us'],slice_info['cutoff_us']))
     con=connection()

@@ -1,34 +1,65 @@
+"""Generate the Grafana dashboards. News/market panels are anchored to the latest window of the selected run
+database (variable `span` = hours back from it), so they do not depend on the dataset's calendar dates."""
 import json
 from pathlib import Path
 
-def panel(title,sql,index,kind='table'):
+RECENT = 'window_end>=(SELECT max(window_end) FROM ${db}.outputs)-${span}*3600000000'
+
+
+def panel(title, sql, index, kind='table'):
     if ' WHERE ' in sql:
-        sql=sql.replace(' WHERE ', ' WHERE window_end>=${__from}*1000 AND window_end<=${__to}*1000 AND ',1)
+        sql = sql.replace(' WHERE ', ' WHERE '+RECENT+' AND ', 1)
     return {'id':index,'title':title,'type':kind,'gridPos':{'x':(index-1)%2*12,'y':(index-1)//2*9,'w':12,'h':9},
             'datasource':{'type':'grafana-clickhouse-datasource','uid':'clickhouse'},
             'targets':[{'refId':'A','rawSql':sql,'queryType':'sql','format':1,'editorType':'sql'}],
             'options':{'showHeader':True}}
 
-base={'schemaVersion':40,'version':1,'timezone':'utc','refresh':'10s','time':{'from':'2025-06-01T00:00:00Z','to':'2025-06-12T00:00:00Z'},
-      'templating':{'list':[{'name':'db','label':'Run database','type':'query','datasource':{'uid':'clickhouse','type':'grafana-clickhouse-datasource'},
-                            'query':"SELECT name FROM system.databases WHERE startsWith(name,'bench_')",'refresh':1},
-                           {'name':'window','type':'custom','query':'15,60,1440','current':{'text':'15','value':'15'}}]}}
-def make(uid,title,panels):
-    Path('deploy/grafana/dashboards/'+uid+'.json').write_text(json.dumps({**base,'uid':uid,'title':title,'panels':panels},indent=2))
+
+def prom(title, expr, index, legend=''):
+    return {'id':index,'title':title,'type':'timeseries','gridPos':{'x':(index-1)%2*12,'y':(index-1)//2*8,'w':12,'h':8},
+            'datasource':{'type':'prometheus','uid':'prometheus'},'targets':[{'refId':'A','expr':expr,'legendFormat':legend}]}
+
+
+base = {'schemaVersion':40,'version':2,'timezone':'utc','refresh':'10s','time':{'from':'now-6h','to':'now'},
+        'templating':{'list':[{'name':'db','label':'Run database','type':'query',
+                               'datasource':{'uid':'clickhouse','type':'grafana-clickhouse-datasource'},
+                               'query':"SELECT name FROM system.databases WHERE startsWith(name,'bench_')",'refresh':1},
+                              {'name':'window','type':'custom','query':'15,60,1440','current':{'text':'15','value':'15'}},
+                              {'name':'span','label':'Hours before latest window','type':'custom','query':'6,24,72,168,1000000',
+                               'current':{'text':'24','value':'24'}}]}}
+
+
+def make(uid, title, panels, **extra):
+    Path('deploy/grafana/dashboards/'+uid+'.json').write_text(json.dumps({**base,'uid':uid,'title':title,'panels':panels,**extra},indent=2))
+
+
 make('global','Global News',[
     panel('Country/event count',"SELECT fromUnixTimestamp64Micro(window_end) time,dimension country,count FROM ${db}.outputs FINAL WHERE metric='country' AND window_minutes=${window} ORDER BY time,country",1),
     panel('CAMEO category distribution',"SELECT dimension category,sum(count) count FROM ${db}.outputs FINAL WHERE metric='category' AND window_minutes=${window} GROUP BY category ORDER BY count DESC",2),
     panel('Themes and source coverage',"SELECT fromUnixTimestamp64Micro(window_end) time,dimension theme,count,sources FROM ${db}.outputs FINAL WHERE metric='theme' AND window_minutes=${window} ORDER BY time DESC,count DESC LIMIT 100",3),
     panel('Entities and actors',"SELECT metric,dimension,count,sources,fromUnixTimestamp64Micro(window_end) time FROM ${db}.outputs FINAL WHERE metric IN ('entity','actor') AND window_minutes=${window} ORDER BY time DESC,count DESC LIMIT 100",4),
     panel('Media attention',"SELECT metric,dimension event_id,count,sources,fromUnixTimestamp64Micro(window_end) time FROM ${db}.outputs FINAL WHERE metric IN ('media','media_article') AND window_minutes=${window} ORDER BY time DESC,count DESC LIMIT 100",5),
-    panel('Geographical concentration (5° cells)',"SELECT dimension cell,count,fromUnixTimestamp64Micro(window_end) time FROM ${db}.outputs FINAL WHERE metric='geo' AND window_minutes=${window} ORDER BY time DESC,count DESC LIMIT 100",6)])
+    panel('Geographical concentration (5° cells)',"SELECT dimension cell,count,fromUnixTimestamp64Micro(window_end) time FROM ${db}.outputs FINAL WHERE metric='geo' AND window_minutes=${window} ORDER BY time DESC,count DESC LIMIT 100",6),
+    {**panel('Topic bursts (Gold, cumulative baseline)',"SELECT fromUnixTimestamp64Micro(window_end) time,topic,count,sources,round(share,5) share,history_windows,round(score,2) score,round(lift,2) lift FROM ${db}.topic_bursts FINAL WHERE window_minutes=${window} AND ranked ORDER BY time DESC,score DESC LIMIT 100",7),
+     'description':'Built by `finstream gold RUN_ID`. Baseline = every complete prior window since the replay start; rows below the minimum history are not ranked.'}])
 make('market','Market Intelligence',[panel('OHLCV',"SELECT dimension symbol,fromUnixTimestamp64Micro(window_end) time,open,high,low,close,volume,buy_volume,sell_volume FROM ${db}.outputs FINAL WHERE metric='market' ORDER BY time DESC LIMIT 300",1)])
-make('quant','Quant Research',[{'id':1,'type':'text','title':'Availability-safe quantitative experiments','gridPos':{'x':0,'y':0,'w':24,'h':12},'options':{'mode':'markdown','content':'Research artifacts: [API](http://localhost:8000/api/research/model_metrics), [protocol](http://localhost:8000/api/research/protocol). M0/M1/M2/M3, chronological purged splits, costs and limitations are exported with every research run. A short dataset cannot establish trading alpha or a 28-day baseline.'}}])
-make('benchmark','Benchmark Summary',[panel('Logical output counts',"SELECT metric,window_minutes,count() logical_keys FROM ${db}.outputs FINAL GROUP BY metric,window_minutes ORDER BY metric,window_minutes",1),panel('Physical rows and revisions',"SELECT metric,count() physical_rows,uniqExact(tuple(dimension,window_minutes,window_end)) logical_keys FROM ${db}.outputs GROUP BY metric",2)])
-make('system','System Monitoring',[{'id':i,'title':title,'type':'timeseries','gridPos':{'x':0,'y':(i-1)*9,'w':24,'h':9},'datasource':{'type':'prometheus','uid':'prometheus'},'targets':[{'refId':'A','expr':expr}]} for i,(title,expr) in enumerate([
- ('Processed input rate','rate(flink_taskmanager_job_task_operator_numRecordsIn[1m])'),
- ('Backpressure time','flink_taskmanager_job_task_backPressuredTimeMsPerSecond'),
- ('Checkpoint duration','flink_jobmanager_job_lastCheckpointDuration'),
- ('JVM heap','flink_taskmanager_Status_JVM_Memory_Heap_Used')],1)])
-
-p=Path('deploy/grafana/dashboards/system.json');d=json.loads(p.read_text());d['time']={'from':'now-30m','to':'now'};p.write_text(json.dumps(d,indent=2))
+make('quant','Quant Research',[{'id':1,'type':'text','title':'Availability-safe quantitative experiments','gridPos':{'x':0,'y':0,'w':24,'h':12},
+     'options':{'mode':'markdown','content':'Research artifacts: [API](http://localhost:8000/api/research/model_metrics), [protocol](http://localhost:8000/api/research/protocol). M0/M1/M2/M3, chronological purged splits, costs and limitations are exported with every research run. Association only; no trading alpha claim.'}}])
+make('benchmark','Benchmark Summary',[
+    panel('Logical output counts',"SELECT metric,window_minutes,count() logical_keys FROM ${db}.outputs FINAL GROUP BY metric,window_minutes ORDER BY metric,window_minutes",1),
+    panel('Physical rows and revisions',"SELECT metric,count() physical_rows,uniqExact(tuple(dimension,window_minutes,window_end)) logical_keys FROM ${db}.outputs GROUP BY metric",2),
+    panel('Sink redelivery (offsets inserted more than once)',"SELECT attempt,count() offset_inserts,uniqExact(partition,offset) distinct_offsets FROM ${db}.attempts GROUP BY attempt ORDER BY attempt",3)])
+make('system','System Monitoring',[
+    prom('Records in per second (per TaskManager)','sum by (tm_id) (rate(flink_taskmanager_job_task_operator_numRecordsIn{operator_name=~".*[Ss]ource.*"}[1m]))',1,'{{tm_id}}'),
+    prom('Kafka source backlog (pendingRecords)','sum(flink_taskmanager_job_task_operator_pendingRecords)',2,'pending'),
+    prom('Kafka consumer-group lag','sum by (consumergroup) (kafka_consumergroup_lag)',3,'{{consumergroup}}'),
+    prom('Backpressured time (ms/s, max per vertex)','max by (task_name) (flink_taskmanager_job_task_backPressuredTimeMsPerSecond)',4,'{{task_name}}'),
+    prom('Busy time (ms/s, max per vertex)','max by (task_name) (flink_taskmanager_job_task_busyTimeMsPerSecond)',5,'{{task_name}}'),
+    prom('Checkpoint duration / size','flink_jobmanager_job_lastCheckpointDuration',6,'duration ms'),
+    prom('Job restarts','flink_jobmanager_job_numRestarts',7,'restarts'),
+    prom('TaskManager CPU load','flink_taskmanager_Status_JVM_CPU_Load',8,'{{pod}}'),
+    prom('TaskManager heap used','flink_taskmanager_Status_JVM_Memory_Heap_Used',9,'{{pod}}'),
+    prom('RocksDB / managed memory used','flink_taskmanager_Status_Flink_Memory_Managed_Used',10,'{{pod}}'),
+    prom('ClickHouse inserted rows/s','rate(ClickHouseProfileEvents_InsertedRows[1m])',11,'rows/s'),
+    prom('Kafka topic end offsets (rate)','sum by (topic) (rate(kafka_topic_partition_current_offset[1m]))',12,'{{topic}}')],
+    time={'from':'now-30m','to':'now'})

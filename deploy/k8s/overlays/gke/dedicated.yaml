@@ -1,0 +1,26 @@
+# A worker is a whole node: the TaskManager may not share a node with another TaskManager.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: flink-taskmanager}
+spec:
+  template:
+    spec:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution: null
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector: {matchLabels: {app: flink, component: taskmanager}}
+              topologyKey: kubernetes.io/hostname
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: kafka}
+spec:
+  template:
+    spec:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution: null
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector: {matchLabels: {app: kafka}}
+              topologyKey: kubernetes.io/hostname

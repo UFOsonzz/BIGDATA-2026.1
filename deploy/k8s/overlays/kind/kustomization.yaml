@@ -1,0 +1,12 @@
+# Local single-node kind cluster for smoke tests: one replica of every service, small requests, no node pools.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: [../../base]
+patches:
+  - path: small.yaml
+  - target: {kind: StatefulSet}
+    patch: |
+      - {op: remove, path: /spec/template/spec/nodeSelector}
+  - target: {kind: Deployment, name: "kafka-exporter|flink-jobmanager|finstream-runner|prometheus|grafana"}
+    patch: |
+      - {op: remove, path: /spec/template/spec/nodeSelector}

@@ -1,241 +1,265 @@
-"""Isolated bounded/paced replay with exact offsets, SQL oracle and preserved failures."""
-import concurrent.futures as cf
+"""Benchmark harness: isolated bounded/paced runs, exact offsets, independent oracle and preserved failures.
+
+A suite YAML defines named input slices, a baseline run configuration and ordered phases of experiments. Each run
+gets its own output topics, ClickHouse database, Iceberg namespace, Kafka consumer groups and evidence directory.
+Drain runs read a shared immutable seed topic with frozen stop offsets; paced runs publish into a per-run topic
+while the job runs. Nothing in the protocol assumes a particular dataset length.
+"""
+import copy
 import csv
 import datetime as dt
+import fnmatch
 import hashlib
-import itertools
 import json
 import os
 from pathlib import Path
 import random
-import shutil
-import subprocess
+import statistics
 import threading
 import time
 import traceback
 import uuid
 
-import numpy as np
 import requests
 import yaml
 
-from .oracle import oracle,verify
-from .prepare import connection,sqlstr
-from .replay import make_slice,create_topics,plan_counts,publish
-from .services import wait_health,namespace,ch
-from .sinks import sink_worker,export_hot,export_cold
+from . import cluster
+from .monitor import FlinkSampler, fault_controller, offered_series, recovery_report, rest, throughput
+from .oracle import digest, metric_windows_arg, oracle, verify, verify_digest
+from .replay import (Progress, create_topics, delete_topics, make_slice, plan_counts, publish,
+                     run_topics, seed_source, topic_partitions, end_offsets)
+from .services import namespace, wait_health
+
+SINK_MODES = {'full':['hot','cold'],'clickhouse':['hot'],'kafka':['kafka'],'blackhole':[]}
+DEFAULT_WINDOWS = [15,60,1440]
 
 
-def rest(path,method='GET',**kwargs):
-    response=requests.request(method,os.getenv('FLINK_URL','http://localhost:8081')+path,timeout=kwargs.pop('timeout',30),**kwargs)
-    response.raise_for_status()
-    return response.json()
-
-
-def submit(topic,counts,cutoff,config,run_dir):
-    jars=rest('/jars')['files']
+def submit(input_topic, output, counts, cutoff, config, run_dir):
+    jars = rest('/jars')['files']
     if jars:
-        jar_id=jars[0]['id']
+        jar_id = jars[0]['id']
     else:
-        # Flink REST uploads keep the submitted artifact in the cluster; no host Java required.
-        result=subprocess.run(['docker','compose','exec','-T','jobmanager','cat','/opt/flink/usrlib/finstream.jar'],check=True,capture_output=True)
-        jar=run_dir/'finstream.jar'
-        jar.write_bytes(result.stdout)
+        # The job jar ships in the Flink image; upload it once through REST (no host Java needed).
+        jar = Path(run_dir)/'finstream.jar'
+        jar.write_bytes(cluster.jar_bytes())
         with jar.open('rb') as stream:
-            upload=rest('/jars/upload','POST',files={'jarfile':('finstream.jar',stream,'application/java-archive')})
-        jar_id=Path(upload['filename']).name
+            upload = rest('/jars/upload','POST',timeout=300,files={'jarfile':('finstream.jar',stream,'application/java-archive')})
+        jar_id = Path(upload['filename']).name
         jar.unlink()
-    args=['--broker','kafka:9092','--input',topic,'--output',topic+'_out','--counts',','.join(map(str,counts)),
-          '--cutoff',str(cutoff),'--parallelism',str(config.get('parallelism',1)),
-          '--window',config.get('window','naive'),'--windows',','.join(map(str,config.get('windows',[15,60,1440]))),
-          '--checkpoint-ms',str(config.get('checkpoint_ms',30000)),'--history-start',str(config.get('history_start_us',0))]
-    model_path=Path('artifacts/research/models.json')
-    protocol_path=Path('artifacts/research/protocol.json')
+    args = ['--broker',os.getenv('KAFKA_BOOTSTRAP_INTERNAL',os.getenv('KAFKA_BOOTSTRAP','kafka:9092')),'--input',input_topic,'--output',output,
+            '--counts',','.join(map(str,counts)),'--cutoff',str(cutoff),'--parallelism',str(config.get('parallelism',1)),
+            '--window',config.get('window','incremental'),'--windows',','.join(map(str,config.get('windows',DEFAULT_WINDOWS))),
+            '--sink','blackhole' if config.get('sink')=='blackhole' else 'kafka',
+            '--latency-every',str(int(config.get('latency_every',0))),
+            '--checkpoint-ms',str(config.get('checkpoint_ms',30000)),'--checkpoint-timeout-ms',str(config.get('checkpoint_timeout_ms',600000)),
+            '--history-start',str(config.get('history_start_us',0))]
+    if metric_windows_arg(config.get('metric_windows')):
+        args += ['--metric-windows',metric_windows_arg(config.get('metric_windows'))]
+    model_path = Path('artifacts/research/models.json')
+    protocol_path = Path('artifacts/research/protocol.json')
     if model_path.exists() and protocol_path.exists():
-        protocol=json.loads(protocol_path.read_text())
-        freeze=int(dt.datetime.fromisoformat(protocol['validation_end_exclusive']).replace(tzinfo=dt.timezone.utc).timestamp()*1e6)
-        args+=['--model-json',model_path.read_text(),'--model-cutoff',str(freeze)]
+        protocol = json.loads(protocol_path.read_text())
+        freeze = int(dt.datetime.fromisoformat(protocol['validation_end_exclusive']).replace(tzinfo=dt.timezone.utc).timestamp()*1e6)
+        args += ['--model-json',model_path.read_text(),'--model-cutoff',str(freeze)]
     try:
         return rest('/jars/'+jar_id+'/run','POST',timeout=300,json={'entryClass':'io.finstream.Job','programArgsList':args,
                     'parallelism':config.get('parallelism',1)})['jobid']
     except requests.ReadTimeout:
-        matches=[j for j in rest('/jobs/overview')['jobs'] if j.get('name')=='FinStream '+topic]
+        matches = [j for j in rest('/jobs/overview')['jobs'] if j.get('name')=='FinStream '+output]
         if matches:
             return matches[-1]['jid']
         raise
 
 
-def kill_trigger(job_id,kind,directory,done,errors,timeout=600):
-    timeline=[]
-    def event(name,**values):
-        timeline.append({'event':name,'wall_ms':time.time_ns()//1000000,**values})
-        (directory/'fault_timeline.json').write_text(json.dumps(timeline,indent=2))
-    try:
-        deadline=time.monotonic()+timeout
-        while time.monotonic()<deadline and not done.is_set():
-            checkpoints=rest(f'/jobs/{job_id}/checkpoints')
-            history=checkpoints.get('history',[])
-            eligible=[c for c in history if c.get('status')==('IN_PROGRESS' if kind=='in_progress' else 'COMPLETED')]
-            if eligible:
-                trigger=eligible[0]
-                event('trigger',checkpoint_id=trigger['id'],checkpoint_status=trigger['status'])
-                target='clickhouse' if kind=='sink' else 'taskmanager'
-                ids=subprocess.check_output(['docker','compose','ps','-q',target],text=True).split()
-                if not ids:
-                    raise RuntimeError('Fault target is not running: '+target)
-                victim=sorted(ids)[0]
-                subprocess.run(['docker','kill','-s','SIGKILL',victim],check=True,capture_output=True)
-                event('kill',service=target,container_id=victim)
-                # A sink outage and a worker loss are measured as separate protocols.
-                time.sleep(5)
-                subprocess.run(['docker','start',victim],check=True,capture_output=True)
-                event('restart_requested',service=target)
-                return
-            time.sleep(.1)
-        errors.append('Fault INVALID: requested checkpoint trigger was not reached before job ended/timeout')
-        event('trigger_not_reached')
-    except Exception as e:
-        errors.append('Fault controller: '+str(e))
-        event('controller_error',error=str(e))
+def accumulator_digest(job_id):
+    groups = {}
+    for acc in rest(f'/jobs/{job_id}/accumulators').get('user-task-accumulators',[]):
+        parts = acc['name'].split('|')
+        if len(parts) != 4 or parts[0] != 'digest':
+            continue
+        group = groups.setdefault(f'{parts[1]}|{parts[2]}',{'keys':0,'count':0,'sources':0,'open':0.,'close':0.,'volume':0.})
+        group[parts[3]] = float(acc['value']) if parts[3] in ('open','close','volume') else int(float(acc['value']))
+    return groups
 
 
-def run_one(config,replay_path,slice_info,directory):
-    directory=Path(directory)
-    directory.mkdir(parents=True,exist_ok=False)
-    run_id=directory.name
-    topic='fs_'+run_id
-    partitions=int(config.get('partitions',8))
-    counts=plan_counts(replay_path,partitions)
-    snapshot={'config':config,'slice':slice_info,'offsets':counts,'run_id':run_id,'protocol':'bounded' if not config.get('speed',0) else 'paced-bounded',
-              'host':{'cpu_count':os.cpu_count(),'affinity':sorted(os.sched_getaffinity(0)),'platform':os.uname().release}}
-    (directory/'manifest.json').write_text(json.dumps(snapshot,indent=2))
-    (directory/'offsets.json').write_text(json.dumps({'topic':topic,'start':[0]*partitions,'stop':counts},indent=2))
-    completed=threading.Event()
-    errors=[]
-    pool=cf.ThreadPoolExecutor(max_workers=5)
-    threads=[]
-    job_id=None
-    started=time.monotonic()
-    status='FAIL'
-    resource_done=threading.Event()
-    resource_thread=None
+def oracle_cache(suite_dir, slice_name, slice_path, slice_info, cfg):
+    key = json.dumps({'slice':slice_info['input_sha256'],'cutoff':slice_info['cutoff_us'],'windows':cfg.get('windows',DEFAULT_WINDOWS),
+                      'metric_windows':cfg.get('metric_windows') or {}},sort_keys=True)
+    path = Path(suite_dir)/'oracle'/f"{slice_name}_{hashlib.sha256(key.encode()).hexdigest()[:10]}.parquet"
+    path.parent.mkdir(exist_ok=True)
+    if not path.exists():
+        started = time.monotonic()
+        counts = oracle(slice_path, str(path)+'.part', slice_info['cutoff_us'], cfg.get('windows',DEFAULT_WINDOWS),
+                        metric_windows=cfg.get('metric_windows'))
+        Path(str(path)+'.part').replace(path)
+        path.with_suffix('.json').write_text(json.dumps({'records_by_kind':counts,'seconds':time.monotonic()-started,'key':json.loads(key)},indent=2))
+    digest_path = path.with_suffix('.digest.json')
+    if not digest_path.exists():
+        digest_path.write_text(json.dumps(digest(path)))
+    return path, json.loads(digest_path.read_text())
+
+
+def run_one(cfg, slice_name, slice_path, slice_info, directory, suite_dir):
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=False)
+    run_id = directory.name
+    output = 'fs_'+run_id+'_out'
+    partitions = int(cfg.get('partitions',16))
+    sink = cfg.get('sink','full')
+    verify_mode = cfg.get('verify','full')
+    paced = bool(cfg.get('speed') or cfg.get('rate'))
+    fault = cfg.get('fault') if cfg.get('fault') not in (None,'','none') else None
+    started = time.monotonic()
+    status, errors, job_id = 'FAIL', [], None
+    done, resource_done = threading.Event(), threading.Event()
+    threads, sinks, producer_thread = [], None, None
+    progress = Progress() if paced else None
+    summary = {'run_id':run_id,'name':cfg['name'],'group':cfg['group'],'phase':cfg.get('phase'),'slice':slice_name,
+               'sink':sink,'window':cfg.get('window','incremental'),'windows':','.join(map(str,cfg.get('windows',DEFAULT_WINDOWS))),
+               'workers':cfg.get('workers'),'parallelism':cfg.get('parallelism',1),'protocol':'paced' if paced else 'drain',
+               'speed':cfg.get('speed',0),'rate':cfg.get('rate',0),'fault':cfg.get('fault','none'),'verify':verify_mode}
+    (directory/'manifest.json').write_text(json.dumps({'config':cfg,'slice_name':slice_name,'slice':slice_info,'run_id':run_id,
+        'platform':cluster.name(),'namespace':cluster.NAMESPACE,'protocol':summary['protocol']},indent=2,default=str))
     try:
-        from .resources import configure_workers,observe_resources
-        resource_info=configure_workers(config)
+        from .resources import configure_workers, observe_resources
+        resource_info = configure_workers(cfg)
         (directory/'resource_config.json').write_text(json.dumps(resource_info,indent=2))
-        resource_thread=threading.Thread(target=observe_resources,args=(directory,resource_done),daemon=True)
-        resource_thread.start()
-        cache=directory.parent/('oracle_'+ '_'.join(map(str,config.get('windows',[15,60,1440])))+'.parquet')
-        if not cache.exists():
-            oracle(replay_path,str(cache)+'.part',slice_info['cutoff_us'],config.get('windows',[15,60,1440]))
-            Path(str(cache)+'.part').replace(cache)
-        try:
-            os.link(cache,directory/'oracle.parquet')
-        except OSError:
-            shutil.copyfile(cache,directory/'oracle.parquet')
-        create_topics(topic,partitions)
-        sink=config.get('sink','full')
-        if sink in ('clickhouse','full'):
-            threads.append(pool.submit(sink_worker,run_id,'hot',directory,completed,errors,config.get('timeout_s',900)+300))
-        if sink=='full':
-            threads.append(pool.submit(sink_worker,run_id,'cold',directory,completed,errors,config.get('timeout_s',900)+300))
-        # Blackhole still collects Kafka output for independent correctness; it measures no hot/cold sinks.
-        if sink=='blackhole':
-            threads.append(pool.submit(sink_worker,run_id,'blackhole',directory,completed,errors,config.get('timeout_s',900)+300))
-        speed=config.get('speed',0)
-        if not speed:
-            replay_result=publish(replay_path,topic,partitions,directory/'journal.jsonl')
-        config['history_start_us']=slice_info['start_us']
-        job_start_monotonic=time.monotonic()
-        job_id=submit(topic,counts,slice_info['cutoff_us'],config,directory)
-        (directory/'job.json').write_text(json.dumps({'job_id':job_id}))
-        if speed:
-            producer=pool.submit(publish,replay_path,topic,partitions,directory/'journal.jsonl',speed)
-        if config.get('fault'):
-            threads.append(pool.submit(kill_trigger,job_id,config['fault'],directory,completed,errors,config.get('timeout_s',900)))
-        measure_start=time.monotonic()
-        metrics=[]
-        previous_state=None
-        deadline=measure_start+config.get('timeout_s',900)
-        while time.monotonic()<deadline:
-            job=rest('/jobs/'+job_id)
-            state=job['state']
-            checkpoint=rest(f'/jobs/{job_id}/checkpoints')
-            (directory/'checkpoints.json').write_text(json.dumps(checkpoint,indent=2))
-            counters=[]
-            for vertex in job.get('vertices',[]):
-                counters.append({'id':vertex['id'],'name':vertex['name'],'metrics':vertex.get('metrics',{}),'status':vertex['status']})
-            metrics.append({'wall_ms':time.time_ns()//1000000,'state':state,'vertices':counters,
-                            'state_transition':state!=previous_state})
-            previous_state=state
-            if state=='FINISHED':
+        summary['oversubscribed'] = resource_info.get('oversubscribed',False)
+        threading.Thread(target=observe_resources,args=(directory,resource_done),daemon=True).start()
+        if int(cfg.get('parallelism',1)) > partitions:
+            raise RuntimeError(f'INVALID: parallelism {cfg.get("parallelism")} > {partitions} input partitions')
+        oracle_path, expected_digest = (oracle_cache(suite_dir, slice_name, slice_path, slice_info, cfg)
+                                        if verify_mode != 'none' else (None, None))
+        summary['oracle'] = str(oracle_path) if oracle_path else None
+        if paced:
+            input_topic = 'fs_'+run_id+'_in'
+            create_topics([input_topic], partitions)
+            counts = plan_counts(slice_path, partitions)
+            seed = None
+        else:
+            input_topic, counts, seed = seed_source(slice_path, slice_info, partitions, Path(suite_dir)/'seeds')
+        actual = topic_partitions(input_topic)
+        if actual != partitions:
+            raise RuntimeError(f'INVALID: input topic {input_topic} has {actual} partitions, expected {partitions}')
+        create_topics(run_topics(output), partitions)
+        (directory/'offsets.json').write_text(json.dumps({'input':input_topic,'start':[0]*partitions,'stop':counts,'output':output},indent=2))
+        total = sum(counts)
+        summary['input_rows'] = total
+        modes = SINK_MODES[sink]
+        if modes:
+            sinks = SinkManager_for(run_id, directory, modes, cfg)
+            sinks.start_all()
+        cfg['history_start_us'] = slice_info['start_us']
+        job_start_ms = time.time_ns()//1_000_000
+        job_id = submit(input_topic, output, counts, slice_info['cutoff_us'], cfg, directory)
+        (directory/'job.json').write_text(json.dumps({'job_id':job_id,'submitted_ms':job_start_ms}))
+        producer_result = {}
+        if paced:
+            def produce():
+                try:
+                    producer_result.update(publish(slice_path, input_topic, partitions, directory/'journal.jsonl',
+                                                   speed=cfg.get('speed',0), rate=cfg.get('rate',0), stop=done, progress=progress))
+                except Exception as e:
+                    errors.append('producer: '+str(e))
+            producer_thread = threading.Thread(target=produce, daemon=True); producer_thread.start()
+        sampler = FlinkSampler(job_id, output, progress, total, cfg.get('sample_interval_s',2.0),
+                               sink_groups=[f'{output}_{m}' for m in modes])
+        sampler_thread = threading.Thread(target=sampler.run,args=(done,directory/'metrics.jsonl'),daemon=True); sampler_thread.start()
+        if fault:
+            t = threading.Thread(target=fault_controller,args=(job_id,fault,directory,done,errors,sinks,
+                                 cfg.get('fault_after_s',60),cfg.get('fault_timeout_s',1800),cfg.get('consumer_restart_s',10)),daemon=True)
+            t.start(); threads.append(t)
+        deadline = time.monotonic()+cfg.get('timeout_s',3600)
+        finished_ms = None
+        while time.monotonic() < deadline:
+            job = rest('/jobs/'+job_id)
+            state = job['state']
+            if state == 'FINISHED':
+                finished_ms = job.get('end-time') or time.time_ns()//1_000_000
                 break
             if state in ('FAILED','CANCELED','SUSPENDED'):
                 (directory/'exceptions.json').write_text(json.dumps(rest(f'/jobs/{job_id}/exceptions'),indent=2))
                 raise RuntimeError('Flink job ended '+state)
-            if errors:
-                raise RuntimeError('; '.join(errors))
-            time.sleep(.5)
+            hard = [e for e in errors if 'INVALID' in e or 'producer' in e]
+            if hard:
+                raise RuntimeError('; '.join(hard))
+            if sinks and sinks.errors():
+                raise RuntimeError('; '.join(sinks.errors()))
+            time.sleep(1)
         else:
-            raise TimeoutError('Bounded replay timed out')
-        processing_s=time.monotonic()-job_start_monotonic
-        if speed:
-            replay_result=producer.result(180)
-        if replay_result['counts']!=counts:
-            raise RuntimeError('Producer offsets differ from frozen bounds')
-        (directory/'producer.json').write_text(json.dumps(replay_result,indent=2))
-        (directory/'metrics.json').write_text(json.dumps(metrics))
-        from .research_sink import export_research
-        export_research(topic+'_out_research',directory,run_id,config.get('sink','full'))
-        completed.set()
-        for thread in threads:
-            thread.result(config.get('settle_timeout_s',config.get('timeout_s',900)))
+            raise TimeoutError('Run exceeded timeout_s')
+        (directory/'checkpoints.json').write_text(json.dumps(rest(f'/jobs/{job_id}/checkpoints'),indent=2))
+        done.set()
+        sampler_thread.join(30)
+        for t in threads:
+            t.join(60)
+        if producer_thread:
+            producer_thread.join(600)
+            if producer_result.get('counts') != counts:
+                raise RuntimeError('Producer offsets differ from frozen bounds')
+            (directory/'producer.json').write_text(json.dumps(producer_result,indent=2))
         if errors:
             raise RuntimeError('; '.join(errors))
-        if sink in ('clickhouse','full'):
-            export_hot(run_id,directory/'hot.parquet')
-            verdict=verify(directory/'oracle.parquet',directory/'hot.parquet',directory)
-        else:
-            # Deduplicate acknowledged output audit to a logical view for diagnostic runs.
-            con=connection()
-            con.execute(f'''COPY (SELECT * EXCLUDE(rn) FROM (SELECT *,row_number() OVER(
-              PARTITION BY metric,dimension,window_minutes,window_end ORDER BY version DESC,emit_ms DESC) rn
-              FROM read_parquet({sqlstr(directory/'blackhole_physical.parquet')})) WHERE rn=1)
-              TO {sqlstr(directory/'hot.parquet')} (FORMAT PARQUET)''')
-            con.close()
-            verdict=verify(directory/'oracle.parquet',directory/'hot.parquet',directory)
-        if sink=='full':
-            export_cold(run_id,directory/'cold.parquet')
-            cold_dir=directory/'cold_verify'
-            cold_dir.mkdir()
-            cold_verdict=verify(directory/'oracle.parquet',directory/'cold.parquet',cold_dir)
-            if cold_verdict['status']!='PASS':
-                verdict['status']='FAIL'
-        from .online_verify import verify_online
-        online_verdict=verify_online(config.get('data','data'),replay_path,directory,slice_info)
-        if online_verdict['status']!='PASS':
-            verdict['status']='FAIL'
-        status=verdict['status']
-        latency_summary={}
-        if (directory/'latency.csv').exists():
-            con=connection()
-            latency_summary=con.execute(f'''SELECT metric,window_minutes,count(*) n,
-              quantile_cont(visible_latency_ms,.5) p50,quantile_cont(visible_latency_ms,.95) p95,
-              quantile_cont(visible_latency_ms,.99) p99,quantile_cont(visible_latency_ms,.999) p999
-              FROM read_csv_auto({sqlstr(directory/'latency.csv')}) GROUP BY ALL''').fetchall()
-            con.close()
-        summary={'run_id':run_id,'status':status,'input_rows':sum(counts),'processing_s':processing_s,
-                 'bounded_records_per_s':sum(counts)/processing_s,'total_s':time.monotonic()-started,
-                 'sink':sink,'window':config.get('window','naive'),'parallelism':config.get('parallelism',1),
-                 'speed':speed,'windows':','.join(map(str,config.get('windows',[15,60,1440]))),'workers':config.get('workers',1),'fault':config.get('fault','none'),'role':'golden' if config.get('name')=='golden' else 'experiment','latency_groups':latency_summary,
-                 'latency_scope':'final outputs; includes window/watermark wait; query-probe upper bound',
-                 'sustained_capacity':False}
-        (directory/'summary.json').write_text(json.dumps(summary,indent=2))
+        from .research_sink import export_research
+        export_research(output+'_research', directory, run_id, sink)
+        if sinks:
+            sinks.finish(cfg.get('settle_timeout_s',3600))
+            if sinks.errors():
+                raise RuntimeError('; '.join(sinks.errors()))
+        verdicts = verify_run(cfg, run_id, job_id, directory, sink, verify_mode, oracle_path, expected_digest, slice_name, slice_path, slice_info, suite_dir)
+        summary['verification'] = {k:v.get('status') for k,v in verdicts.items()}
+        status = 'PASS' if all(v.get('status')=='PASS' for v in verdicts.values()) else 'FAIL'
+        # Processing semantics evidence: physical vs logical output and sink redelivery.
+        semantics = {'output_topic_messages':sum(end_offsets(output, partitions))}
+        if 'hot' in modes:
+            from .sinks import hot_semantics
+            semantics.update(hot_semantics(run_id))
+        logical = verdicts.get('hot',verdicts.get('kafka',{})).get('expected_rows')
+        if logical is not None:
+            semantics['logical_output_keys'] = logical
+            semantics['duplicate_output_emissions'] = semantics['output_topic_messages']-logical
+        (directory/'semantics.json').write_text(json.dumps(semantics,indent=2))
+        summary['semantics'] = semantics
+        # Throughput, Kafka lag and backpressure from the time series.
+        samples = sampler.samples
+        mean_bytes = (producer_result or seed or {}).get('mean_message_bytes')
+        raw_per_record = slice_info.get('raw_bytes_estimate',0)/max(1,slice_info['input_rows'])
+        tp = throughput(samples, total, job_start_ms, finished_ms, cfg.get('warmup_s',300), cfg.get('measure_s',900),
+                        cfg.get('min_measure_s',60), mean_bytes, raw_per_record, offered_series(samples) if paced else None)
+        if paced:
+            tp['offered_records_per_s'] = producer_result.get('offered_records_per_s')
+        (directory/'throughput.json').write_text(json.dumps(tp,indent=2))
+        summary.update({'processing_s':tp['processing_s'],'bounded_records_per_s':tp['bounded_records_per_s'],
+                        'steady_records_per_s':tp['steady_state'].get('records_per_s'),'steady_status':tp['steady_state']['status'],
+                        'steady_raw_GBps':tp['steady_state'].get('raw_equivalent_GBps'),
+                        'kafka_lag_p95':(tp.get('kafka_lag_records') or {}).get('p95'),
+                        'kafka_lag_max':(tp.get('kafka_lag_records') or {}).get('max'),
+                        'max_backpressure_ms_per_s':tp.get('max_operator_backpressure_ms_per_s'),
+                        'offered_records_per_s':tp.get('offered_records_per_s')})
+        from .latency import final_latency, source_latency
+        if int(cfg.get('latency_every',0)) > 0:
+            lat = source_latency(output+'_latency', directory, 'paced: producer runs during job' if paced else
+                                 'drain: producer timestamp is seed time, value = backlog age, not processing latency')
+            summary['source_latency_p50_ms'] = lat['overall']['source_to_processed_ms'].get('p50')
+            summary['source_latency_p99_ms'] = lat['overall']['source_to_processed_ms'].get('p99')
+        if 'hot' in modes:
+            fl = final_latency(directory)
+            summary['final_latency_groups'] = len(fl.get('groups',[]))
+        if fault:
+            timeline = json.loads((directory/'fault_timeline.json').read_text()) if (directory/'fault_timeline.json').exists() else []
+            report = recovery_report(timeline, samples, cfg.get('rate'))
+            report['logical_result_equals_oracle'] = status == 'PASS'
+            report['semantics'] = semantics
+            (directory/'fault_report.json').write_text(json.dumps(report,indent=2,default=str))
+            summary.update({k:report.get(k) for k in ('detection_s','restore_s','catchup_s','total_recovery_s','reprocessed_source_records')})
+            summary['fault_status'] = report.get('status')
+        summary.update({'status':status,'total_s':time.monotonic()-started})
+        (directory/'summary.json').write_text(json.dumps(summary,indent=2,default=str))
         return summary
     except Exception as e:
-        summary={'run_id':run_id,'status':'INVALID' if 'INVALID' in str(e) else 'FAIL','error':str(e) or type(e).__name__,'total_s':time.monotonic()-started}
+        summary.update({'status':'INVALID' if 'INVALID' in str(e) else 'FAIL','error':str(e) or type(e).__name__,'total_s':time.monotonic()-started})
         (directory/'failure.txt').write_text(traceback.format_exc())
-        (directory/'summary.json').write_text(json.dumps(summary,indent=2))
+        (directory/'summary.json').write_text(json.dumps(summary,indent=2,default=str))
         if job_id:
             try:
                 rest('/jobs/'+job_id,'PATCH',params={'mode':'cancel'})
@@ -243,129 +267,227 @@ def run_one(config,replay_path,slice_info,directory):
                 pass
         return summary
     finally:
-        resource_done.set()
-        if resource_thread:
-            resource_thread.join(25)
-        completed.set()
-        pool.shutdown(wait=True,cancel_futures=True)
-        # Namespace data and source offsets are retained for review. Cleanup is an explicit separate operation.
+        done.set(); resource_done.set()
+        if sinks:
+            sinks.stop()
 
 
-def suite(config_path='configs/light.yaml',resume=False):
-    config=yaml.safe_load(Path(config_path).read_text())
-    root=Path(config.get('data','data'))
-    dataset=json.loads((root/'manifest.json').read_text())
-    code=hashlib.sha256()
-    sources=sorted(Path('finstream').glob('*.py'))+sorted(Path('streaming').rglob('*.java'))+[Path('streaming/pom.xml')]
-    for source in sources:
-        code.update(str(source).encode());code.update(source.read_bytes())
-    model_path=Path('artifacts/research/models.json')
-    model_hash=hashlib.sha256(model_path.read_bytes()).hexdigest() if model_path.exists() else 'untrained'
-    identity={'dataset':dataset['manifest_sha256'],'code':code.hexdigest(),'model':model_hash,'config':config}
-    tag=hashlib.sha256(json.dumps(identity,sort_keys=True).encode()).hexdigest()[:12]
-    directory=Path(config.get('results','results'))/('suite_'+tag)
-    directory.mkdir(parents=True,exist_ok=True)
-    (directory/'identity.json').write_text(json.dumps(identity,indent=2))
-    replay_path=directory/'input.parquet'
-    if not replay_path.exists():
-        params=config.get('slice',{})
-        beginning=int(dt.datetime.fromisoformat(params.get('start',dataset['start_utc'])).timestamp()*1e6)
-        candidates=[]
-        for metadata in directory.parent.glob('suite_*/input.json'):
-            info=json.loads(metadata.read_text())
-            if info.get('dataset_hash')==dataset['manifest_sha256'] and info.get('start_us')==beginning and info.get('minutes')==params.get('minutes',60) and info.get('trades_per_symbol_minute')==params.get('per_minute',20) and info.get('news_per_kind_slot')==params.get('per_slot',20):
-                candidates.append((metadata,info))
-        if candidates:
-            from .download import digest
-            metadata,slice_info=candidates[-1]
-            original=metadata.with_suffix('.parquet')
-            if digest(original)!=slice_info['input_sha256']:
-                raise RuntimeError('Cached replay slice checksum mismatch')
-            shutil.copyfile(original,replay_path)
-            replay_path.with_suffix('.json').write_text(json.dumps(slice_info,indent=2))
+def SinkManager_for(run_id, directory, modes, cfg):
+    from .sinks import SinkManager
+    return SinkManager(run_id, directory, modes, cfg.get('sink_settings'), cfg.get('timeout_s',3600)+cfg.get('settle_timeout_s',3600))
+
+
+def verify_run(cfg, run_id, job_id, directory, sink, mode, oracle_path, expected_digest, slice_name, slice_path, slice_info, suite_dir):
+    verdicts = {}
+    if mode == 'none':
+        return verdicts
+    from .sinks import collector_export, export_cold, export_hot, hot_digest
+    if sink == 'blackhole':
+        verdicts['blackhole'] = verify_digest(expected_digest, accumulator_digest(job_id), directory, name='digest_verdict.json')
+        return verdicts
+    if sink in ('clickhouse','full'):
+        if mode == 'full':
+            export_hot(run_id, directory/'hot.parquet')
+            verdicts['hot'] = verify(oracle_path, directory/'hot.parquet', directory)
         else:
-            slice_info=make_slice(root,replay_path,**params)
-    else:
-        slice_info=json.loads(replay_path.with_suffix('.json').read_text())
+            verdicts['hot'] = verify_digest(expected_digest, hot_digest(run_id), directory, name='digest_verdict.json')
+    if sink == 'full' and mode == 'full':
+        stats = export_cold(run_id, directory/'cold.parquet')
+        (directory/'cold_verify').mkdir()
+        verdicts['cold'] = verify(oracle_path, directory/'cold.parquet', directory/'cold_verify')
+        verdicts['cold']['iceberg_rows'] = stats
+    if sink == 'kafka':
+        collector_export(directory, directory/'kafka.parquet')
+        verdicts['kafka'] = (verify(oracle_path, directory/'kafka.parquet', directory) if mode=='full'
+                             else verify_digest(expected_digest, digest(directory/'kafka.parquet'), directory, name='digest_verdict.json'))
+    if mode == 'full' and sink in ('clickhouse','full'):
+        from .burst import verify_emerging
+        verdicts['emerging'] = verify_emerging(namespace(run_id), directory/'hot.parquet', directory,
+                                               slice_info['start_us'], slice_info['cutoff_us'], cfg.get('windows',DEFAULT_WINDOWS))
+    if mode == 'full' and cfg.get('verify_online',True):
+        from .online_verify import verify_online
+        verdicts['online'] = verify_online(cfg.get('data','data'), slice_path, directory, slice_info,
+                                           cache=Path(suite_dir)/'online_oracle'/slice_info['input_sha256'][:12])
+    return verdicts
+
+
+# ------------------------------------------------------------------------------------------------- suite
+
+def expand(config):
+    """Ordered phases of concrete run configurations (baseline + overrides, repeats, seeded shuffle)."""
+    baseline = config.get('baseline',{})
+    rng = random.Random(config.get('seed',42))
+    phases = []
+    for phase in config.get('phases',[]):
+        runs = []
+        repeat = int(phase.get('repeat',config.get('repeat',1)))
+        for experiment in phase.get('experiments',[]):
+            for i in range(int(experiment.get('repeat',repeat))):
+                cfg = {**copy.deepcopy(baseline),**copy.deepcopy(experiment)}
+                cfg.pop('repeat',None)
+                cfg['group'] = experiment['name']
+                cfg['phase'] = phase['name']
+                cfg['name'] = experiment['name'] if int(experiment.get('repeat',repeat)) == 1 else f"{experiment['name']}_r{i+1}"
+                cfg['partitions'] = config.get('partitions',16)
+                cfg['data'] = config.get('data','data')
+                runs.append(cfg)
+        if phase.get('shuffle',True):
+            rng.shuffle(runs)
+        phases.append({'name':phase['name'],'gate':phase.get('gate',False),'runs':runs})
+    return phases
+
+
+def resolve_rate(cfg, rows):
+    """rate: {of: GROUP, fraction: F} -> F x median bounded throughput of that group's PASS runs."""
+    rate = cfg.get('rate')
+    if isinstance(rate, dict):
+        values = [r['bounded_records_per_s'] for r in rows if r.get('group')==rate['of'] and r.get('status')=='PASS']
+        if not values:
+            raise RuntimeError(f"INVALID: reference group {rate['of']} has no PASS run for rate resolution")
+        cfg['rate_reference'] = {'group':rate['of'],'fraction':rate['fraction'],'median_capacity':statistics.median(values)}
+        cfg['rate'] = round(float(rate['fraction'])*statistics.median(values),3)
+    return cfg
+
+
+def prepare_slice(root, results, dataset, name, params):
+    key = json.dumps({'dataset':dataset['manifest_sha256'],**(params or {})},sort_keys=True)
+    directory = Path(results)/'slices'/(name+'_'+hashlib.sha256(key.encode()).hexdigest()[:12])
+    path = directory/'input.parquet'
+    if not path.exists():
+        directory.mkdir(parents=True, exist_ok=True)
+        info = make_slice(root, str(path)+'.part', **(params or {}))
+        Path(str(path)+'.part').replace(path)
+        Path(str(path)+'.part.json').replace(path.with_suffix('.json'))
+        info['path'] = str(path)
+        path.with_suffix('.json').write_text(json.dumps(info,indent=2))
+    info = json.loads(path.with_suffix('.json').read_text())
+    return path, info
+
+
+def suite(config_path='configs/remote.yaml', resume=False, only=None):
+    config = yaml.safe_load(Path(config_path).read_text())
+    root = Path(config.get('data','data'))
+    results = Path(config.get('results','results'))
+    dataset = json.loads((root/'manifest.json').read_text())
+    if config.get('replication'):
+        os.environ['KAFKA_REPLICATION'] = str(config['replication'])
+    code = hashlib.sha256()
+    for source in sorted(Path('finstream').glob('*.py'))+sorted(Path('streaming').rglob('*.java'))+[Path('streaming/pom.xml')]:
+        code.update(str(source).encode()); code.update(source.read_bytes())
+    model_path = Path('artifacts/research/models.json')
+    identity = {'dataset':dataset['manifest_sha256'],'code':code.hexdigest(),
+                'model':hashlib.sha256(model_path.read_bytes()).hexdigest() if model_path.exists() else 'untrained','config':config}
+    tag = hashlib.sha256(json.dumps(identity,sort_keys=True).encode()).hexdigest()[:12]
+    directory = results/('suite_'+tag)
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory/'identity.json').write_text(json.dumps({**identity,'platform':cluster.name(),'config_path':str(config_path)},indent=2))
     wait_health()
-    rows=[]
-    baseline=config.get('baseline',{})
-    configurations=[{'name':'golden',**baseline}]
-    matrix=[]
-    for changes in config.get('experiments',[]):
-        for repeat in range(config.get('repeat',1)):
-            matrix.append({'name':changes['name']+'_'+str(repeat+1),**baseline,**changes})
-    random.Random(config.get('seed',42)).shuffle(matrix)
-    configurations+=matrix
-    for cfg in configurations:
-        cfg['partitions']=config.get('partitions',8)
-        cfg['data']=str(root)
-        name=cfg['name']
-        run_dir=directory/(name+'_'+tag[:6])
-        if resume and (run_dir/'summary.json').exists():
-            old=json.loads((run_dir/'summary.json').read_text())
-            if old['status']=='PASS':
-                rows.append(old)
+    slices = {}
+    rows = []
+    for row_path in sorted(directory.glob('*/summary.json')):
+        rows.append(json.loads(row_path.read_text()))
+    for phase in expand(config):
+        for cfg in phase['runs']:
+            if only and not fnmatch.fnmatch(cfg['name'], only):
                 continue
-        if run_dir.exists():
-            run_dir=directory/(name+'_'+tag[:6]+'_a'+uuid.uuid4().hex[:4])
-        print(f'RUN {name} {cfg}',flush=True)
-        result=run_one(cfg,replay_path,slice_info,run_dir)
-        rows.append(result)
-        print(json.dumps(result),flush=True)
-        if config.get('cleanup_after_pass',False) and result['status']=='PASS':
-            cleanup(result['run_id'])
-        fields=sorted({k for row in rows for k in row if k!='latency_groups'})
-        with (directory/'summary.csv').open('w') as out:
-            writer=csv.DictWriter(out,fieldnames=fields,extrasaction='ignore')
-            writer.writeheader();writer.writerows(rows)
-        if name=='golden' and result['status']!='PASS':
-            raise RuntimeError(f'Golden gate failed: {run_dir}')
-    report={'suite':str(directory),'runs':rows,'dataset_hash':dataset['manifest_sha256'],
-            'scope':'Light bounded replay on a deterministic real-data slice; full scale matrix requires server.'}
-    groups={}
-    for row in rows:
-        key=json.dumps({k:row.get(k) for k in ['sink','window','windows','parallelism','speed','workers','fault']},sort_keys=True)
-        groups.setdefault(key,[]).append(row)
-    aggregates=[]
-    for key,group in groups.items():
-        values=[r['bounded_records_per_s'] for r in group if r['status']=='PASS']
-        aggregates.append({'group':key,'runs':len(group),'pass':len(values),'failed_or_invalid':sum(r['status']!='PASS' for r in group),
-            'bounded_q_median':float(np.median(values)) if values else None,'bounded_q_min':min(values) if values else None,'bounded_q_max':max(values) if values else None})
-    (directory/'aggregates.json').write_text(json.dumps(aggregates,indent=2))
-    (directory/'report.json').write_text(json.dumps(report,indent=2))
-    html='<meta charset="utf-8"><title>FinStream benchmark</title><h1>FinStream benchmark</h1><p>'+report['scope']+'</p><pre>'+json.dumps(rows,indent=2)+'</pre>'
-    (directory/'report.html').write_text(html)
+            run_dir = directory/(cfg['name']+'_'+tag[:6])
+            previous = [r for r in rows if r.get('name')==cfg['name']]
+            if resume and any(r.get('status')=='PASS' for r in previous):
+                continue
+            if run_dir.exists():
+                run_dir = directory/(cfg['name']+'_'+tag[:6]+'_a'+uuid.uuid4().hex[:4])
+            slice_name = cfg.get('slice','full')
+            if slice_name not in slices:
+                slices[slice_name] = prepare_slice(root, results, dataset, slice_name, config.get('slices',{}).get(slice_name,{}))
+            slice_path, slice_info = slices[slice_name]
+            try:
+                resolve_rate(cfg, rows)
+            except RuntimeError as e:
+                result = {'run_id':run_dir.name,'name':cfg['name'],'group':cfg['group'],'phase':phase['name'],'status':'INVALID','error':str(e)}
+                rows.append(result); write_summary(directory, rows); continue
+            print(f"RUN {phase['name']}/{cfg['name']} slice={slice_name} rows={slice_info['input_rows']}", flush=True)
+            result = run_one(cfg, slice_name, slice_path, slice_info, run_dir, directory)
+            rows.append(result)
+            print(json.dumps({k:result.get(k) for k in ('run_id','status','bounded_records_per_s','steady_records_per_s','error')}), flush=True)
+            if config.get('cleanup_after_pass',False) and result['status']=='PASS' and not cfg.get('keep',False):
+                cleanup(result['run_id'])
+            write_summary(directory, rows)
+        if phase['gate'] and not all(r.get('status')=='PASS' for r in rows if r.get('phase')==phase['name']):
+            raise RuntimeError(f"Gate phase {phase['name']} failed; see {directory}")
+    report = aggregate(directory, rows, dataset)
+    return report
+
+
+def write_summary(directory, rows):
+    flat = [{k:(json.dumps(v) if isinstance(v,(dict,list)) else v) for k,v in r.items()} for r in rows]
+    fields = sorted({k for r in flat for k in r})
+    with (Path(directory)/'summary.csv').open('w') as out:
+        writer = csv.DictWriter(out, fieldnames=fields, extrasaction='ignore')
+        writer.writeheader(); writer.writerows(flat)
+
+
+def _stats(values):
+    values = [v for v in values if v is not None]
+    if not values:
+        return {'median':None,'min':None,'max':None,'n':0}
+    return {'median':statistics.median(values),'min':min(values),'max':max(values),'n':len(values)}
+
+
+def aggregate(directory, rows, dataset):
+    groups = {}
+    for r in rows:
+        groups.setdefault(r.get('group',r.get('name')),[]).append(r)
+    aggregates = []
+    for group, runs in groups.items():
+        ok = [r for r in runs if r.get('status')=='PASS']
+        aggregates.append({'group':group,'phase':runs[0].get('phase'),'workers':runs[0].get('workers'),'sink':runs[0].get('sink'),
+            'window':runs[0].get('window'),'windows':runs[0].get('windows'),'protocol':runs[0].get('protocol'),'fault':runs[0].get('fault'),
+            'runs':len(runs),'pass':len(ok),'failed_or_invalid':len(runs)-len(ok),
+            'bounded_records_per_s':_stats([r.get('bounded_records_per_s') for r in ok]),
+            'steady_records_per_s':_stats([r.get('steady_records_per_s') for r in ok]),
+            'kafka_lag_p95':_stats([r.get('kafka_lag_p95') for r in ok]),
+            'source_latency_p99_ms':_stats([r.get('source_latency_p99_ms') for r in ok]),
+            'total_recovery_s':_stats([r.get('total_recovery_s') for r in runs if r.get('total_recovery_s') is not None])})
+    # Scale-out: speedup and efficiency relative to the 1-worker group of the same phase/slice/sink.
+    for a in aggregates:
+        if a['workers'] and a['phase'] and a['bounded_records_per_s']['median']:
+            ref = [b for b in aggregates if b['phase']==a['phase'] and b['workers']==1 and b['sink']==a['sink'] and b['bounded_records_per_s']['median']]
+            if ref:
+                metric = 'steady_records_per_s' if a['steady_records_per_s']['median'] and ref[0]['steady_records_per_s']['median'] else 'bounded_records_per_s'
+                a['speedup'] = a[metric]['median']/ref[0][metric]['median']
+                a['efficiency'] = a['speedup']/a['workers']
+                a['speedup_basis'] = metric
+    (Path(directory)/'aggregates.json').write_text(json.dumps(aggregates,indent=2))
+    report = {'suite':str(directory),'dataset_hash':dataset['manifest_sha256'],'runs':rows,'aggregates':aggregates,'platform':cluster.name()}
+    (Path(directory)/'report.json').write_text(json.dumps(report,indent=2,default=str))
+    html = ('<meta charset="utf-8"><title>FinStream benchmark</title><h1>FinStream benchmark</h1><h2>Aggregates</h2><pre>'
+            + json.dumps(aggregates,indent=2) + '</pre><h2>Runs</h2><pre>' + json.dumps(rows,indent=2,default=str) + '</pre>')
+    (Path(directory)/'report.html').write_text(html)
     return report
 
 
 def cleanup(run_id):
-    """Explicit per-run cleanup. Shared dataset, raw files and oracle evidence are retained."""
-    from confluent_kafka.admin import AdminClient
-    db=namespace(run_id)
-    admin=AdminClient({'broker.address.family':'v4','bootstrap.servers':os.getenv('KAFKA_BOOTSTRAP','127.0.0.1:19092')})
-    from confluent_kafka import KafkaException,KafkaError
-    for future in admin.delete_topics(['fs_'+run_id,'fs_'+run_id+'_out','fs_'+run_id+'_out_late','fs_'+run_id+'_out_research']).values():
-        try:
-            future.result(60)
-        except KafkaException as exc:
-            if exc.args[0].code()!=KafkaError.UNKNOWN_TOPIC_OR_PART:
-                raise
+    """Per-run cleanup only: output topics, paced input topic, ClickHouse DB, Iceberg namespace, checkpoints."""
+    import re
+    from .services import catalog, ch, init_s3
+    output = 'fs_'+run_id+'_out'
+    delete_topics(run_topics(output)+['fs_'+run_id+'_in'])
+    db = namespace(run_id)
     ch(f'DROP DATABASE IF EXISTS {db}')
-    from .services import catalog,init_s3
-    cat=catalog()
     from pyiceberg.exceptions import NoSuchNamespaceError
+    cat = catalog()
     try:
         for table in cat.list_tables(db):
             cat.purge_table(table)
         cat.drop_namespace(db)
     except NoSuchNamespaceError:
         pass
-    import re
+    from .gold import drop_gold
+    drop_gold(run_id)
     for job_path in Path('results').glob(f'suite_*/{run_id}/job.json'):
-        job_id=json.loads(job_path.read_text()).get('job_id','')
-        if re.fullmatch('[0-9a-f]{32}',job_id):
-            fs=init_s3()
-            checkpoint_path='finstream/checkpoints/'+job_id
-            if fs.get_file_info(checkpoint_path).type.name!='NotFound':
+        job_id = json.loads(job_path.read_text()).get('job_id','')
+        if re.fullmatch('[0-9a-f]{32}', job_id):
+            fs = init_s3()
+            checkpoint_path = 'finstream/checkpoints/'+job_id
+            if fs.get_file_info(checkpoint_path).type.name != 'NotFound':
                 fs.delete_dir(checkpoint_path)

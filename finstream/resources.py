@@ -1,60 +1,89 @@
-"""Explicit resource preflight and cgroup observations for single-host experiments."""
+"""Worker-count configuration with an explicit resource budget, and resource observations during a run."""
 import json
 import os
 from pathlib import Path
-import subprocess
 import threading
 import time
 
+import requests
 
-def topology():
-    cpus=[]
-    for line in subprocess.check_output(['lscpu','-p=CPU,CORE,SOCKET'],text=True).splitlines():
-        if line.startswith('#'):
-            continue
-        cpu,core,socket=map(int,line.split(','))
-        if cpu in os.sched_getaffinity(0):
-            cpus.append({'cpu':cpu,'core':core,'socket':socket})
-    chosen={}
-    for c in cpus:
-        chosen.setdefault((c['socket'],c['core']),c['cpu'])
-    meminfo={line.split(':')[0]:int(line.split()[1])*1024 for line in Path('/proc/meminfo').read_text().splitlines()}
-    return {'logical':cpus,'physical_representatives':list(chosen.values()),'memory_available':meminfo['MemAvailable'],
-            'memory_total':meminfo['MemTotal']}
+from . import cluster
+
+
+def flink(path, timeout=30):
+    response = requests.get(os.getenv('FLINK_URL','http://localhost:8081')+path, timeout=timeout)
+    response.raise_for_status()
+    return response.json()
+
+
+def registered_taskmanagers():
+    return flink('/taskmanagers').get('taskmanagers',[])
 
 
 def configure_workers(config):
-    workers=config.get('workers')
+    """Scale TaskManagers to the requested count and wait until exactly that many are registered with free slots.
+
+    A worker is one TaskManager pod (Kubernetes) or container (Compose) with a fixed CPU/memory request. Requests
+    beyond the dedicated capacity of the worker pool are INVALID unless the experiment is explicitly marked
+    oversubscribed (then it is a diagnostic, not a scale-out result).
+    """
+    workers = config.get('workers')
+    budget = cluster.worker_budget()
     if workers is None:
-        return {'note':'No worker-count experiment; existing local cluster used','topology':topology()}
-    resources=topology()
-    cores_per_tm=int(config.get('cores_per_worker',1));reserved=int(config.get('reserved_cores',2))
-    cpus=resources['physical_representatives']
-    if workers*cores_per_tm+reserved>len(cpus):
-        raise RuntimeError(f'INVALID resource budget: {workers} workers need {workers*cores_per_tm+reserved} physical cores; available={len(cpus)}')
-    if workers*2*1024**3+4*1024**3>resources['memory_total']:
-        raise RuntimeError('INVALID resource budget: insufficient RAM for workers + infrastructure')
-    subprocess.run(['docker','compose','up','-d','--no-deps','--scale',f'taskmanager={workers}','taskmanager'],check=True,capture_output=True)
-    ids=subprocess.check_output(['docker','compose','ps','-q','taskmanager'],text=True).split()
-    mapping={}
-    for i,container in enumerate(ids):
-        assigned=cpus[reserved+i*cores_per_tm:reserved+(i+1)*cores_per_tm]
-        subprocess.run(['docker','update','--cpuset-cpus',','.join(map(str,assigned)),container],check=True,capture_output=True)
-        mapping[container]=assigned
-    infra=','.join(map(str,cpus[:reserved]))
-    for service in ['kafka','minio','clickhouse','jobmanager']:
-        for container in subprocess.check_output(['docker','compose','ps','-q',service],text=True).split():
-            subprocess.run(['docker','update','--cpuset-cpus',infra,container],check=True,capture_output=True)
-    return {'workers':workers,'worker_cpus':mapping,'infrastructure_cpus':infra,'topology':resources,
-            'scope':'Single-host process scale-out; disk and memory bandwidth remain shared'}
+        return {'note':'worker count unchanged','budget':budget,'taskmanagers':len(registered_taskmanagers())}
+    workers = int(workers)
+    oversubscribed = workers > budget.get('max_dedicated_workers',0)
+    if oversubscribed and not config.get('oversubscribe',False):
+        raise RuntimeError(f"INVALID resource budget: {workers} dedicated workers requested; capacity={budget.get('max_dedicated_workers')}")
+    slots = int(config.get('slots_per_worker',1))
+    if int(config.get('parallelism',workers)) > workers*slots:
+        raise RuntimeError(f'INVALID: parallelism {config.get("parallelism")} exceeds {workers} workers x {slots} slots')
+    started = time.monotonic()
+    cluster.scale_workers(workers)
+    deadline = started+float(config.get('scale_timeout_s',900))
+    last = None
+    stable_since = None
+    while time.monotonic() < deadline:
+        pods = [p for p in cluster.taskmanager_pods() if not p['deleting']]
+        running = [p for p in pods if p['phase']=='Running']
+        tms = registered_taskmanagers()
+        free = sum(t.get('freeSlots',0) for t in tms)
+        last = {'pods':len(pods),'running_pods':len(running),'registered':len(tms),'free_slots':free}
+        if len(pods)==workers and len(running)==workers and len(tms)==workers and free>=workers*slots:
+            stable_since = stable_since or time.monotonic()
+            # Wait for heartbeats to settle so removed TaskManagers are no longer listed.
+            if time.monotonic()-stable_since >= 10:
+                break
+        else:
+            stable_since = None
+        time.sleep(2)
+    else:
+        raise RuntimeError(f'INVALID: {workers} TaskManagers not ready before timeout; last={last}')
+    return {'workers':workers,'slots_per_worker':slots,'oversubscribed':oversubscribed,
+            'ready_seconds':time.monotonic()-started,'pods':cluster.taskmanager_pods(),
+            'taskmanagers':[{k:t.get(k) for k in ('id','slotsNumber','freeSlots','hardware')} for t in registered_taskmanagers()],
+            'budget':budget,
+            'scope':'dedicated pods/nodes' if cluster.is_k8s() and not oversubscribed else
+                    'oversubscribed diagnostic' if oversubscribed else 'single host; storage/memory bandwidth shared'}
 
 
-def observe_resources(directory,done:threading.Event):
-    directory=Path(directory)
-    ids=subprocess.check_output(['docker','compose','ps','-q'],text=True).split()
+def observe_resources(directory, done:threading.Event, interval_s=5):
+    directory = Path(directory)
     with (directory/'resources.jsonl').open('w') as out:
         while not done.is_set():
-            result=subprocess.run(['docker','stats','--no-stream','--format','{{json .}}',*ids],capture_output=True,text=True,timeout=20)
-            out.write(json.dumps({'wall_ms':time.time_ns()//1000000,'stats':[json.loads(s) for s in result.stdout.splitlines() if s.startswith('{')],'error':result.stderr})+'\n')
+            row = {'wall_ms':time.time_ns()//1_000_000}
+            try:
+                row['platform'] = cluster.resource_snapshot()
+            except Exception as e:
+                row['platform_error'] = str(e)
+            try:
+                jvm = []
+                for tm in registered_taskmanagers():
+                    metrics = flink(f"/taskmanagers/{tm['id']}/metrics?get=Status.JVM.CPU.Load,Status.JVM.Memory.Heap.Used,Status.JVM.Memory.Heap.Max,Status.Flink.Memory.Managed.Used",timeout=10)
+                    jvm.append({'id':tm['id'],**{m['id']:m.get('value') for m in metrics}})
+                row['taskmanagers'] = jvm
+            except Exception as e:
+                row['flink_error'] = str(e)
+            out.write(json.dumps(row)+'\n')
             out.flush()
-            done.wait(5)
+            done.wait(interval_s)

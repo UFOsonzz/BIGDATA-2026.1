@@ -1,0 +1,73 @@
+# Hot serving store (ReplacingMergeTree per run database). Single replica: the fault suite kills it on purpose.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: clickhouse-config}
+data:
+  finstream.xml: |
+    <clickhouse>
+      <max_server_memory_usage_to_ram_ratio>0.8</max_server_memory_usage_to_ram_ratio>
+      <background_pool_size>8</background_pool_size>
+      <prometheus>
+        <endpoint>/metrics</endpoint>
+        <port>9363</port>
+        <metrics>true</metrics>
+        <events>true</events>
+        <asynchronous_metrics>true</asynchronous_metrics>
+      </prometheus>
+    </clickhouse>
+---
+apiVersion: v1
+kind: Service
+metadata: {name: clickhouse, labels: {app: clickhouse}}
+spec:
+  selector: {app: clickhouse}
+  ports:
+    - {name: http, port: 8123}
+    - {name: native, port: 9000}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: clickhouse}
+spec:
+  serviceName: clickhouse
+  replicas: 1
+  selector: {matchLabels: {app: clickhouse}}
+  template:
+    metadata:
+      labels: {app: clickhouse, finstream.io/role: infra}
+      annotations: {prometheus.io/scrape: "true", prometheus.io/port: "9363"}
+    spec:
+      nodeSelector: {finstream.io/pool: infra}
+      containers:
+        - name: clickhouse
+          image: clickhouse/clickhouse-server:25.3.6.56
+          env:
+            - {name: CLICKHOUSE_USER, value: finstream}
+            - {name: CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT, value: "1"}
+            - name: CLICKHOUSE_PASSWORD
+              valueFrom: {secretKeyRef: {name: finstream-secrets, key: CLICKHOUSE_PASSWORD}}
+          ports:
+            - {name: http, containerPort: 8123}
+            - {name: native, containerPort: 9000}
+            - {name: metrics, containerPort: 9363}
+          readinessProbe:
+            httpGet: {path: /ping, port: 8123}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /ping, port: 8123}
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          resources:
+            requests: {cpu: "2", memory: 8Gi}
+            limits: {memory: 8Gi}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/clickhouse}
+            - {name: config, mountPath: /etc/clickhouse-server/config.d/finstream.xml, subPath: finstream.xml}
+      volumes:
+        - name: config
+          configMap: {name: clickhouse-config}
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: {requests: {storage: 100Gi}}

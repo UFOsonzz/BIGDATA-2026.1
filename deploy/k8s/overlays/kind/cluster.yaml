@@ -1,0 +1,11 @@
+# Rendered by scripts/up-kind.sh (HOST_DATA is replaced by the absolute path of the repository's data/ directory).
+# Single node, labelled as the Flink worker pool so the harness can compute its worker budget.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: finstream
+nodes:
+  - role: control-plane
+    labels:
+      finstream.io/pool: flink
+    extraMounts:
+      - {hostPath: HOST_DATA, containerPath: /finstream-data}

@@ -1,11 +1,11 @@
 {
   "schemaVersion": 40,
-  "version": 1,
+  "version": 2,
   "timezone": "utc",
   "refresh": "10s",
   "time": {
-    "from": "2025-06-01T00:00:00Z",
-    "to": "2025-06-12T00:00:00Z"
+    "from": "now-6h",
+    "to": "now"
   },
   "templating": {
     "list": [
@@ -27,6 +27,16 @@
         "current": {
           "text": "15",
           "value": "15"
+        }
+      },
+      {
+        "name": "span",
+        "label": "Hours before latest window",
+        "type": "custom",
+        "query": "6,24,72,168,1000000",
+        "current": {
+          "text": "24",
+          "value": "24"
         }
       }
     ]
@@ -51,7 +61,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT fromUnixTimestamp64Micro(window_end) time,dimension country,count FROM ${db}.outputs FINAL WHERE window_end>=${__from}*1000 AND window_end<=${__to}*1000 AND metric='country' AND window_minutes=${window} ORDER BY time,country",
+          "rawSql": "SELECT fromUnixTimestamp64Micro(window_end) time,dimension country,count FROM ${db}.outputs FINAL WHERE window_end>=(SELECT max(window_end) FROM ${db}.outputs)-${span}*3600000000 AND metric='country' AND window_minutes=${window} ORDER BY time,country",
           "queryType": "sql",
           "format": 1,
           "editorType": "sql"
@@ -78,7 +88,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT dimension category,sum(count) count FROM ${db}.outputs FINAL WHERE window_end>=${__from}*1000 AND window_end<=${__to}*1000 AND metric='category' AND window_minutes=${window} GROUP BY category ORDER BY count DESC",
+          "rawSql": "SELECT dimension category,sum(count) count FROM ${db}.outputs FINAL WHERE window_end>=(SELECT max(window_end) FROM ${db}.outputs)-${span}*3600000000 AND metric='category' AND window_minutes=${window} GROUP BY category ORDER BY count DESC",
           "queryType": "sql",
           "format": 1,
           "editorType": "sql"
@@ -105,7 +115,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT fromUnixTimestamp64Micro(window_end) time,dimension theme,count,sources FROM ${db}.outputs FINAL WHERE window_end>=${__from}*1000 AND window_end<=${__to}*1000 AND metric='theme' AND window_minutes=${window} ORDER BY time DESC,count DESC LIMIT 100",
+          "rawSql": "SELECT fromUnixTimestamp64Micro(window_end) time,dimension theme,count,sources FROM ${db}.outputs FINAL WHERE window_end>=(SELECT max(window_end) FROM ${db}.outputs)-${span}*3600000000 AND metric='theme' AND window_minutes=${window} ORDER BY time DESC,count DESC LIMIT 100",
           "queryType": "sql",
           "format": 1,
           "editorType": "sql"
@@ -132,7 +142,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT metric,dimension,count,sources,fromUnixTimestamp64Micro(window_end) time FROM ${db}.outputs FINAL WHERE window_end>=${__from}*1000 AND window_end<=${__to}*1000 AND metric IN ('entity','actor') AND window_minutes=${window} ORDER BY time DESC,count DESC LIMIT 100",
+          "rawSql": "SELECT metric,dimension,count,sources,fromUnixTimestamp64Micro(window_end) time FROM ${db}.outputs FINAL WHERE window_end>=(SELECT max(window_end) FROM ${db}.outputs)-${span}*3600000000 AND metric IN ('entity','actor') AND window_minutes=${window} ORDER BY time DESC,count DESC LIMIT 100",
           "queryType": "sql",
           "format": 1,
           "editorType": "sql"
@@ -159,7 +169,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT metric,dimension event_id,count,sources,fromUnixTimestamp64Micro(window_end) time FROM ${db}.outputs FINAL WHERE window_end>=${__from}*1000 AND window_end<=${__to}*1000 AND metric IN ('media','media_article') AND window_minutes=${window} ORDER BY time DESC,count DESC LIMIT 100",
+          "rawSql": "SELECT metric,dimension event_id,count,sources,fromUnixTimestamp64Micro(window_end) time FROM ${db}.outputs FINAL WHERE window_end>=(SELECT max(window_end) FROM ${db}.outputs)-${span}*3600000000 AND metric IN ('media','media_article') AND window_minutes=${window} ORDER BY time DESC,count DESC LIMIT 100",
           "queryType": "sql",
           "format": 1,
           "editorType": "sql"
@@ -186,7 +196,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT dimension cell,count,fromUnixTimestamp64Micro(window_end) time FROM ${db}.outputs FINAL WHERE window_end>=${__from}*1000 AND window_end<=${__to}*1000 AND metric='geo' AND window_minutes=${window} ORDER BY time DESC,count DESC LIMIT 100",
+          "rawSql": "SELECT dimension cell,count,fromUnixTimestamp64Micro(window_end) time FROM ${db}.outputs FINAL WHERE window_end>=(SELECT max(window_end) FROM ${db}.outputs)-${span}*3600000000 AND metric='geo' AND window_minutes=${window} ORDER BY time DESC,count DESC LIMIT 100",
           "queryType": "sql",
           "format": 1,
           "editorType": "sql"
@@ -195,6 +205,34 @@
       "options": {
         "showHeader": true
       }
+    },
+    {
+      "id": 7,
+      "title": "Topic bursts (Gold, cumulative baseline)",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT fromUnixTimestamp64Micro(window_end) time,topic,count,sources,round(share,5) share,history_windows,round(score,2) score,round(lift,2) lift FROM ${db}.topic_bursts FINAL WHERE window_end>=(SELECT max(window_end) FROM ${db}.outputs)-${span}*3600000000 AND window_minutes=${window} AND ranked ORDER BY time DESC,score DESC LIMIT 100",
+          "queryType": "sql",
+          "format": 1,
+          "editorType": "sql"
+        }
+      ],
+      "options": {
+        "showHeader": true
+      },
+      "description": "Built by `finstream gold RUN_ID`. Baseline = every complete prior window since the replay start; rows below the minimum history are not ranked."
     }
   ]
 }

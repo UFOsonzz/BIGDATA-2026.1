@@ -30,7 +30,7 @@ def ch(query, payload=None):
     body=query if payload is None else query+'\n'+payload
     response = requests.post(os.getenv('CLICKHOUSE_URL', 'http://localhost:8123'),
                              data=body.encode('utf-8'),
-                             auth=('finstream', os.environ['CLICKHOUSE_PASSWORD']), timeout=120)
+                             auth=('finstream', os.environ['CLICKHOUSE_PASSWORD']), timeout=int(os.getenv('CLICKHOUSE_TIMEOUT_S','600')))
     if not response.ok:
         raise RuntimeError(f'ClickHouse HTTP {response.status_code}: {response.text[:2000]}')
     return response.text
@@ -49,7 +49,7 @@ def init_ch(run_id):
       PARTITION BY toDate(fromUnixTimestamp64Micro(window_end))
       ORDER BY (metric,dimension,window_minutes,window_end)''')
     ch(f'''CREATE TABLE IF NOT EXISTS {db}.attempts (
-      partition Int32, offset Int64, batch String, attempted_at DateTime64(6) DEFAULT now64(6)
+      partition Int32, offset Int64, batch String, attempt UInt32 DEFAULT 1, attempted_at DateTime64(6) DEFAULT now64(6)
     ) ENGINE=MergeTree ORDER BY (partition,offset,batch)''')
     return db
 
@@ -65,10 +65,16 @@ def init_s3():
     return filesystem
 
 
+def catalog_dir():
+    """Iceberg SQL catalog + lake-load checkpoint. They belong to one object store, so a cluster sets its own."""
+    root = Path(os.getenv('FINSTREAM_CATALOG_DIR') or Path(os.getenv('FINSTREAM_DATA','data'))/'catalog').resolve()
+    root.mkdir(parents=True, exist_ok=True)
+    return root
+
+
 def catalog():
     from pyiceberg.catalog import load_catalog
-    root = Path(os.getenv('FINSTREAM_DATA','data')).resolve() / 'catalog'
-    root.mkdir(parents=True, exist_ok=True)
+    root = catalog_dir()
     return load_catalog('finstream', type='sql', uri=f'sqlite:///{root}/catalog.db',
                         warehouse='s3://finstream/warehouse',
                         **{'s3.endpoint':os.getenv('S3_ENDPOINT','http://localhost:9000'),
@@ -86,8 +92,8 @@ def wait_health(timeout=240):
             init_s3()
             url = os.getenv('FLINK_URL','http://localhost:8081')
             data = requests.get(url+'/overview',timeout=5).json()
-            if data.get('slots-available',0) < 1:
-                raise RuntimeError('No Flink task slots available')
+            if data.get('taskmanagers',0) < 1:
+                raise RuntimeError('No Flink TaskManager registered')
             return
         except Exception as e:
             errors.append(str(e))

@@ -1,0 +1,144 @@
+# Flink session cluster. The benchmark harness scales deployment/flink-taskmanager (one worker = one TaskManager
+# pod on its own node of the "flink" pool) and submits the job through the JobManager REST API.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: flink-config}
+data:
+  FLINK_PROPERTIES: |
+    jobmanager.rpc.address: flink-jobmanager
+    rest.address: flink-jobmanager
+    rest.bind-address: 0.0.0.0
+    blob.server.port: 6124
+    taskmanager.rpc.port: 6122
+    taskmanager.numberOfTaskSlots: 2
+    parallelism.default: 1
+    jobmanager.memory.process.size: 3g
+    taskmanager.memory.process.size: 10g
+    taskmanager.memory.managed.fraction: 0.45
+    state.backend.type: rocksdb
+    state.backend.incremental: true
+    state.backend.rocksdb.localdir: /flink-local/rocksdb
+    io.tmp.dirs: /flink-local/tmp
+    state.checkpoints.dir: s3://finstream/checkpoints
+    state.checkpoints.num-retained: 3
+    s3.endpoint: http://minio:9000
+    s3.path.style.access: true
+    s3.connection.ssl.enabled: false
+    execution.checkpointing.interval: 60s
+    execution.checkpointing.externalized-checkpoint-retention: RETAIN_ON_CANCELLATION
+    restart-strategy.type: fixed-delay
+    restart-strategy.fixed-delay.attempts: 10
+    restart-strategy.fixed-delay.delay: 5s
+    heartbeat.interval: 5000
+    heartbeat.timeout: 20000
+    web.upload.dir: /flink-local/upload
+    jobmanager.web.upload.dir: /flink-local/upload
+    metrics.reporters: prom
+    metrics.reporter.prom.factory.class: org.apache.flink.metrics.prometheus.PrometheusReporterFactory
+    metrics.reporter.prom.port: 9249
+    metrics.latency.interval: 0
+---
+apiVersion: v1
+kind: Service
+metadata: {name: flink-jobmanager, labels: {app: flink, component: jobmanager}}
+spec:
+  selector: {app: flink, component: jobmanager}
+  ports:
+    - {name: rpc, port: 6123}
+    - {name: blob, port: 6124}
+    - {name: rest, port: 8081}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: flink-jobmanager}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: flink, component: jobmanager}}
+  template:
+    metadata:
+      labels: {app: flink, component: jobmanager, finstream.io/role: infra}
+      annotations: {prometheus.io/scrape: "true", prometheus.io/port: "9249"}
+    spec:
+      nodeSelector: {finstream.io/pool: infra}
+      containers:
+        - name: jobmanager
+          image: finstream-flink:local
+          imagePullPolicy: IfNotPresent
+          args: [jobmanager]
+          env:
+            - name: FLINK_PROPERTIES
+              valueFrom: {configMapKeyRef: {name: flink-config, key: FLINK_PROPERTIES}}
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom: {secretKeyRef: {name: finstream-secrets, key: MINIO_ROOT_USER}}
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom: {secretKeyRef: {name: finstream-secrets, key: MINIO_ROOT_PASSWORD}}
+          ports:
+            - {name: rpc, containerPort: 6123}
+            - {name: blob, containerPort: 6124}
+            - {name: rest, containerPort: 8081}
+            - {name: metrics, containerPort: 9249}
+          readinessProbe:
+            httpGet: {path: /overview, port: 8081}
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: {port: 6123}
+            initialDelaySeconds: 60
+            periodSeconds: 30
+          resources:
+            requests: {cpu: "1", memory: 3Gi}
+            limits: {memory: 3Gi}
+          volumeMounts: [{name: local, mountPath: /flink-local}]
+      volumes:
+        - name: local
+          emptyDir: {}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: flink-taskmanager}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: flink, component: taskmanager}}
+  template:
+    metadata:
+      labels: {app: flink, component: taskmanager}
+      annotations: {prometheus.io/scrape: "true", prometheus.io/port: "9249"}
+    spec:
+      nodeSelector: {finstream.io/pool: flink}
+      tolerations:
+        - {key: finstream.io/pool, operator: Equal, value: flink, effect: NoSchedule}
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector: {matchLabels: {app: flink, component: taskmanager}}
+                topologyKey: kubernetes.io/hostname
+      terminationGracePeriodSeconds: 10
+      containers:
+        - name: taskmanager
+          image: finstream-flink:local
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: FLINK_PROPERTIES
+              valueFrom: {configMapKeyRef: {name: flink-config, key: FLINK_PROPERTIES}}
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom: {secretKeyRef: {name: finstream-secrets, key: MINIO_ROOT_USER}}
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom: {secretKeyRef: {name: finstream-secrets, key: MINIO_ROOT_PASSWORD}}
+            - name: POD_IP
+              valueFrom: {fieldRef: {fieldPath: status.podIP}}
+          command: [/bin/bash, -c]
+          args:
+            # Advertise the pod IP so the JobManager can reach a recreated pod immediately.
+            - export FLINK_PROPERTIES="${FLINK_PROPERTIES}"$'\n'"taskmanager.host: ${POD_IP}"; exec /docker-entrypoint.sh taskmanager
+          ports:
+            - {name: rpc, containerPort: 6122}
+            - {name: metrics, containerPort: 9249}
+          resources:
+            requests: {cpu: "3", memory: 11Gi}
+            limits: {memory: 11Gi}
+          volumeMounts: [{name: local, mountPath: /flink-local}]
+      volumes:
+        - name: local
+          emptyDir: {}

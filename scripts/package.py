@@ -19,8 +19,10 @@ with zipfile.ZipFile(output,'w',compression=zipfile.ZIP_DEFLATED) as z:
                 continue
             z.write(p,rel)
     selected={'summary.json','verdict.json','online_verdict.json','input.json','manifest.json','offsets.json','checkpoints.json','metrics.json','report.json','report.html','summary.csv','aggregates.csv','aggregates.json'}
-    for suite in ['suite_bf667b04a268','suite_4355e97dfd0f']:
-        for p in sorted((root/'results'/suite).rglob('*')):
+    selected|={'throughput.json','fault_report.json','semantics.json','latency_source.json','latency_final.json','emerging_verdict.json',
+               'digest_verdict.json','gold_report.json','resource_config.json','fault_timeline.json'}
+    for suite in sorted((root/'results').glob('suite_*')):
+        for p in sorted(suite.rglob('*')):
             if p.is_file() and p.name in selected:
                 z.write(p,p.relative_to(root))
     if (root/'data/manifest.json').exists():

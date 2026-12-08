@@ -1,11 +1,11 @@
 {
   "schemaVersion": 40,
-  "version": 1,
+  "version": 2,
   "timezone": "utc",
   "refresh": "10s",
   "time": {
-    "from": "2025-06-01T00:00:00Z",
-    "to": "2025-06-12T00:00:00Z"
+    "from": "now-6h",
+    "to": "now"
   },
   "templating": {
     "list": [
@@ -27,6 +27,16 @@
         "current": {
           "text": "15",
           "value": "15"
+        }
+      },
+      {
+        "name": "span",
+        "label": "Hours before latest window",
+        "type": "custom",
+        "query": "6,24,72,168,1000000",
+        "current": {
+          "text": "24",
+          "value": "24"
         }
       }
     ]
@@ -79,6 +89,33 @@
         {
           "refId": "A",
           "rawSql": "SELECT metric,count() physical_rows,uniqExact(tuple(dimension,window_minutes,window_end)) logical_keys FROM ${db}.outputs GROUP BY metric",
+          "queryType": "sql",
+          "format": 1,
+          "editorType": "sql"
+        }
+      ],
+      "options": {
+        "showHeader": true
+      }
+    },
+    {
+      "id": 3,
+      "title": "Sink redelivery (offsets inserted more than once)",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT attempt,count() offset_inserts,uniqExact(partition,offset) distinct_offsets FROM ${db}.attempts GROUP BY attempt ORDER BY attempt",
           "queryType": "sql",
           "format": 1,
           "editorType": "sql"

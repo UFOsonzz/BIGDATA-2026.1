@@ -11,11 +11,17 @@ def sqlstr(s):
     return "'" + str(s).replace("'", "''") + "'"
 
 
-def connection(database=':memory:', memory='2GB', threads=2):
+def connection(database=':memory:', memory=None, threads=None, ordered=False):
+    """DuckDB with explicit limits. FINSTREAM_DUCKDB_MEMORY/THREADS/TEMP size it for the runner node."""
+    import os
+    memory = memory or os.getenv('FINSTREAM_DUCKDB_MEMORY', '2GB')
+    threads = threads or int(os.getenv('FINSTREAM_DUCKDB_THREADS', '2'))
     con = duckdb.connect(str(database))
     con.execute(f"SET memory_limit={sqlstr(memory)}")
     con.execute(f'SET threads={int(threads)}')
-    con.execute("SET preserve_insertion_order=false")
+    if os.getenv('FINSTREAM_DUCKDB_TEMP'):
+        con.execute(f"SET temp_directory={sqlstr(os.environ['FINSTREAM_DUCKDB_TEMP'])}")
+    con.execute(f"SET preserve_insertion_order={'true' if ordered else 'false'}")
     return con
 
 
@@ -53,7 +59,7 @@ def projection(spec):
     return ', '.join(parts)
 
 
-def prepare(root='data', limit_files=0, memory='2GB', threads=2):
+def prepare(root='data', limit_files=0, memory=None, threads=None):
     root = Path(root)
     manifest = json.loads((root / 'manifest.json').read_text())
     con = connection(memory=memory, threads=threads)
