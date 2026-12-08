@@ -72,17 +72,17 @@ phases:
       - {name: sink_clickhouse, sink: clickhouse}
       - {name: sink_full, sink: full}
   # 6. Faults while the producer is running, each verified against the oracle afterwards. The sampled slice keeps
-  #    the whole period; the rate is a small fraction of capacity so the job is still running when the fault fires.
+  #    the whole period; at 10% of capacity the job runs ~13 min, so the fault (at 120 s) and the catch-up both land mid-run.
   - name: faults
     repeat: 2
     experiments:
       - {name: fault_tm_in_progress, slice: sample, fault: tm_in_progress, sink: clickhouse, verify: full, verify_online: false,
-         rate: {of: scale_w4, fraction: 0.02}, checkpoint_ms: 15000, fault_after_s: 120}
+         rate: {of: scale_w4, fraction: 0.1}, checkpoint_ms: 15000, fault_after_s: 120}
       - {name: fault_tm_completed, slice: sample, fault: tm_completed, sink: clickhouse, verify: full, verify_online: false,
-         rate: {of: scale_w4, fraction: 0.02}, checkpoint_ms: 15000, fault_after_s: 120}
+         rate: {of: scale_w4, fraction: 0.1}, checkpoint_ms: 15000, fault_after_s: 120}
       - {name: fault_consumer, slice: sample, fault: consumer, sink: clickhouse, verify: full, verify_online: false,
-         rate: {of: scale_w4, fraction: 0.02}, fault_after_s: 120}
+         rate: {of: scale_w4, fraction: 0.1}, fault_after_s: 120}
       - {name: fault_clickhouse, slice: sample, fault: clickhouse, sink: clickhouse, verify: full, verify_online: false,
-         rate: {of: scale_w4, fraction: 0.02}, fault_after_s: 120}
+         rate: {of: scale_w4, fraction: 0.1}, fault_after_s: 120}
       - {name: fault_kafka_broker, slice: sample, fault: kafka, sink: clickhouse, verify: full, verify_online: false,
-         rate: {of: scale_w4, fraction: 0.02}, fault_after_s: 120}
+         rate: {of: scale_w4, fraction: 0.1}, fault_after_s: 120}
