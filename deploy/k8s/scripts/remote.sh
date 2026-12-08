@@ -11,6 +11,7 @@
 #   remote.sh gold RUN_ID          Gold tables for a verified run
 #   remote.sh logs NAME            follow results/NAME.log (restore|download|prepare|suite|gold)
 #   remote.sh status               pods, Flink overview, latest suite summary
+#   remote.sh pipeline [CONFIG]     download (if needed) -> prepare -> audit -> research -> lake-load -> preflight -> smoke -> suite
 #   remote.sh fetch [DIR]          copy results/ and artifacts/ from the runner PVC to DIR (default ./remote-results)
 #   remote.sh ui                   port-forward API :8000, Grafana :3000, Prometheus :9090, Flink :8081
 #   remote.sh shell                interactive shell in the runner
@@ -30,6 +31,21 @@ case "$cmd" in
     detach download "finstream download --target-gb ${TARGET_GB:-24} --workers ${DOWNLOAD_WORKERS:-10}" ;;
   prepare)
     detach prepare "finstream prepare && finstream audit && finstream research && finstream lake-load --workers ${LAKE_WORKERS:-8}" ;;
+  pipeline)
+    # Everything after deployment in one detached job: acquisition -> Silver/audit/research -> verified lake-load ->
+    # preflight -> smoke suite (wiring) -> full suite. Each stage prints a STAGE marker; set -e stops at a failure.
+    config="${1:-configs/remote.yaml}"
+    detach pipeline "
+stage() { echo \"STAGE \$1 \$(date -u +%FT%TZ)\"; }
+[ -f data/manifest.json ] || { stage download; finstream download --target-gb ${TARGET_GB:-24} --workers ${DOWNLOAD_WORKERS:-10}; }
+stage prepare; finstream prepare
+stage audit; finstream audit
+stage research; finstream research
+stage lake-load; finstream lake-load --workers ${LAKE_WORKERS:-8}
+stage preflight; finstream preflight --config $config
+stage smoke; finstream suite --config configs/smoke.yaml
+stage suite; finstream suite --config $config
+stage done" ;;
   preflight)
     runner finstream preflight --config "${1:-configs/remote.yaml}" ;;
   suite)
@@ -45,7 +61,9 @@ case "$cmd" in
     runner sh -c 'ls -t /app/results/suite_*/summary.csv 2>/dev/null | head -1 | xargs -r cat' ;;
   fetch)
     out="${1:-$ROOT/remote-results}"; mkdir -p "$out"
-    runner tar -C /app -cf - results artifacts | tar -C "$out" -xf -
+    # Frozen input slices and oracle caches are reproducible from the dataset and are left on the volume.
+    runner tar -C /app --exclude='results/slices' --exclude='*/oracle/*.parquet' --exclude='*.part' \
+      -cf - results artifacts | tar -C "$out" -xf -
     echo "copied to $out" ;;
   ui)
     forwards="kubectl -n $NAMESPACE port-forward svc/finstream-api 8000:8000 & kubectl -n $NAMESPACE port-forward svc/grafana 3000:3000 &

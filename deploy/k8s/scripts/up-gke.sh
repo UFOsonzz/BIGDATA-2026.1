@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Remote benchmark environment on GKE: one zonal cluster, one infra node + FLINK_NODES dedicated worker nodes.
 # Images are built on Cloud Build, so the workstation only needs gcloud and kubectl.
-# Node auto-upgrade/repair and surge upgrades are off so a multi-hour benchmark is never drained mid-run.
+# Auto-repair and surge upgrades are off and a maintenance exclusion blocks node/minor upgrades for
+# BENCH_DAYS (default 10), so a multi-hour benchmark is never drained mid-run (new GKE clusters must use a channel).
 source "$(dirname "$0")/common.sh"
 [[ -n "$GCP_PROJECT" ]] || { echo "set GCP_PROJECT"; exit 2; }
 gcloud config set project "$GCP_PROJECT" >/dev/null
@@ -30,13 +31,20 @@ gcloud artifacts repositories describe finstream --location "$GCP_REGION" >/dev/
   gcloud artifacts repositories create finstream --repository-format=docker --location "$GCP_REGION"
 
 if ! gcloud container clusters describe "$GKE_CLUSTER" --zone "$GCP_ZONE" >/dev/null 2>&1; then
-  gcloud container clusters create "$GKE_CLUSTER" --zone "$GCP_ZONE" --release-channel None \
-    --no-enable-autoupgrade --no-enable-autorepair --max-surge-upgrade 0 --max-unavailable-upgrade 1 \
+  start=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  end=$(python3 -c "import datetime as d; print((d.datetime.now(d.timezone.utc)+d.timedelta(days=${BENCH_DAYS:-10})).strftime('%Y-%m-%dT%H:%M:%SZ'))")
+  gcloud container clusters create "$GKE_CLUSTER" --zone "$GCP_ZONE" --release-channel stable \
+    --no-enable-autorepair --max-surge-upgrade 0 --max-unavailable-upgrade 1 \
     --machine-type "$INFRA_MACHINE" --num-nodes 1 --node-labels finstream.io/pool=infra \
     --disk-type pd-standard --disk-size "$INFRA_DISK_GB" --enable-ip-alias --logging SYSTEM --monitoring SYSTEM
+  gcloud container clusters update "$GKE_CLUSTER" --zone "$GCP_ZONE" \
+    --add-maintenance-exclusion-name benchmark --add-maintenance-exclusion-start "$start" \
+    --add-maintenance-exclusion-end "$end" --add-maintenance-exclusion-scope no_minor_or_node_upgrades
+fi
+if ! gcloud container node-pools describe flink --cluster "$GKE_CLUSTER" --zone "$GCP_ZONE" >/dev/null 2>&1; then
   gcloud container node-pools create flink --cluster "$GKE_CLUSTER" --zone "$GCP_ZONE" \
     --machine-type "$FLINK_MACHINE" --num-nodes "$FLINK_NODES" \
-    --no-enable-autoupgrade --no-enable-autorepair --max-surge-upgrade 0 --max-unavailable-upgrade 1 \
+    --no-enable-autorepair --max-surge-upgrade 0 --max-unavailable-upgrade 1 \
     --disk-type pd-balanced --disk-size "$FLINK_DISK_GB" \
     --node-labels finstream.io/pool=flink --node-taints finstream.io/pool=flink:NoSchedule
 fi

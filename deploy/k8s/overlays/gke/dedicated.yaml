@@ -56,3 +56,28 @@ spec:
           resources:
             requests: {cpu: "2", memory: 16Gi}
             limits: {memory: 16Gi}
+---
+# Server-side rendering of dashboards to PNG (report/slide figures captured inside the cluster, no browser needed).
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: grafana}
+spec:
+  template:
+    spec:
+      containers:
+        - name: grafana
+          env:
+            - {name: GF_RENDERING_SERVER_URL, value: "http://localhost:8081/render"}
+            - {name: GF_RENDERING_CALLBACK_URL, value: "http://localhost:3000/"}
+            - {name: GF_LOG_FILTERS, value: "rendering:info"}
+          resources:
+            limits: {memory: 1Gi}
+        - name: renderer
+          image: grafana/grafana-image-renderer:3.12.9
+          env:
+            - {name: ENABLE_METRICS, value: "false"}
+            - {name: RENDERING_MODE, value: "default"}
+          ports: [{containerPort: 8081}]
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {memory: 1536Mi}
