@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 40,
+  "version": 1,
+  "timezone": "utc",
+  "refresh": "10s",
+  "time": {
+    "from": "2025-06-01T00:00:00Z",
+    "to": "2025-06-12T00:00:00Z"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "db",
+        "label": "Run database",
+        "type": "query",
+        "datasource": {
+          "uid": "clickhouse",
+          "type": "grafana-clickhouse-datasource"
+        },
+        "query": "SELECT name FROM system.databases WHERE startsWith(name,'bench_')",
+        "refresh": 1
+      },
+      {
+        "name": "window",
+        "type": "custom",
+        "query": "15,60,1440",
+        "current": {
+          "text": "15",
+          "value": "15"
+        }
+      }
+    ]
+  },
+  "uid": "quant",
+  "title": "Quant Research",
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "Availability-safe quantitative experiments",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 12
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "Research artifacts: [API](http://localhost:8000/api/research/model_metrics), [protocol](http://localhost:8000/api/research/protocol). M0/M1/M2/M3, chronological purged splits, costs and limitations are exported with every research run. A short dataset cannot establish trading alpha or a 28-day baseline."
+      }
+    }
+  ]
+}

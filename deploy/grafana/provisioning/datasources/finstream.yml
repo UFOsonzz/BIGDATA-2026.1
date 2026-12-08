@@ -1,0 +1,19 @@
+apiVersion: 1
+datasources:
+  - name: ClickHouse
+    uid: clickhouse
+    type: grafana-clickhouse-datasource
+    jsonData:
+      host: clickhouse
+      port: 8123
+      protocol: http
+      username: finstream
+      tlsSkipVerify: false
+      defaultDatabase: default
+    secureJsonData:
+      password: $CLICKHOUSE_PASSWORD
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    url: http://prometheus:9090
+    access: proxy

@@ -1,0 +1,37 @@
+# Bounded protocol remains comparable even when the slice drains in less than 20 minutes.
+# Increase slice caps for capacity work. Never call a short run sustained capacity.
+data: data
+results: results
+seed: 42
+partitions: 16
+repeat: 3
+cleanup_after_pass: true
+slice:
+  minutes: 1440
+  per_minute: 10000000
+  per_slot: 10000000
+baseline:
+  workers: 2
+  parallelism: 2
+  sink: full
+  window: naive
+  windows: [15,60,1440]
+  checkpoint_ms: 30000
+  timeout_s: 14400
+experiments:
+  - {name: drain_p2, workers: 2, parallelism: 2}
+  - {name: drain_p1, workers: 1, parallelism: 1}
+  - {name: drain_p4, workers: 4, parallelism: 4}
+  - {name: drain_p8, workers: 8, parallelism: 8}
+  - {name: cascading, window: cascading}
+  - {name: window15, windows: [15]}
+  - {name: window60, windows: [60]}
+  - {name: window1440, windows: [1440]}
+  - {name: blackhole, sink: blackhole}
+  - {name: hot, sink: clickhouse}
+  - {name: paced1, speed: 1, timeout_s: 100000}
+  - {name: paced5, speed: 5, timeout_s: 22000}
+  - {name: paced20, speed: 20, timeout_s: 8000}
+  - {name: fault_during_checkpoint, fault: in_progress, speed: 100}
+  - {name: fault_after_checkpoint, fault: completed, speed: 100}
+  - {name: fault_sink, fault: sink, speed: 100}

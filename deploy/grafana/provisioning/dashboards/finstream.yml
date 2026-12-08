@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: FinStream
+    folder: FinStream
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards

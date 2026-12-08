@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 40,
+  "version": 1,
+  "timezone": "utc",
+  "refresh": "10s",
+  "time": {
+    "from": "2025-06-01T00:00:00Z",
+    "to": "2025-06-12T00:00:00Z"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "db",
+        "label": "Run database",
+        "type": "query",
+        "datasource": {
+          "uid": "clickhouse",
+          "type": "grafana-clickhouse-datasource"
+        },
+        "query": "SELECT name FROM system.databases WHERE startsWith(name,'bench_')",
+        "refresh": 1
+      },
+      {
+        "name": "window",
+        "type": "custom",
+        "query": "15,60,1440",
+        "current": {
+          "text": "15",
+          "value": "15"
+        }
+      }
+    ]
+  },
+  "uid": "benchmark",
+  "title": "Benchmark Summary",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Logical output counts",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT metric,window_minutes,count() logical_keys FROM ${db}.outputs FINAL GROUP BY metric,window_minutes ORDER BY metric,window_minutes",
+          "queryType": "sql",
+          "format": 1,
+          "editorType": "sql"
+        }
+      ],
+      "options": {
+        "showHeader": true
+      }
+    },
+    {
+      "id": 2,
+      "title": "Physical rows and revisions",
+      "type": "table",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT metric,count() physical_rows,uniqExact(tuple(dimension,window_minutes,window_end)) logical_keys FROM ${db}.outputs GROUP BY metric",
+          "queryType": "sql",
+          "format": 1,
+          "editorType": "sql"
+        }
+      ],
+      "options": {
+        "showHeader": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+data/
+artifacts/
+results/
+.env
+*.log
+target/
+.tools/
+*.egg-info/
+.tmp/
+*.tmp
+FinStream_Source.zip

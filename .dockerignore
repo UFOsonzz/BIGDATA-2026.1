@@ -1,0 +1,15 @@
+data
+artifacts
+results
+.venv
+.tools
+.env
+.git
+__pycache__
+.pytest_cache
+.ruff_cache
+*.pdf
+*.zip
+streaming/target
+.tmp
+*.tmp

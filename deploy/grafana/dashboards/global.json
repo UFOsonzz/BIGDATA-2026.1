@@ -1,0 +1,200 @@
+{
+  "schemaVersion": 40,
+  "version": 1,
+  "timezone": "utc",
+  "refresh": "10s",
+  "time": {
+    "from": "2025-06-01T00:00:00Z",
+    "to": "2025-06-12T00:00:00Z"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "db",
+        "label": "Run database",
+        "type": "query",
+        "datasource": {
+          "uid": "clickhouse",
+          "type": "grafana-clickhouse-datasource"
+        },
+        "query": "SELECT name FROM system.databases WHERE startsWith(name,'bench_')",
+        "refresh": 1
+      },
+      {
+        "name": "window",
+        "type": "custom",
+        "query": "15,60,1440",
+        "current": {
+          "text": "15",
+          "value": "15"
+        }
+      }
+    ]
+  },
+  "uid": "global",
+  "title": "Global News",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Country/event count",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT fromUnixTimestamp64Micro(window_end) time,dimension country,count FROM ${db}.outputs FINAL WHERE window_end>=${__from}*1000 AND window_end<=${__to}*1000 AND metric='country' AND window_minutes=${window} ORDER BY time,country",
+          "queryType": "sql",
+          "format": 1,
+          "editorType": "sql"
+        }
+      ],
+      "options": {
+        "showHeader": true
+      }
+    },
+    {
+      "id": 2,
+      "title": "CAMEO category distribution",
+      "type": "table",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT dimension category,sum(count) count FROM ${db}.outputs FINAL WHERE window_end>=${__from}*1000 AND window_end<=${__to}*1000 AND metric='category' AND window_minutes=${window} GROUP BY category ORDER BY count DESC",
+          "queryType": "sql",
+          "format": 1,
+          "editorType": "sql"
+        }
+      ],
+      "options": {
+        "showHeader": true
+      }
+    },
+    {
+      "id": 3,
+      "title": "Themes and source coverage",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT fromUnixTimestamp64Micro(window_end) time,dimension theme,count,sources FROM ${db}.outputs FINAL WHERE window_end>=${__from}*1000 AND window_end<=${__to}*1000 AND metric='theme' AND window_minutes=${window} ORDER BY time DESC,count DESC LIMIT 100",
+          "queryType": "sql",
+          "format": 1,
+          "editorType": "sql"
+        }
+      ],
+      "options": {
+        "showHeader": true
+      }
+    },
+    {
+      "id": 4,
+      "title": "Entities and actors",
+      "type": "table",
+      "gridPos": {
+        "x": 12,
+        "y": 9,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT metric,dimension,count,sources,fromUnixTimestamp64Micro(window_end) time FROM ${db}.outputs FINAL WHERE window_end>=${__from}*1000 AND window_end<=${__to}*1000 AND metric IN ('entity','actor') AND window_minutes=${window} ORDER BY time DESC,count DESC LIMIT 100",
+          "queryType": "sql",
+          "format": 1,
+          "editorType": "sql"
+        }
+      ],
+      "options": {
+        "showHeader": true
+      }
+    },
+    {
+      "id": 5,
+      "title": "Media attention",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT metric,dimension event_id,count,sources,fromUnixTimestamp64Micro(window_end) time FROM ${db}.outputs FINAL WHERE window_end>=${__from}*1000 AND window_end<=${__to}*1000 AND metric IN ('media','media_article') AND window_minutes=${window} ORDER BY time DESC,count DESC LIMIT 100",
+          "queryType": "sql",
+          "format": 1,
+          "editorType": "sql"
+        }
+      ],
+      "options": {
+        "showHeader": true
+      }
+    },
+    {
+      "id": 6,
+      "title": "Geographical concentration (5\u00b0 cells)",
+      "type": "table",
+      "gridPos": {
+        "x": 12,
+        "y": 18,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT dimension cell,count,fromUnixTimestamp64Micro(window_end) time FROM ${db}.outputs FINAL WHERE window_end>=${__from}*1000 AND window_end<=${__to}*1000 AND metric='geo' AND window_minutes=${window} ORDER BY time DESC,count DESC LIMIT 100",
+          "queryType": "sql",
+          "format": 1,
+          "editorType": "sql"
+        }
+      ],
+      "options": {
+        "showHeader": true
+      }
+    }
+  ]
+}

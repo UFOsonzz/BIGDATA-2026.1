@@ -1,0 +1,149 @@
+name: finstream
+x-flink: &flink
+  image: finstream-flink:local
+  build: ./streaming
+  environment: &flink-env
+    AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:?run scripts/bootstrap.sh}
+    AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:?run scripts/bootstrap.sh}
+    FLINK_PROPERTIES: |
+      jobmanager.rpc.address: jobmanager
+      rest.address: jobmanager
+      rest.bind-address: 0.0.0.0
+      taskmanager.numberOfTaskSlots: 1
+      parallelism.default: 1
+      jobmanager.memory.process.size: 768m
+      taskmanager.memory.process.size: 1536m
+      state.backend.type: rocksdb
+      state.checkpoints.dir: s3://finstream/checkpoints
+      state.checkpoints.num-retained: 3
+      s3.endpoint: http://minio:9000
+      s3.path.style.access: true
+      s3.connection.ssl.enabled: false
+      execution.checkpointing.interval: 30s
+      execution.checkpointing.externalized-checkpoint-retention: RETAIN_ON_CANCELLATION
+      restart-strategy.type: fixed-delay
+      restart-strategy.fixed-delay.attempts: 5
+      restart-strategy.fixed-delay.delay: 5s
+      heartbeat.timeout: 15000
+      metrics.reporters: prom
+      metrics.reporter.prom.factory.class: org.apache.flink.metrics.prometheus.PrometheusReporterFactory
+      metrics.reporter.prom.port: 9249
+  networks: [finstream]
+services:
+  kafka:
+    image: apache/kafka:3.9.0
+    ports: ["127.0.0.1:19092:19092"]
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: INTERNAL://:9092,EXTERNAL://:19092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://localhost:19092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'false'
+      KAFKA_LOG_RETENTION_HOURS: -1
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx384m
+    volumes: [kafka:/var/lib/kafka/data]
+    mem_limit: 768m
+    cpus: 1
+    healthcheck:
+      test: [CMD-SHELL, '/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1']
+      interval: 15s
+      timeout: 10s
+      retries: 15
+    networks: [finstream]
+  minio:
+    image: finstream-minio:local
+    build: ./deploy/minio
+    command: server /data --console-address :9001
+    ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    volumes: [minio:/data]
+    mem_limit: 384m
+    cpus: 0.5
+    networks: [finstream]
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.3.6.56
+    ports: ["127.0.0.1:8123:8123"]
+    environment:
+      CLICKHOUSE_USER: finstream
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?run scripts/bootstrap.sh}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+    volumes:
+      - clickhouse:/var/lib/clickhouse
+      - ./deploy/clickhouse.xml:/etc/clickhouse-server/config.d/finstream.xml:ro
+    mem_limit: 1024m
+    cpus: 1
+    healthcheck:
+      test: [CMD-SHELL, 'wget -qO- http://localhost:8123/ping >/dev/null']
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    networks: [finstream]
+  jobmanager:
+    <<: *flink
+    command: jobmanager
+    ports: ["127.0.0.1:8081:8081"]
+    mem_limit: 1g
+    cpus: 1
+    depends_on: [kafka, minio]
+  taskmanager:
+    <<: *flink
+    command: taskmanager
+    mem_limit: 2g
+    cpus: 2
+    depends_on: [jobmanager]
+  api:
+    image: finstream-app:local
+    build: .
+    ports: ["127.0.0.1:8000:8000"]
+    environment:
+      FINSTREAM_DATA: /app/data
+      FINSTREAM_RESULTS: /app/results
+      KAFKA_BOOTSTRAP: kafka:9092
+      FLINK_URL: http://jobmanager:8081
+      CLICKHOUSE_URL: http://clickhouse:8123
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+      S3_ENDPOINT: http://minio:9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    volumes: ["./data:/app/data", "./results:/app/results", "./artifacts:/app/artifacts"]
+    mem_limit: 1g
+    profiles: [ui]
+    networks: [finstream]
+  prometheus:
+    image: prom/prometheus:v3.2.1
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=7d"]
+    ports: ["127.0.0.1:9090:9090"]
+    volumes: ["./deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro", "prometheus:/prometheus"]
+    mem_limit: 256m
+    profiles: [monitor]
+    networks: [finstream]
+  grafana:
+    image: grafana/grafana:11.6.0
+    ports: ["127.0.0.1:3000:3000"]
+    environment:
+      GF_DATABASE_WAL: "true"
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?run scripts/bootstrap.sh}
+      GF_INSTALL_PLUGINS: grafana-clickhouse-datasource 4.7.0
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+    volumes: ["./deploy/grafana/provisioning:/etc/grafana/provisioning:ro", "./deploy/grafana/dashboards:/var/lib/grafana/dashboards:ro", "grafana:/var/lib/grafana"]
+    mem_limit: 384m
+    profiles: [monitor]
+    networks: [finstream]
+volumes:
+  kafka:
+  minio:
+  clickhouse:
+  prometheus:
+  grafana:
+networks:
+  finstream:

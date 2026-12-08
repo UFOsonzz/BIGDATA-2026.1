@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 40,
+  "version": 1,
+  "timezone": "utc",
+  "refresh": "10s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "db",
+        "label": "Run database",
+        "type": "query",
+        "datasource": {
+          "uid": "clickhouse",
+          "type": "grafana-clickhouse-datasource"
+        },
+        "query": "SELECT name FROM system.databases WHERE startsWith(name,'bench_')",
+        "refresh": 1
+      },
+      {
+        "name": "window",
+        "type": "custom",
+        "query": "15,60,1440",
+        "current": {
+          "text": "15",
+          "value": "15"
+        }
+      }
+    ]
+  },
+  "uid": "system",
+  "title": "System Monitoring",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Processed input rate",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(flink_taskmanager_job_task_operator_numRecordsIn[1m])"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Backpressure time",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 24,
+        "h": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "flink_taskmanager_job_task_backPressuredTimeMsPerSecond"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Checkpoint duration",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 24,
+        "h": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "flink_jobmanager_job_lastCheckpointDuration"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "JVM heap",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 24,
+        "h": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "flink_taskmanager_Status_JVM_Memory_Heap_Used"
+        }
+      ]
+    }
+  ]
+}
