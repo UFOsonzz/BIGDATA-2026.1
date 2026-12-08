@@ -236,6 +236,7 @@ def seed_source(replay_path, slice_info, partitions, directory):
     """Shared, immutable drain backlog: published once per (input hash, partitions) and reused read-only."""
     topic = f"src_{slice_info['input_sha256'][:12]}_p{partitions}"
     counts = plan_counts(replay_path, partitions)
+    Path(directory).mkdir(parents=True, exist_ok=True)
     record = Path(directory)/f'{topic}.json'
     existing = topic_partitions(topic)
     if existing is not None:
