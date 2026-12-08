@@ -38,8 +38,13 @@ spec:
       annotations: {prometheus.io/scrape: "true", prometheus.io/port: "9363"}
     spec:
       nodeSelector: {finstream.io/pool: infra}
-      # The server refuses to start unless it runs as the owner of the data directory (uid 101 in the image).
-      securityContext: {runAsUser: 101, runAsGroup: 101, fsGroup: 101}
+      # The server refuses to start unless the data directory is owned by its user (uid 101 in the image);
+      # a freshly provisioned disk is owned by root.
+      initContainers:
+        - name: chown
+          image: clickhouse/clickhouse-server:25.3.6.56
+          command: [chown, "101:101", /var/lib/clickhouse]
+          volumeMounts: [{name: data, mountPath: /var/lib/clickhouse}]
       containers:
         - name: clickhouse
           image: clickhouse/clickhouse-server:25.3.6.56
