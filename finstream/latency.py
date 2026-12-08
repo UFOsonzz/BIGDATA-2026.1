@@ -18,6 +18,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from .prepare import connection, sqlstr
+from .replay import transient
 
 
 def drain_topic(topic, timeout_s=600):
@@ -39,6 +40,8 @@ def drain_topic(topic, timeout_s=600):
                 raise TimeoutError(f'{topic} did not drain')
             for m in c.consume(num_messages=10000,timeout=1):
                 if m.error():
+                    if transient(m.error()):
+                        continue
                     raise RuntimeError(str(m.error()))
                 if m.offset() < bounds[m.partition()]:
                     yield m.value()

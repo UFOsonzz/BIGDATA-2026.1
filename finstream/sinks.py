@@ -19,6 +19,7 @@ import pyarrow.parquet as pq
 import requests
 
 from .oracle import KEYS, VALUES
+from .replay import transient
 from .services import catalog, ch, init_ch, namespace
 
 OUT_SCHEMA = pa.schema([(k,pa.string() if k in ('metric','dimension') else pa.float64() if k in VALUES[2:] else pa.bool_() if k=='is_final' else pa.int64())
@@ -127,6 +128,8 @@ def consume(run_id, mode, directory, attempt, finished, settings, timeout_s):
             messages = consumer.consume(num_messages=20000,timeout=1.0)
             for m in messages:
                 if m.error():
+                    if transient(m.error()):
+                        continue
                     raise RuntimeError(str(m.error()))
                 rows.append(json.loads(m.value()))
                 last_offsets[m.partition()] = max(last_offsets.get(m.partition(),-1),m.offset())

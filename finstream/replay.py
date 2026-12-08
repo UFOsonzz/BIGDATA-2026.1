@@ -134,6 +134,25 @@ def create_topics(names, partitions, config=None):
     client = admin()   # must outlive the futures: a collected AdminClient aborts them with _DESTROY
     for _, future in client.create_topics([NewTopic(n,partitions,rf,config=cfg) for n in names]).items():
         future.result(60)
+    # CreateTopics returns once the controller accepted it; wait until every partition has a leader so consumers
+    # subscribing immediately afterwards do not see UNKNOWN_TOPIC_OR_PART.
+    deadline = time.monotonic()+60
+    while True:
+        topics = client.list_topics(timeout=30).topics
+        ready = all(n in topics and topics[n].error is None and len(topics[n].partitions) == partitions and
+                    all(p.leader >= 0 for p in topics[n].partitions.values()) for n in names)
+        if ready:
+            return
+        if time.monotonic() > deadline:
+            raise RuntimeError(f'topics {names} have no leaders after 60 s')
+        time.sleep(0.5)
+
+
+def transient(error):
+    """Consumer errors librdkafka recovers from by itself (metadata propagation, partition EOF)."""
+    from confluent_kafka import KafkaError
+    return error.code() in (KafkaError.UNKNOWN_TOPIC_OR_PART, KafkaError._UNKNOWN_TOPIC, KafkaError._PARTITION_EOF,
+                            KafkaError._TRANSPORT, KafkaError.LEADER_NOT_AVAILABLE, KafkaError.NOT_LEADER_FOR_PARTITION)
 
 
 def delete_topics(names):
