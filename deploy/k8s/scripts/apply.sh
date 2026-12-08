@@ -5,10 +5,10 @@ target="${1:?kind|gke|single}"
 rendered="$(kubectl kustomize --load-restrictor LoadRestrictionsNone "$K8S/overlays/$target")"
 if [[ "$target" == gke ]]; then
   tag="$(cat "$K8S/overlays/gke/.image-tag")"
-  for image in "${IMAGES[@]}"; do
-    rendered="${rendered//image: $image:local/image: $REGISTRY/$image:$tag}"
-  done
-  rendered="${rendered//imagePullPolicy: IfNotPresent/imagePullPolicy: Always}"
+  # sed, not ${var//}: bash pattern substitution is quadratic on the multi-MB manifest (dashboards).
+  script="s#imagePullPolicy: IfNotPresent#imagePullPolicy: Always#g"
+  for image in "${IMAGES[@]}"; do script+=";s#image: $image:local#image: $REGISTRY/$image:$tag#g"; done
+  rendered="$(printf '%s\n' "$rendered" | sed "$script")"
 fi
 "$(dirname "$0")/secrets.sh"
 printf '%s\n' "$rendered" | kubectl apply -f -
