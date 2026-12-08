@@ -62,51 +62,44 @@ def global_stats(run_id:str,window:int=15,metric:str='country'):
     return {'metric':metric,'window_minutes':window,'rows':rows,'hhi':hhi}
 
 
-def top_emerging_topics(run_id,window_size,as_of,k=10,allow_partial=False):
-    db=namespace(run_id)
-    manifest=json.loads((data_root()/'manifest.json').read_text())
-    start=int(dt.datetime.fromisoformat(manifest['start_utc']).timestamp()*1e6)
-    end=int(dt.datetime.fromisoformat(manifest['end_utc_exclusive']).timestamp()*1e6)
+def run_bounds(run_id):
+    """Baseline start and cutoff of a run: its replay slice, else the whole dataset."""
     manifests=list(runs_root().glob(f'suite_*/{run_id}/manifest.json'))
     if manifests:
         replay=json.loads(manifests[-1].read_text())['slice']
-        start=replay['start_us'];end=replay['cutoff_us']
-    cutoff=min(as_of,end)
-    # Prior matching windows, excluding prediction window. Empty topic observations contribute zero share.
-    rows=query_json(f"""WITH latest AS (SELECT max(window_end) t FROM {db}.outputs FINAL
-      WHERE metric='theme' AND window_minutes={window_size} AND window_end<={cutoff}),
-      totals AS (SELECT window_end,count total FROM {db}.outputs FINAL
-        WHERE metric='articles' AND window_minutes={window_size}),
-      now AS (SELECT dimension,count,sources,window_end FROM {db}.outputs FINAL
-        WHERE metric='theme' AND window_minutes={window_size} AND window_end=(SELECT t FROM latest)),
-      history AS (SELECT o.dimension,o.window_end,o.count/t.total share
-        FROM (SELECT * FROM {db}.outputs FINAL) o JOIN totals t USING(window_end)
-        WHERE o.metric='theme' AND o.window_minutes={window_size})
-      SELECT n.dimension topic,n.count AS count,n.sources AS sources,n.window_end AS window_end,n.count/any(cur.total) share,
-        avg(coalesce(h.share,0)) historical_mean,stddevPopStable(coalesce(h.share,0)) historical_std,
-        countIf(t.window_end>0) history_n,
-        (share-historical_mean)/(historical_std+0.000001) score,
-        share/(historical_mean+0.000001) lift
-      FROM now n JOIN totals cur ON cur.window_end=n.window_end
-      CROSS JOIN totals t
-      LEFT JOIN history h ON h.dimension=n.dimension AND h.window_end=t.window_end
-      WHERE n.count>=10 AND n.sources>=3 AND t.window_end<n.window_end
-        AND t.window_end>=n.window_end-28*86400000000 AND t.window_end>={start}+{window_size}*60000000 GROUP BY n.dimension,n.count,n.sources,n.window_end
-      HAVING history_n>=2 ORDER BY score DESC,topic LIMIT {k}""")
-    for row in rows:
-        row['baseline_28d_ready']=row['window_end']-start>=28*86400000000+window_size*60000000
-        row['coverage']='full_28d' if row['baseline_28d_ready'] else 'insufficient_history'
-    return [r for r in rows if allow_partial or r['baseline_28d_ready']]
+        return replay['start_us'],replay['cutoff_us']
+    manifest=json.loads((data_root()/'manifest.json').read_text())
+    start=int(dt.datetime.fromisoformat(manifest['start_utc']).replace(tzinfo=dt.timezone.utc).timestamp()*1e6)
+    end=int(dt.datetime.fromisoformat(manifest['end_utc_exclusive']).replace(tzinfo=dt.timezone.utc).timestamp()*1e6)
+    return start,end
+
+
+def top_emerging_topics(run_id,window_size,as_of,k=10):
+    from .burst import top_emerging_clickhouse
+    start,cutoff=run_bounds(run_id)
+    return top_emerging_clickhouse(namespace(run_id),window_size,as_of,k,start,cutoff)
 
 
 @app.get('/api/top-emerging-topics/{run_id}')
-def emerging(run_id:str,window_size:int=15,as_of:int=2**62,k:int=Query(10,ge=1,le=100),allow_partial:bool=False):
+def emerging(run_id:str,window_size:int=15,as_of:int=2**62,k:int=Query(10,ge=1,le=100)):
     if window_size not in (15,60,1440):
         raise HTTPException(400,'window_size must be 15,60,1440 minutes')
-    rows=top_emerging_topics(run_id,window_size,as_of,k,allow_partial)
-    return {'rows':rows,'baseline_days_required':28,'allow_partial':allow_partial,
-            'time_basis':'observation windows; publication availability delay is 15m',
-            'note':'Empty until sufficient historical coverage; partial baseline must be explicitly requested.'}
+    result=top_emerging_topics(run_id,window_size,as_of,k)
+    result['time_basis']='observation windows; GDELT publication availability = file timestamp + 15m'
+    return result
+
+
+@app.get('/api/topic-bursts/{run_id}')
+def topic_bursts(run_id:str,window_size:int=15,topic:str=Query(...,min_length=1,max_length=200)):
+    """Gold history of one theme: share, cumulative baseline and score of every complete window."""
+    if window_size not in (15,60,1440):
+        raise HTTPException(400,'window_size must be 15,60,1440 minutes')
+    db=namespace(run_id)
+    escaped=topic.replace('\\','\\\\').replace("'","\\'")
+    try:
+        return query_json(f"SELECT * FROM {db}.topic_bursts FINAL WHERE window_minutes={window_size} AND topic='{escaped}' ORDER BY window_end")
+    except Exception:
+        raise HTTPException(404,'Gold tables not built for this run (finstream gold RUN_ID)')
 
 
 @app.get('/api/market/{run_id}')
@@ -136,17 +129,26 @@ def research(artifact:str):
 
 @app.get('/',response_class=HTMLResponse)
 def index():
-    return HTMLResponse('''<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>FinStream</title>
+    links={'__GRAFANA__':os.getenv('FINSTREAM_GRAFANA_URL','http://localhost:3000'),
+           '__PROMETHEUS__':os.getenv('FINSTREAM_PROMETHEUS_URL','http://localhost:9090'),
+           '__FLINK__':os.getenv('FINSTREAM_FLINK_URL','http://localhost:8081')}
+    page=PAGE
+    for k,v in links.items():
+        page=page.replace(k,v)
+    return HTMLResponse(page)
+
+
+PAGE=('''<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>FinStream</title>
 <style>body{font:16px system-ui;background:#0d1726;color:#e4edf8;max-width:1200px;margin:40px auto;padding:20px}select,button{background:#23334a;color:white;padding:10px;border:1px solid #51647c;border-radius:5px}pre{white-space:pre-wrap;max-height:500px;overflow:auto}section{background:#18263b;padding:20px;margin:18px 0;border-radius:12px}h1{color:#59ddc5}a{color:#59ddc5}td,th{padding:6px;text-align:left;border-bottom:1px solid #34435a}svg{width:100%;height:220px}small{color:#a1b3ca}</style>
 <h1>FinStream</h1><p>Global news · Market intelligence · Quant research · Benchmark evidence</p><small>UTC · GDELT availability = file timestamp + 15m · Research signals only</small>
 <section><h2>Dataset</h2><pre id="dataset"></pre></section>
 <section><h2>Streaming runs</h2><select id="run"></select><select id="window"><option value="15">15 phút</option><option value="60">1 giờ</option><option value="1440">24 giờ</option></select><button id="refresh">Refresh</button><pre id="runs"></pre></section>
 <section><h2>Global news</h2><select id="metric"><option>country</option><option>category</option><option>theme</option><option>entity</option><option>actor</option><option>mentions</option><option>media</option><option>geo</option></select><p id="hhi"></p><svg id="geography" viewBox="0 0 720 360" style="display:none;background:#243047"></svg><div id="global"></div></section>
-<section><h2>Emerging topics</h2><small>28-day baseline required. This 20–30 GB slice may have insufficient history.</small><pre id="topics"></pre></section>
+<section><h2>Emerging topics</h2><small>Baseline = mọi cửa sổ hoàn chỉnh trước đó kể từ đầu dữ liệu replay; trả về baseline_not_ready khi lịch sử chưa đủ.</small><pre id="topics"></pre></section>
 <section><h2>Market intelligence</h2><select id="symbol"><option>BTCUSDT</option><option>ETHUSDT</option><option>SOLUSDT</option></select><svg id="price" viewBox="0 0 1000 220"></svg><pre id="market"></pre></section>
-<section><h2>Quant research</h2><pre id="quant"></pre><h3>Latest signals</h3><pre id="signals"></pre><a href="/docs">Query API</a></section><section><h2>System monitoring</h2><a href="http://localhost:3000">Grafana</a> · <a href="http://localhost:9090">Prometheus</a> · <a href="http://localhost:8081">Flink</a><p>Final output latency includes window and watermark waiting. Short bounded runs do not estimate sustained capacity.</p></section>
+<section><h2>Quant research</h2><pre id="quant"></pre><h3>Latest signals</h3><pre id="signals"></pre><a href="/docs">Query API</a></section><section><h2>System monitoring</h2><a href="__GRAFANA__">Grafana</a> · <a href="__PROMETHEUS__">Prometheus</a> · <a href="__FLINK__">Flink</a><p>Final output latency includes window and watermark waiting. Short bounded runs do not estimate sustained capacity.</p></section>
 <script>
 const el=id=>document.getElementById(id);async function get(p){const r=await fetch(p);if(!r.ok)throw Error(await r.text());return r.json()};function show(id,x){el(id).textContent=JSON.stringify(x,null,2)}
-async function update(){const r=el('run').value,w=el('window').value;if(!r)return;try{const g=await get(`/api/global/${r}?window=${w}&metric=${el('metric').value}`);el('hhi').textContent=g.hhi===null?'':`HHI: ${g.hhi}`;el('global').replaceChildren();const t=document.createElement('table');for(const row of g.rows.slice(0,25)){const tr=t.insertRow();for(const x of [row.dimension,new Date(row.window_end/1000).toISOString(),row.count,row.sources])tr.insertCell().textContent=x}el('global').append(t);const map=el('geography');map.replaceChildren();map.style.display=g.metric==='geo'?'block':'none';if(g.metric==='geo'&&g.rows.length){const latest=Math.max(...g.rows.map(x=>x.window_end));for(const cell of g.rows.filter(x=>x.window_end===latest&&x.dimension!=='MISSING')){const [lat,lon]=cell.dimension.split(',').map(Number);const tile=document.createElementNS('http://www.w3.org/2000/svg','rect');for(const [k,v]of Object.entries({x:(lon+180)*2,y:(85-lat)*2,width:10,height:10,fill:`hsl(165 80% ${Math.min(85,30+15*Math.log1p(cell.count))}%)`}))tile.setAttribute(k,v);const title=document.createElementNS('http://www.w3.org/2000/svg','title');title.textContent=`${cell.dimension}: ${cell.count} events`;tile.append(title);map.append(tile)}}show('topics',await get(`/api/top-emerging-topics/${r}?window_size=${w}`));try{show('signals',(await get(`/api/online/${r}`)).slice(0,12).map(({symbol,decision_us,prediction,position,status,history_24h_ready})=>({symbol,decision_us,prediction,position,status,history_24h_ready})))}catch(e){show('signals',{status:'Pending online research output'})}const m=await get(`/api/market/${r}?symbol=${el('symbol').value}`);show('market',m.slice(-3));const ys=m.map(x=>x.close),lo=Math.min(...ys),hi=Math.max(...ys);el('price').replaceChildren();if(ys.length){const line=document.createElementNS('http://www.w3.org/2000/svg','polyline');line.setAttribute('points',ys.map((v,i)=>`${i*1000/Math.max(1,ys.length-1)},${200-180*(v-lo)/Math.max(.0001,hi-lo)}`).join(' '));line.setAttribute('stroke','#59ddc5');line.setAttribute('fill','none');line.setAttribute('stroke-width','2');el('price').append(line)}}catch(e){show('global',{error:String(e)})}}
+async function update(){const r=el('run').value,w=el('window').value;if(!r)return;try{const g=await get(`/api/global/${r}?window=${w}&metric=${el('metric').value}`);el('hhi').textContent=g.hhi===null?'':`HHI: ${g.hhi}`;el('global').replaceChildren();const t=document.createElement('table');for(const row of g.rows.slice(0,25)){const tr=t.insertRow();for(const x of [row.dimension,new Date(row.window_end/1000).toISOString(),row.count,row.sources])tr.insertCell().textContent=x}el('global').append(t);const map=el('geography');map.replaceChildren();map.style.display=g.metric==='geo'?'block':'none';if(g.metric==='geo'&&g.rows.length){const latest=Math.max(...g.rows.map(x=>x.window_end));for(const cell of g.rows.filter(x=>x.window_end===latest&&x.dimension!=='MISSING')){const [lat,lon]=cell.dimension.split(',').map(Number);const tile=document.createElementNS('http://www.w3.org/2000/svg','rect');for(const [k,v]of Object.entries({x:(lon+180)*2,y:(85-lat)*2,width:10,height:10,fill:`hsl(165 80% ${Math.min(85,30+15*Math.log1p(cell.count))}%)`}))tile.setAttribute(k,v);const title=document.createElementNS('http://www.w3.org/2000/svg','title');title.textContent=`${cell.dimension}: ${cell.count} events`;tile.append(title);map.append(tile)}}show('topics',await get(`/api/top-emerging-topics/${r}?window_size=${w}`));try{show('signals',(await get(`/api/online/${r}`)).slice(0,12).map(({symbol,decision_us,prediction,position,status,feature_warmup_ready})=>({symbol,decision_us,prediction,position,status,feature_warmup_ready})))}catch(e){show('signals',{status:'Pending online research output'})}const m=await get(`/api/market/${r}?symbol=${el('symbol').value}`);show('market',m.slice(-3));const ys=m.map(x=>x.close),lo=Math.min(...ys),hi=Math.max(...ys);el('price').replaceChildren();if(ys.length){const line=document.createElementNS('http://www.w3.org/2000/svg','polyline');line.setAttribute('points',ys.map((v,i)=>`${i*1000/Math.max(1,ys.length-1)},${200-180*(v-lo)/Math.max(.0001,hi-lo)}`).join(' '));line.setAttribute('stroke','#59ddc5');line.setAttribute('fill','none');line.setAttribute('stroke-width','2');el('price').append(line)}}catch(e){show('global',{error:String(e)})}}
 (async()=>{show('dataset',await get('/api/dataset'));const rs=await get('/api/runs');show('runs',rs);for(const r of rs.filter(x=>x.status==='PASS'&&x.sink!=='blackhole')){const o=document.createElement('option');o.value=r.run_id;o.textContent=r.run_id;el('run').append(o)}try{show('quant',{protocol:await get('/api/research/protocol'),metrics:await get('/api/research/model_metrics')})}catch(e){show('quant',{status:'Research artifacts pending'})}await update()})();for(const id of ['refresh','metric','window','run','symbol'])el(id).addEventListener(id==='refresh'?'click':'change',update);
 </script></html>''')

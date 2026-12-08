@@ -1,6 +1,6 @@
 {
   "schemaVersion": 40,
-  "version": 1,
+  "version": 2,
   "timezone": "utc",
   "refresh": "10s",
   "time": {
@@ -28,6 +28,16 @@
           "text": "15",
           "value": "15"
         }
+      },
+      {
+        "name": "span",
+        "label": "Hours before latest window",
+        "type": "custom",
+        "query": "6,24,72,168,1000000",
+        "current": {
+          "text": "24",
+          "value": "24"
+        }
       }
     ]
   },
@@ -36,13 +46,13 @@
   "panels": [
     {
       "id": 1,
-      "title": "Processed input rate",
+      "title": "Records in per second (per TaskManager)",
       "type": "timeseries",
       "gridPos": {
         "x": 0,
         "y": 0,
-        "w": 24,
-        "h": 9
+        "w": 12,
+        "h": 8
       },
       "datasource": {
         "type": "prometheus",
@@ -51,19 +61,20 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "rate(flink_taskmanager_job_task_operator_numRecordsIn[1m])"
+          "expr": "sum by (tm_id) (rate(flink_taskmanager_job_task_operator_numRecordsIn{operator_name=~\".*[Ss]ource.*\"}[1m]))",
+          "legendFormat": "{{tm_id}}"
         }
       ]
     },
     {
       "id": 2,
-      "title": "Backpressure time",
+      "title": "Kafka source backlog (pendingRecords)",
       "type": "timeseries",
       "gridPos": {
-        "x": 0,
-        "y": 9,
-        "w": 24,
-        "h": 9
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
       },
       "datasource": {
         "type": "prometheus",
@@ -72,19 +83,20 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "flink_taskmanager_job_task_backPressuredTimeMsPerSecond"
+          "expr": "sum(flink_taskmanager_job_task_operator_pendingRecords)",
+          "legendFormat": "pending"
         }
       ]
     },
     {
       "id": 3,
-      "title": "Checkpoint duration",
+      "title": "Kafka consumer-group lag",
       "type": "timeseries",
       "gridPos": {
         "x": 0,
-        "y": 18,
-        "w": 24,
-        "h": 9
+        "y": 8,
+        "w": 12,
+        "h": 8
       },
       "datasource": {
         "type": "prometheus",
@@ -93,19 +105,20 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "flink_jobmanager_job_lastCheckpointDuration"
+          "expr": "sum by (consumergroup) (kafka_consumergroup_lag)",
+          "legendFormat": "{{consumergroup}}"
         }
       ]
     },
     {
       "id": 4,
-      "title": "JVM heap",
+      "title": "Backpressured time (ms/s, max per vertex)",
       "type": "timeseries",
       "gridPos": {
-        "x": 0,
-        "y": 27,
-        "w": 24,
-        "h": 9
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
       },
       "datasource": {
         "type": "prometheus",
@@ -114,7 +127,184 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "flink_taskmanager_Status_JVM_Memory_Heap_Used"
+          "expr": "max by (task_name) (flink_taskmanager_job_task_backPressuredTimeMsPerSecond)",
+          "legendFormat": "{{task_name}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Busy time (ms/s, max per vertex)",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (task_name) (flink_taskmanager_job_task_busyTimeMsPerSecond)",
+          "legendFormat": "{{task_name}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Checkpoint duration / size",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "flink_jobmanager_job_lastCheckpointDuration",
+          "legendFormat": "duration ms"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Job restarts",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "flink_jobmanager_job_numRestarts",
+          "legendFormat": "restarts"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "TaskManager CPU load",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "flink_taskmanager_Status_JVM_CPU_Load",
+          "legendFormat": "{{pod}}"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "TaskManager heap used",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "flink_taskmanager_Status_JVM_Memory_Heap_Used",
+          "legendFormat": "{{pod}}"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "RocksDB / managed memory used",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "flink_taskmanager_Status_Flink_Memory_Managed_Used",
+          "legendFormat": "{{pod}}"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "ClickHouse inserted rows/s",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(ClickHouseProfileEvents_InsertedRows[1m])",
+          "legendFormat": "rows/s"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "Kafka topic end offsets (rate)",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 40,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (topic) (rate(kafka_topic_partition_current_offset[1m]))",
+          "legendFormat": "{{topic}}"
         }
       ]
     }

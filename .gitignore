@@ -13,3 +13,11 @@ target/
 .tmp/
 *.tmp
 FinStream_Source.zip
+doc/
+
+# deploy artefacts
+deploy/k8s/overlays/gke/.image-tag
+remote-results/
+deploy/k8s/overlays/single/sizes.yaml
+configs/single.yaml
+.DS_Store

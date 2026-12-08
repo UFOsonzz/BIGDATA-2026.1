@@ -1,0 +1,45 @@
+# Smoke suite for a local kind cluster (or Compose): every code path on a small, sampled input that still spans
+# the whole dataset period. It proves wiring and exactness; its numbers are not capacity results.
+data: data
+results: results
+seed: 42
+partitions: 4
+replication: 1
+min_free_disk_gb: 5
+cleanup_after_pass: false
+slices:
+  sample: {per_minute: 2, per_slot: 2}     # no time bounds: the whole manifest period, sampled
+baseline:
+  slice: sample
+  workers: 1
+  slots_per_worker: 2
+  parallelism: 2
+  sink: full
+  verify: full
+  window: incremental
+  windows: [15, 60, 1440]
+  metric_windows: {media: [15, 60], media_article: [15, 60]}
+  latency_every: 10
+  checkpoint_ms: 5000
+  warmup_s: 10
+  measure_s: 30
+  min_measure_s: 5
+  timeout_s: 1800
+phases:
+  - name: golden
+    gate: true
+    shuffle: false
+    experiments:
+      - {name: golden_incremental}
+      - {name: golden_naive, window: naive}
+      - {name: golden_cascading, window: cascading}
+  - name: capacity
+    experiments:
+      - {name: blackhole, sink: blackhole, verify: digest}
+      - {name: kafka, sink: kafka, verify: digest}
+      - {name: scale_w2, workers: 2, parallelism: 4, sink: blackhole, verify: digest, oversubscribe: true}
+  # Rates refer to capacity measured in an earlier phase.
+  - name: paced
+    experiments:
+      - {name: rate_half, rate: {of: blackhole, fraction: 0.5}, sink: clickhouse, verify: digest}
+      - {name: fault_consumer, fault: consumer, rate: {of: blackhole, fraction: 0.2}, sink: clickhouse, fault_after_s: 15}

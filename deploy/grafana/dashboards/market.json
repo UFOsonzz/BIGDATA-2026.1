@@ -1,11 +1,11 @@
 {
   "schemaVersion": 40,
-  "version": 1,
+  "version": 2,
   "timezone": "utc",
   "refresh": "10s",
   "time": {
-    "from": "2025-06-01T00:00:00Z",
-    "to": "2025-06-12T00:00:00Z"
+    "from": "now-6h",
+    "to": "now"
   },
   "templating": {
     "list": [
@@ -27,6 +27,16 @@
         "current": {
           "text": "15",
           "value": "15"
+        }
+      },
+      {
+        "name": "span",
+        "label": "Hours before latest window",
+        "type": "custom",
+        "query": "6,24,72,168,1000000",
+        "current": {
+          "text": "24",
+          "value": "24"
         }
       }
     ]
@@ -51,7 +61,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT dimension symbol,fromUnixTimestamp64Micro(window_end) time,open,high,low,close,volume,buy_volume,sell_volume FROM ${db}.outputs FINAL WHERE window_end>=${__from}*1000 AND window_end<=${__to}*1000 AND metric='market' ORDER BY time DESC LIMIT 300",
+          "rawSql": "SELECT dimension symbol,fromUnixTimestamp64Micro(window_end) time,open,high,low,close,volume,buy_volume,sell_volume FROM ${db}.outputs FINAL WHERE window_end>=(SELECT max(window_end) FROM ${db}.outputs)-${span}*3600000000 AND metric='market' ORDER BY time DESC LIMIT 300",
           "queryType": "sql",
           "format": 1,
           "editorType": "sql"

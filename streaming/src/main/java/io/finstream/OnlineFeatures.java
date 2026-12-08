@@ -45,7 +45,11 @@ public class OnlineFeatures extends KeyedProcessFunction<String,Job.R,String> {
     if(d.toneValid){pane.toneCount+=sign;pane.toneSum+=sign*d.tone;}panes.put(key,pane);
   }
   @Override public void processElement(Job.R r,Context c,Collector<String> out) throws Exception {
-    if(r.kind.equals("trades")) {
+    if(r.kind.equals("bar")) {
+      // Closed 1-minute bar from the market-bars operator, keyed by its exclusive minute end.
+      Job.Bar b=new Job.Bar();b.symbol=r.symbol;b.close=r.price;b.volume=r.qty;b.n=r.trade_id;b.producer=r.producer_ms;
+      bars.put(r.event_us,b);
+    } else if(r.kind.equals("trades")) {
       long minute=(r.event_us/60_000000L+1)*60_000000L;
       Job.Bar b=bars.get(minute);if(b==null)b=new Job.Bar();bars.put(minute,aggregate.add(r,b));
     } else if(r.kind.equals("gkg")) {
@@ -107,7 +111,7 @@ public class OnlineFeatures extends KeyedProcessFunction<String,Job.R,String> {
     if(t%900_000000L!=0)return;
     if(t+900_000000L<=cutoff)c.timerService().registerEventTimeTimer((t+900_000000L)/1000);
     Map<String,Double> f=features(t);Double prediction=predict(f,"target_return",t),vol=predict(f,"target_volatility",t);
-    Map<String,Object> signal=new LinkedHashMap<>();signal.put("kind","signal");signal.put("symbol",c.getCurrentKey());signal.put("decision_us",t);signal.put("features",f);signal.put("model_version",version);signal.put("prediction",prediction);signal.put("predicted_volatility",vol);signal.put("position",prediction!=null&&prediction>threshold()?"Long":"Flat");signal.put("history_24h_ready",t-historyStart>=86400_000000L);signal.put("status",t-historyStart<86400_000000L?"insufficient_window_history":t<modelCutoff?"model_not_available_at_decision":prediction==null?"untrained_or_missing_features":"predicted");signal.put("emit_ms",System.currentTimeMillis());out.collect(Job.JSON.writeValueAsString(signal));
+    Map<String,Object> signal=new LinkedHashMap<>();signal.put("kind","signal");signal.put("symbol",c.getCurrentKey());signal.put("decision_us",t);signal.put("features",f);signal.put("model_version",version);signal.put("prediction",prediction);signal.put("predicted_volatility",vol);signal.put("position",prediction!=null&&prediction>threshold()?"Long":"Flat");signal.put("feature_warmup_ready",t-historyStart>=86400_000000L);signal.put("status",t-historyStart<86400_000000L?"feature_warmup":t<modelCutoff?"model_not_available_at_decision":prediction==null?"untrained_or_missing_features":"predicted");signal.put("emit_ms",System.currentTimeMillis());out.collect(Job.JSON.writeValueAsString(signal));
     Job.Bar price=bars.get(t);if(price!=null){Decision d=new Decision();d.t=t;d.price=price.close;d.modelVersion=version;decisions.put(t,d);for(int h:new int[]{15,60,1440})if(t+h*60_000000L<=cutoff)c.timerService().registerEventTimeTimer((t+h*60_000000L)/1000);}
     List<Long> remove=new ArrayList<>();for(Long key:bars.keys())if(key<t-26*3600_000000L)remove.add(key);for(Long key:remove)bars.remove(key);
     remove.clear();for(Long key:decisions.keys())if(key<t-25*3600_000000L)remove.add(key);for(Long key:remove)decisions.remove(key);

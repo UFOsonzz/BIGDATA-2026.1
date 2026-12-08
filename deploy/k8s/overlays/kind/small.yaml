@@ -1,0 +1,207 @@
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: kafka-env}
+data:
+  KAFKA_REPLICAS: "1"
+  KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+  KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+  KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+  KAFKA_MIN_INSYNC_REPLICAS: "1"
+  KAFKA_DEFAULT_REPLICATION_FACTOR: "1"
+  KAFKA_HEAP_OPTS: -Xms384m -Xmx384m
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: kafka}
+spec:
+  replicas: 1
+  template:
+    spec:
+      containers:
+        - name: kafka
+          resources:
+            requests: {cpu: 250m, memory: 768Mi}
+            limits: {memory: 768Mi}
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: {requests: {storage: 10Gi}}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: minio-env}
+data:
+  MINIO_REPLICAS: "1"
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: minio}
+spec:
+  replicas: 1
+  template:
+    spec:
+      containers:
+        - name: minio
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {memory: 512Mi}
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: {requests: {storage: 10Gi}}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: clickhouse-config}
+data:
+  finstream.xml: |
+    <clickhouse>
+      <max_server_memory_usage>700000000</max_server_memory_usage>
+      <background_pool_size>4</background_pool_size>
+      <background_schedule_pool_size>4</background_schedule_pool_size>
+      <mark_cache_size>67108864</mark_cache_size>
+      <uncompressed_cache_size>16777216</uncompressed_cache_size>
+      <prometheus><endpoint>/metrics</endpoint><port>9363</port><metrics>true</metrics><events>true</events><asynchronous_metrics>true</asynchronous_metrics></prometheus>
+    </clickhouse>
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: clickhouse}
+spec:
+  template:
+    spec:
+      containers:
+        - name: clickhouse
+          resources:
+            requests: {cpu: 250m, memory: 1Gi}
+            limits: {memory: 1Gi}
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: {requests: {storage: 10Gi}}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: flink-config}
+data:
+  FLINK_PROPERTIES: |
+    jobmanager.rpc.address: flink-jobmanager
+    rest.address: flink-jobmanager
+    rest.bind-address: 0.0.0.0
+    blob.server.port: 6124
+    taskmanager.rpc.port: 6122
+    taskmanager.numberOfTaskSlots: 2
+    parallelism.default: 1
+    jobmanager.memory.process.size: 768m
+    taskmanager.memory.process.size: 1536m
+    state.backend.type: rocksdb
+    state.backend.incremental: true
+    state.backend.rocksdb.localdir: /flink-local/rocksdb
+    io.tmp.dirs: /flink-local/tmp
+    state.checkpoints.dir: s3://finstream/checkpoints
+    state.checkpoints.num-retained: 3
+    s3.endpoint: http://minio:9000
+    s3.path.style.access: true
+    s3.connection.ssl.enabled: false
+    execution.checkpointing.interval: 30s
+    execution.checkpointing.externalized-checkpoint-retention: RETAIN_ON_CANCELLATION
+    restart-strategy.type: fixed-delay
+    restart-strategy.fixed-delay.attempts: 10
+    restart-strategy.fixed-delay.delay: 5s
+    heartbeat.interval: 5000
+    heartbeat.timeout: 20000
+    web.upload.dir: /flink-local/upload
+    jobmanager.web.upload.dir: /flink-local/upload
+    metrics.reporters: prom
+    metrics.reporter.prom.factory.class: org.apache.flink.metrics.prometheus.PrometheusReporterFactory
+    metrics.reporter.prom.port: 9249
+    metrics.latency.interval: 0
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: flink-jobmanager}
+spec:
+  template:
+    spec:
+      containers:
+        - name: jobmanager
+          resources:
+            requests: {cpu: 250m, memory: 768Mi}
+            limits: {memory: 768Mi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: flink-taskmanager}
+spec:
+  template:
+    spec:
+      containers:
+        - name: taskmanager
+          resources:
+            requests: {cpu: 500m, memory: 1536Mi}
+            limits: {memory: 1536Mi}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: runner-env}
+data:
+  FINSTREAM_DUCKDB_MEMORY: 2GB
+  FINSTREAM_DUCKDB_THREADS: "2"
+  FINSTREAM_ONE_WORKER_PER_NODE: "false"
+  FINSTREAM_WORKER_NODES_MAX: "0"
+  KAFKA_REPLICATION: "1"
+  CLICKHOUSE_TIMEOUT_S: "600"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: finstream-runner}
+spec:
+  template:
+    spec:
+      containers:
+        - name: runner
+          resources:
+            requests: {cpu: 500m, memory: 2Gi}
+            limits: {memory: 3Gi}
+        - name: api
+          resources:
+            requests: {cpu: 50m, memory: 256Mi}
+            limits: {memory: 1Gi}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: finstream-work}
+spec:
+  resources: {requests: {storage: 40Gi}}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: prometheus-data}
+spec:
+  resources: {requests: {storage: 2Gi}}
+---
+# The local dataset directory is mounted into the kind node (see scripts/up-kind.sh), not copied to a volume.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: finstream-runner}
+spec:
+  template:
+    spec:
+      initContainers:
+        - name: layout
+          volumeMounts:
+            - {name: work, mountPath: /work}
+            - {name: data, mountPath: /work/data}
+      containers:
+        - name: runner
+          volumeMounts:
+            - {name: data, mountPath: /app/data, subPath: null}
+        - name: api
+          volumeMounts:
+            - {name: data, mountPath: /app/data, subPath: null}
+      volumes:
+        - name: data
+          hostPath: {path: /finstream-data, type: Directory}

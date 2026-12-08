@@ -15,10 +15,12 @@ from .prepare import connection,register,sqlstr
 
 NEWS=['news_15','news_60','news_1440','tone_60','direct_60','indirect_60']
 MARKET=['return_15','return_60','volatility_60','volume_60','trade_count_60']
+# Features look back at most the longest news window (1440 minutes); decisions before that are warm-up.
+WARMUP_US=1440*60_000000
 
 
 def build_features(root,out,input_path=None,range_override=None):
-    con=connection(memory='2GB')
+    con=connection()
     if input_path is None:
         register(con,root)
     else:
@@ -100,7 +102,7 @@ def build_features(root,out,input_path=None,range_override=None):
           ln(o.future_price/c.price) target_return,o.future_volatility target_volatility,
           CASE WHEN o.covered={horizon} THEN o.future_volume/(nullif(c.volume_60,0)*({horizon}/60.0)) END relative_volume,
           a.t+{horizon*60000000} outcome_time,
-          (a.t-{start}>=28*86400000000) baseline_28d_ready
+          (a.t-{start}>={WARMUP_US}) feature_warmup_ready
           FROM attention a JOIN context c USING(symbol,t)
           LEFT JOIN (SELECT d.symbol,d.t,max(f.close) future_price,
             CASE WHEN count(m.t)={horizon} AND bool_and(m.prev_t=m.t-60000000)
@@ -129,7 +131,7 @@ def evaluate(root,out,manifest):
     test_day=days[min(n-1,max(2,int(n*.8)))]
     train_end=int(dt.datetime.fromisoformat(train_day).replace(tzinfo=dt.timezone.utc).timestamp()*1e6)
     val_end=int(dt.datetime.fromisoformat(test_day).replace(tzinfo=dt.timezone.utc).timestamp()*1e6)
-    feature_start=int(dt.datetime.fromisoformat(manifest['start_utc']).timestamp()*1e6)+86400_000000
+    feature_start=int(dt.datetime.fromisoformat(manifest['start_utc']).timestamp()*1e6)+WARMUP_US
     frame=frame[frame.t>=feature_start]
     records=[]
     exports=[]
@@ -188,8 +190,8 @@ def evaluate(root,out,manifest):
     (out/'paper_trading.json').write_text(json.dumps(paper_results,indent=2,allow_nan=False))
     protocol={'dataset_sha256':manifest['manifest_sha256'],'train_end_exclusive':train_day,'validation_end_exclusive':test_day,
               'split':'chronological whole UTC days 60/20/20; target horizon purged at both boundaries',
-              'baseline_28d_ready':len(days)>=29,'available_days':len(days),'feature_warmup_hours':24,
-              'baseline_policy':'28-day baseline unavailable on short slice; explicitly flagged, not fabricated',
+              'available_days':len(days),'feature_warmup_minutes':WARMUP_US//60_000000,
+              'burst_baseline':'cumulative causal baseline from the start of the data (finstream.burst); baseline_not_ready below the minimum history',
               'features_clock':'GDELT file timestamp + 15 minutes availability; closed bars at or before decision',
               'normalization':'StandardScaler fit on train only; alpha selected on validation; test never fit',
               'models_hash':model_hash,'causality':'association only; no causal impact claim'}

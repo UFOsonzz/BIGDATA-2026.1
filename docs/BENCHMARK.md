@@ -1,31 +1,89 @@
-# Benchmark protocols and evidence
+# Benchmark protocol
 
-`configs/light.yaml` runs a golden full-sink replay, exact cascading windows and a diagnostic without hot/cold sinks. It uses deterministic samples from a shared 26-hour UTC interval: one trade per asset/minute and one news record per kind/slot, including 24 hours of feature warm-up. The sampled input, cutoff and hash are frozen. Sampling is declared and does not replace the full downloaded data.
+A suite YAML (`configs/remote.yaml`, `configs/smoke.yaml`) defines named input **slices**, a **baseline** run
+configuration and ordered **phases** of experiments (baseline + overrides, repeated, shuffled within a phase with
+a fixed seed). A `gate: true` phase must pass completely before later phases run. `finstream suite --resume`
+skips experiments that already passed for the same dataset/code/config fingerprint; FAIL/INVALID runs are kept.
 
-Each run has its own Kafka topics/group, ClickHouse database, Iceberg namespace, offset file, checkpoint evidence and output directory. Failures remain FAIL/INVALID and are not silently discarded. Resume skips PASS only for the same config/dataset hash. The golden oracle gate must pass before the matrix continues. Source offsets are bounded, and a completed job is followed by sink drain and snapshot verification.
+## Inputs and isolation
+
+* Slices: `full: {}` is every row of the dataset; sampled slices (`per_minute`, `per_slot`) keep the whole
+  period but cap rows per minute/slot. Optional `start`/`minutes` bounds exist but no shipped config uses them.
+  Each slice is frozen once (`input.parquet` + hash, cutoff, rows by kind, raw-byte estimate).
+* **Drain** runs read a shared, immutable seed topic `src_<input hash>_p<partitions>` published once with an
+  idempotent producer; stop offsets per partition are planned from the input and checked against the topic end
+  offsets. **Paced** runs (`rate`, `speed`) publish into a per-run topic while the job runs.
+* Every run has its own output/late/research/latency topics, Flink consumer group, ClickHouse database, Iceberg
+  namespace, checkpoints and evidence directory. `cleanup_after_pass` removes them after the evidence export.
+* Partition check: parallelism ≤ input partitions and the topic must have exactly the configured partition count,
+  otherwise the run is INVALID.
+
+## Workers and resources
+
+A worker is one TaskManager pod with a fixed CPU/memory request and `slots_per_worker` slots. On GKE the TaskManager
+pool is tainted and a required anti-affinity places one TaskManager per node, so 1/2/4/8 workers are 1/2/4/8
+dedicated nodes. The harness scales the Deployment, waits until exactly that many pods are Running and registered
+with free slots, and rejects configurations beyond the pool's capacity (INVALID) unless `oversubscribe: true`
+marks a diagnostic. `resources.jsonl` holds `kubectl top` per container and TaskManager JVM/CPU metrics.
 
 ## Correctness
 
-The DuckDB oracle reads the replay input directly, deduplicates independently, enumerates sliding windows in SQL and computes OHLCV using ordered trade tuples. Verification performs a full outer join on all logical keys, compares integer counts exactly, and compares floating values with relative tolerance `1e-8`. It reports missing/extra/value differences and logical duplicates. Both ClickHouse's logical view and a committed Iceberg snapshot are checked. A canonical checksum is not a substitute for this comparison.
+* Oracle: DuckDB reads the frozen input, deduplicates independently and computes every sliding window with an
+  interval (gaps-and-islands) formulation — each (key, member) contributes to the windows that contain any of its
+  occurrences — which scales to the full dataset. It was cross-checked against window enumeration in tests.
+* `verify: full` — full outer join on all logical keys (counts exact, floats relative 1e-8) for the ClickHouse
+  logical view and the committed Iceberg snapshot, plus online features/outcomes and the emerging-topic ranking.
+* `verify: digest` — per metric/window: number of keys, sums of counts/sources/open/close/volume, from Flink
+  accumulators (blackhole sink), the Kafka collector or ClickHouse. Used where a full diff per repeat is
+  unnecessary because the golden phase already verified the same job graph key by key.
 
-The default supported replay follows availability order with bounded disorder. For intentionally severe lateness beyond configured watermarks, export the Flink late stream and define an arrival-disposition-aware oracle before interpreting the result. The harness does not claim to have independently reconciled arbitrary adversarial late arrivals.
+## Throughput, lag and backpressure
 
-## Throughput and latency
+`monitor.FlinkSampler` polls every 2 s: Kafka source position (`currentOffset` per partition, restore-safe),
+`pendingRecords` (records between the source position and the end of the topic, i.e. Kafka lag), the Flink
+consumer group's committed offsets, and busy/backpressured/idle ms per second for every vertex.
 
-Light runs report `input_rows / elapsed processing duration` for the entire bounded replay, including startup/settle effects. This is **not sustained capacity** and cannot be compared to a 5-minute warm-up plus 15-minute steady-state protocol. Producer acknowledgements/offered rate are recorded separately from Flink completion. No positive scaling claim follows from the local light suite.
+* `bounded_records_per_s` = input rows / (job end − submit): includes start-up and the final flush.
+* `steady_state` = positions difference over `measure_s` (default 900 s) after `warmup_s` (default 300 s), or
+  the longest available interval ≥ `min_measure_s` (`status` says which). Reported in records/s and GB/s of
+  Kafka payload and of raw-input equivalent.
+* Lag p50/p95/max over the measurement window, max operator backpressure, offered vs. achieved rate for paced runs.
+* Speed-up and efficiency are computed from medians against the 1-worker group of the same phase and sink.
 
-ClickHouse latency samples retain contributing maximum producer timestamp, Flink emit timestamp, insert-ack wall time and the time a SELECT probe confirms the exact key/version exists. `visible_latency_ms` is an upper bound at the batch probe resolution. These are **final-window** latencies including watermark/window wait. They do not measure all source records or prove the proposal's provisional p99 <2s hypothesis. Report n and p50/p95/p99/p99.9 per metric/window; small groups are descriptive only.
+## Latency
 
-`resources.jsonl` preserves Docker cgroup CPU/memory/network/disk snapshots. `resource_config.json` records CPU topology and any cpuset allocation. Single-host scale-out shares storage and memory bandwidth.
+* **Source-to-processed** (per raw record): every N-th record (`latency_every`) after parsing and dedup emits
+  Kafka CreateTime → Flink source read → processed time. Meaningful for paced runs (producer runs during the job);
+  for drain runs the value is backlog age and is labelled so.
+* **Final-window visibility** (per output key): sampled keys per ClickHouse batch, from the max producer timestamp
+  of the contributing inputs to the moment `SELECT … FINAL` sees the key/version. Includes window and watermark
+  waiting, so it measures result freshness, not processing latency.
 
-## Server experiments
+## Faults and processing semantics
 
-`configs/server.yaml` expands to repeated bounded window, sink, paced and worker-count experiments. Increase the slice duration/caps only within RAM/disk budgets. The worker configurator rejects configurations exceeding physical cores or RAM, pins distinct worker CPUs and reserves infrastructure CPUs. Worker count is different from task parallelism. Existing local cluster settings are not labeled physical scale-out.
+`fault` = `tm_in_progress` | `tm_completed` (TaskManager pod force-deleted while checkpoint N is in progress /
+right after N completed), `consumer` (SIGKILL of the ClickHouse sink consumer, restart after 10 s),
+`clickhouse` (pod force-deleted), `kafka` (one broker pod force-deleted; replication 3, min ISR 2).
+`fault_timeline.json` records trigger, kill, detection, restore and terminal events; `fault_report.json` derives
+detection/restore/catch-up/total recovery time, source records reprocessed after restore (position rewind) and the
+sink's redelivered offsets. The run passes only if the final logical result equals the oracle: nothing lost, no
+logical duplicate. If the trigger is not reached, the run is INVALID, not skipped.
 
-The server configuration is a repeatable **bounded** suite. A production-quality sustained 300s/900s capacity experiment requires a large enough backlog and a stable-interval measurement extension; do not rename bounded throughput as sustained throughput. Paced 1× on one day takes a day, and timeouts must be configured accordingly.
+Semantics evidence per run (`semantics.json`): output topic messages vs. logical keys (duplicate emissions),
+physical vs. logical ClickHouse rows, offsets inserted more than once by the sink. Flink state is exactly-once
+w.r.t. checkpoints; the Kafka output log and external sinks are at-least-once physically and converge logically by
+(key, version).
 
-Fault configurations poll Flink checkpoint history and SIGKILL a worker while IN_PROGRESS or after COMPLETED; sink failure is separate. Trigger, checkpoint ID and kill/restart times are preserved. If the requested trigger is not observed, the run is INVALID. Server-only fault runs must be validated before reporting detection/restore/catch-up statistics. The current harness does not fabricate the complete breakdown from a restart timestamp.
+## Burst baseline
 
-## Cleanup
+`finstream.burst`: q = N(topic)/max(1, N(all articles)) per window; the baseline is every complete prior window of
+the same length since the replay start (cumulative mean/std, absent topics = 0). Ranking requires ≥ 8 history
+windows, ≥ 10 articles and ≥ 3 sources; otherwise `baseline_not_ready`. The served ClickHouse ranking is compared
+with an independent zero-filled DuckDB computation at several as-of times (`emerging_verdict.json`); the Gold
+table `topic_bursts` uses running sums for every window.
 
-`./run.sh cleanup RUN_ID` deletes only that run's Kafka topics and ClickHouse database. The run's Iceberg tables, namespace and checkpoint prefix are also removed after export. Local evidence, source raw data and shared Bronze/Silver tables remain. The server configuration enables cleanup after successful runs; the light configuration retains serving data for inspection. `docker compose stop` stops services while preserving data. Never use `down -v` on the shared deployment unless all volumes are intentionally disposable.
+## Disk and timeouts
+
+`preflight` checks free disk against `min_free_disk_gb`; Kafka retention is unlimited during a run and topics are
+deleted by cleanup; Flink keeps 3 checkpoints; RocksDB/local state lives in pod `emptyDir`. Every phase has explicit
+`timeout_s`, `settle_timeout_s`, `scale_timeout_s` and `fault_timeout_s`; a timeout is a FAIL with evidence kept.

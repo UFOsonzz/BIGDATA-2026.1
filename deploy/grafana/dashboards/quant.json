@@ -1,11 +1,11 @@
 {
   "schemaVersion": 40,
-  "version": 1,
+  "version": 2,
   "timezone": "utc",
   "refresh": "10s",
   "time": {
-    "from": "2025-06-01T00:00:00Z",
-    "to": "2025-06-12T00:00:00Z"
+    "from": "now-6h",
+    "to": "now"
   },
   "templating": {
     "list": [
@@ -28,6 +28,16 @@
           "text": "15",
           "value": "15"
         }
+      },
+      {
+        "name": "span",
+        "label": "Hours before latest window",
+        "type": "custom",
+        "query": "6,24,72,168,1000000",
+        "current": {
+          "text": "24",
+          "value": "24"
+        }
       }
     ]
   },
@@ -46,7 +56,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "Research artifacts: [API](http://localhost:8000/api/research/model_metrics), [protocol](http://localhost:8000/api/research/protocol). M0/M1/M2/M3, chronological purged splits, costs and limitations are exported with every research run. A short dataset cannot establish trading alpha or a 28-day baseline."
+        "content": "Research artifacts: [API](http://localhost:8000/api/research/model_metrics), [protocol](http://localhost:8000/api/research/protocol). M0/M1/M2/M3, chronological purged splits, costs and limitations are exported with every research run. Association only; no trading alpha claim."
       }
     }
   ]

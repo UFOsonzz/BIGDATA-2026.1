@@ -1,0 +1,85 @@
+# Full benchmark on a remote Kubernetes cluster (GKE overlay). Input = the whole downloaded dataset; nothing here
+# assumes how many days it spans. Rates are expressed relative to measured capacity, never as absolute guesses.
+#
+# Worker = one TaskManager pod (slots_per_worker slots) on its own node of the "flink" pool. Input topics have
+# `partitions` partitions, so parallelism <= partitions is enforced and every scale point has enough partitions.
+data: data
+results: results
+seed: 42
+partitions: 16
+replication: 3
+min_free_disk_gb: 150
+cleanup_after_pass: true
+slices:
+  full: {}                                   # every row of the dataset, no sampling
+  sample: {per_minute: 50, per_slot: 50}      # whole period, sampled: naive/cascading equivalence and faults
+baseline:
+  slice: full
+  workers: 4
+  slots_per_worker: 2
+  parallelism: 8
+  sink: blackhole
+  verify: digest
+  window: incremental
+  windows: [15, 60, 1440]
+  metric_windows: {media: [15, 60], media_article: [15, 60]}
+  latency_every: 0
+  checkpoint_ms: 60000
+  checkpoint_timeout_ms: 900000
+  warmup_s: 300
+  measure_s: 900
+  min_measure_s: 120
+  timeout_s: 21600
+  settle_timeout_s: 7200
+phases:
+  # 1. Exactness first: the full dataset through the full serving path, compared key by key with the oracle.
+  - name: golden
+    gate: true
+    shuffle: false
+    experiments:
+      - {name: golden_full, sink: full, verify: full, latency_every: 1000, keep: true}
+      - {name: equivalence_naive, slice: sample, window: naive, sink: kafka, verify: full, verify_online: false}
+      - {name: equivalence_cascading, slice: sample, window: cascading, sink: kafka, verify: full, verify_online: false}
+  # 2. Scale-out: drain the shared seeded backlog with 1..8 dedicated workers (blackhole sink isolates Flink).
+  - name: scale
+    repeat: 3
+    experiments:
+      - {name: scale_w1, workers: 1, parallelism: 2}
+      - {name: scale_w2, workers: 2, parallelism: 4}
+      - {name: scale_w4, workers: 4, parallelism: 8}
+      - {name: scale_w8, workers: 8, parallelism: 16}
+  # 3. Rate-limited producer at fractions of measured 4-worker capacity: lag, backpressure, source latency.
+  - name: rate
+    repeat: 2
+    experiments:
+      - {name: rate_50, rate: {of: scale_w4, fraction: 0.5}, latency_every: 1000}
+      - {name: rate_80, rate: {of: scale_w4, fraction: 0.8}, latency_every: 1000}
+      - {name: rate_100, rate: {of: scale_w4, fraction: 1.0}, latency_every: 1000}
+      - {name: rate_80_clickhouse, rate: {of: scale_w4, fraction: 0.8}, sink: clickhouse, latency_every: 1000}
+  # 4. Window trade-offs on the same input and resources.
+  - name: windows
+    experiments:
+      - {name: windows_15, windows: [15]}
+      - {name: windows_60, windows: [60]}
+      - {name: windows_1440, windows: [1440]}
+  # 5. Sink cost: same job, different downstream.
+  - name: sinks
+    experiments:
+      - {name: sink_kafka, sink: kafka}
+      - {name: sink_clickhouse, sink: clickhouse}
+      - {name: sink_full, sink: full}
+  # 6. Faults while the producer is running, each verified against the oracle afterwards. The sampled slice keeps
+  #    the whole period; the rate is a small fraction of capacity so the job is still running when the fault fires.
+  - name: faults
+    repeat: 2
+    experiments:
+      - {name: fault_tm_in_progress, slice: sample, fault: tm_in_progress, sink: clickhouse, verify: full, verify_online: false,
+         rate: {of: scale_w4, fraction: 0.02}, checkpoint_ms: 15000, fault_after_s: 120}
+      - {name: fault_tm_completed, slice: sample, fault: tm_completed, sink: clickhouse, verify: full, verify_online: false,
+         rate: {of: scale_w4, fraction: 0.02}, checkpoint_ms: 15000, fault_after_s: 120}
+      - {name: fault_consumer, slice: sample, fault: consumer, sink: clickhouse, verify: full, verify_online: false,
+         rate: {of: scale_w4, fraction: 0.02}, fault_after_s: 120}
+      - {name: fault_clickhouse, slice: sample, fault: clickhouse, sink: clickhouse, verify: full, verify_online: false,
+         rate: {of: scale_w4, fraction: 0.02}, fault_after_s: 120}
+      - {name: fault_kafka_broker, slice: sample, fault: kafka, sink: clickhouse, verify: full, verify_online: false,
+         rate: {of: scale_w4, fraction: 0.02}, fault_after_s: 120}

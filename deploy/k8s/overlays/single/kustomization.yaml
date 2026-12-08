@@ -1,0 +1,14 @@
+# Single host (k3s on one VPS). Every service shares the node; TaskManagers are Guaranteed pods with integer CPU
+# requests, so the kubelet's static CPU manager gives each worker exclusive cores. sizes.yaml is generated from the
+# host's CPU/RAM by scripts/size_single.py (run by scripts/single-on-host.sh) and is not committed.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: [../../base]
+patches:
+  - path: sizes.yaml
+  - target: {kind: StatefulSet}
+    patch: |
+      - {op: remove, path: /spec/template/spec/nodeSelector}
+  - target: {kind: Deployment, name: "kafka-exporter|flink-jobmanager|finstream-runner|prometheus|grafana"}
+    patch: |
+      - {op: remove, path: /spec/template/spec/nodeSelector}

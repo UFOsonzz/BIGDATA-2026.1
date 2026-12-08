@@ -1,0 +1,88 @@
+# Object storage (S3 API) for Flink checkpoints, the Bronze/Silver/Gold lake and Iceberg data files.
+# MINIO_REPLICAS > 1 runs distributed erasure-coded MinIO over the StatefulSet pods.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: minio-env}
+data:
+  MINIO_REPLICAS: "4"
+  MINIO_PROMETHEUS_AUTH_TYPE: public
+---
+apiVersion: v1
+kind: Service
+metadata: {name: minio-headless, labels: {app: minio}}
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector: {app: minio}
+  ports: [{name: api, port: 9000}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: minio, labels: {app: minio}}
+spec:
+  selector: {app: minio}
+  ports:
+    - {name: api, port: 9000}
+    - {name: console, port: 9001}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: minio}
+spec:
+  serviceName: minio-headless
+  replicas: 4
+  podManagementPolicy: Parallel
+  selector: {matchLabels: {app: minio}}
+  template:
+    metadata:
+      labels: {app: minio, finstream.io/role: infra}
+      annotations: {prometheus.io/scrape: "true", prometheus.io/port: "9000", prometheus.io/path: /minio/v2/metrics/cluster}
+    spec:
+      nodeSelector: {finstream.io/pool: infra}
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector: {matchLabels: {app: minio}}
+                topologyKey: kubernetes.io/hostname
+      containers:
+        - name: minio
+          image: finstream-minio:local
+          imagePullPolicy: IfNotPresent
+          command: [/bin/sh, -c]
+          args:
+            - |
+              set -eu
+              if [ "$MINIO_REPLICAS" -gt 1 ]; then
+                exec minio server --console-address :9001 \
+                  "http://minio-{0...$((MINIO_REPLICAS-1))}.minio-headless.${POD_NAMESPACE}.svc.cluster.local/data"
+              fi
+              exec minio server --console-address :9001 /data
+          env:
+            - name: POD_NAMESPACE
+              valueFrom: {fieldRef: {fieldPath: metadata.namespace}}
+            - name: MINIO_ROOT_USER
+              valueFrom: {secretKeyRef: {name: finstream-secrets, key: MINIO_ROOT_USER}}
+            - name: MINIO_ROOT_PASSWORD
+              valueFrom: {secretKeyRef: {name: finstream-secrets, key: MINIO_ROOT_PASSWORD}}
+          envFrom: [{configMapRef: {name: minio-env}}]
+          ports:
+            - {name: api, containerPort: 9000}
+            - {name: console, containerPort: 9001}
+          readinessProbe:
+            httpGet: {path: /minio/health/ready, port: 9000}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /minio/health/live, port: 9000}
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          resources:
+            requests: {cpu: 500m, memory: 2Gi}
+            limits: {memory: 3Gi}
+          volumeMounts: [{name: data, mountPath: /data}]
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: {requests: {storage: 100Gi}}
