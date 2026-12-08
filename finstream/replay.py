@@ -131,13 +131,15 @@ def create_topics(names, partitions, config=None):
     rf = replication()
     if rf > 1:
         cfg.setdefault('min.insync.replicas', str(min(2, rf)))
-    for _, future in admin().create_topics([NewTopic(n,partitions,rf,config=cfg) for n in names]).items():
+    client = admin()   # must outlive the futures: a collected AdminClient aborts them with _DESTROY
+    for _, future in client.create_topics([NewTopic(n,partitions,rf,config=cfg) for n in names]).items():
         future.result(60)
 
 
 def delete_topics(names):
     from confluent_kafka import KafkaException, KafkaError
-    for future in admin().delete_topics(list(names)).values():
+    client = admin()   # keep the handle alive until every future has resolved
+    for future in client.delete_topics(list(names)).values():
         try:
             future.result(120)
         except KafkaException as exc:
