@@ -131,7 +131,8 @@ spec:
           command: [/bin/bash, -c]
           args:
             # Advertise the pod IP so the JobManager can reach a recreated pod immediately.
-            - export FLINK_PROPERTIES="${FLINK_PROPERTIES}"$'\n'"taskmanager.host: ${POD_IP}"; exec /docker-entrypoint.sh taskmanager
+            - |
+              export FLINK_PROPERTIES="${FLINK_PROPERTIES}"$'\n'"taskmanager.host: ${POD_IP}"; exec /docker-entrypoint.sh taskmanager
           ports:
             - {name: rpc, containerPort: 6122}
             - {name: metrics, containerPort: 9249}
