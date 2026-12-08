@@ -6,7 +6,7 @@ data:
   finstream.xml: |
     <clickhouse>
       <max_server_memory_usage_to_ram_ratio>0.8</max_server_memory_usage_to_ram_ratio>
-      <background_pool_size>8</background_pool_size>
+      <background_pool_size>16</background_pool_size>
       <prometheus>
         <endpoint>/metrics</endpoint>
         <port>9363</port>
