@@ -357,7 +357,7 @@ def prepare_slice(root, results, dataset, name, params):
         directory.mkdir(parents=True, exist_ok=True)
         info = make_slice(root, str(path)+'.part', **(params or {}))
         Path(str(path)+'.part').replace(path)
-        Path(str(path)+'.part.json').replace(path.with_suffix('.json'))
+        Path(str(path)+'.part').with_suffix('.json').unlink(missing_ok=True)   # make_slice's own sidecar
         info['path'] = str(path)
         path.with_suffix('.json').write_text(json.dumps(info,indent=2))
     info = json.loads(path.with_suffix('.json').read_text())
