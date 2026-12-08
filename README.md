@@ -9,12 +9,12 @@ benchmark or API assumes how many days it spans: windows, baselines and splits a
 
 ## Deploy and run on a remote Kubernetes cluster (GKE)
 
-Requirements on the workstation: `gcloud` (authenticated, billing-enabled project), `kubectl`, Docker with
-`buildx`. The CPU quota of the region must cover the node pools (the script checks it).
+Requirements on the workstation: `gcloud` (authenticated, billing-enabled project) and `kubectl`. Images are built
+on Cloud Build (`deploy/k8s/cloudbuild.yaml`), so no local Docker is needed. The script checks the CPU/SSD quotas.
 
 ```bash
-export GCP_PROJECT=my-project GCP_REGION=asia-southeast1      # optional: INFRA_MACHINE, FLINK_MACHINE, FLINK_NODES_MAX ...
-deploy/k8s/scripts/up-gke.sh          # cluster + 3 node pools, build/push linux/amd64 images, apply manifests
+export GCP_PROJECT=my-project GCP_REGION=asia-southeast1      # optional: INFRA_MACHINE, FLINK_MACHINE, FLINK_NODES ...
+deploy/k8s/scripts/up-gke.sh          # cluster (1 infra + 4 worker nodes), Cloud Build images, apply manifests
 deploy/k8s/scripts/remote.sh upload   # stream data/raw + manifest to the runner volume, verify + restore
 deploy/k8s/scripts/remote.sh prepare  # Silver Parquet -> audit -> research -> full Bronze/Silver lake-load
 deploy/k8s/scripts/remote.sh preflight
@@ -22,15 +22,16 @@ deploy/k8s/scripts/remote.sh suite configs/remote.yaml        # detached; follow
 deploy/k8s/scripts/remote.sh gold RUN_ID                      # Gold tables of a verified run (e.g. golden_full_*)
 deploy/k8s/scripts/remote.sh fetch                            # copy results/ + artifacts/ to ./remote-results
 deploy/k8s/scripts/remote.sh ui       # port-forward API :8000, Grafana :3000, Prometheus :9090, Flink :8081
-deploy/k8s/scripts/down-gke.sh        # delete the cluster and its disks when finished
+deploy/k8s/scripts/down-gke.sh --yes --registry   # delete the cluster, its disks and the images when finished
 ```
 
 `remote.sh download` downloads the dataset inside the cluster instead of uploading it (a new manifest).
 
 Cluster layout (`deploy/k8s`): Kafka 3 brokers (KRaft, replication 3, min ISR 2), MinIO 4-node distributed,
 ClickHouse, Flink JobManager + TaskManager Deployment, runner pod (harness, producer, DuckDB oracle) with the API
-as a sidecar, Prometheus (pod discovery), Grafana, kafka-exporter. Node pools: `infra`, `flink` (autoscaled,
-tainted, one TaskManager per node: a worker is a whole node), `runner` (tainted). Secrets come from the local
+as a sidecar, Prometheus (pod discovery), Grafana, kafka-exporter. Node pools: `infra` (one n2-highmem-16 node with
+every service except the TaskManagers) and `flink` (4 × e2-standard-4, tainted, one TaskManager per node: a
+worker is a whole machine, so the 1/2/4-worker scale points run on 1/2/4 dedicated nodes). Secrets come from the local
 `.env` (`scripts/bootstrap.sh` generates it) and are never rendered into manifests or images.
 
 ## Deploy on a single VPS (k3s)
@@ -79,7 +80,7 @@ cleanup RUN_ID                                  one run's topics, ClickHouse DB,
 1. **golden** (gate): the whole dataset through Kafka → Flink (incremental exact windows) → ClickHouse + Iceberg,
    compared key by key with the independent DuckDB oracle; online features vs SQL; emerging-topic ranking vs batch.
    Naive and cascading operators are checked for equivalence on a sampled slice of the same period.
-2. **scale**: drain the same seeded backlog with 1/2/4/8 dedicated workers ×3 repeats. Throughput is measured both
+2. **scale**: drain the same seeded backlog with 1/2/4 dedicated workers ×3 repeats. Throughput is measured both
    over the bounded run and in a steady-state window (warm-up then fixed measurement interval) from Flink's Kafka
    source positions; Kafka lag (`pendingRecords`, committed offsets), busy/backpressure per vertex, CPU/memory.
 3. **rate**: rate-limited producer at 50/80/100 % of measured 4-worker capacity: lag, backpressure and

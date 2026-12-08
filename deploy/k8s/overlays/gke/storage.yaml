@@ -1,0 +1,16 @@
+# Persistent disks: SSD-class (pd-balanced) where latency matters (Kafka logs), standard PD for bulk storage.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata: {name: finstream-ssd}
+provisioner: pd.csi.storage.gke.io
+parameters: {type: pd-balanced}
+volumeBindingMode: WaitForFirstConsumer
+allowVolumeExpansion: true
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata: {name: finstream-hdd}
+provisioner: pd.csi.storage.gke.io
+parameters: {type: pd-standard}
+volumeBindingMode: WaitForFirstConsumer
+allowVolumeExpansion: true

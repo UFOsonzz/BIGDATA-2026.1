@@ -1,0 +1,5 @@
+# Cloud Build upload: same exclusions as the Docker build context, plus local-only output.
+#!include:.dockerignore
+.gcloudignore
+doc/
+remote-results/

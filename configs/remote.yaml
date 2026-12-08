@@ -40,14 +40,13 @@ phases:
       - {name: golden_full, sink: full, verify: full, latency_every: 1000, keep: true}
       - {name: equivalence_naive, slice: sample, window: naive, sink: kafka, verify: full, verify_online: false}
       - {name: equivalence_cascading, slice: sample, window: cascading, sink: kafka, verify: full, verify_online: false}
-  # 2. Scale-out: drain the shared seeded backlog with 1..8 dedicated workers (blackhole sink isolates Flink).
+  # 2. Scale-out: drain the shared seeded backlog with 1/2/4 dedicated workers (blackhole sink isolates Flink).
   - name: scale
     repeat: 3
     experiments:
       - {name: scale_w1, workers: 1, parallelism: 2}
       - {name: scale_w2, workers: 2, parallelism: 4}
       - {name: scale_w4, workers: 4, parallelism: 8}
-      - {name: scale_w8, workers: 8, parallelism: 16}
   # 3. Rate-limited producer at fractions of measured 4-worker capacity: lag, backpressure, source latency.
   - name: rate
     repeat: 2

@@ -12,15 +12,47 @@ spec:
             - labelSelector: {matchLabels: {app: flink, component: taskmanager}}
               topologyKey: kubernetes.io/hostname
 ---
+# The runner (harness, producer, DuckDB oracle) and the API share the infra node.
 apiVersion: apps/v1
-kind: StatefulSet
-metadata: {name: kafka}
+kind: Deployment
+metadata: {name: finstream-runner}
 spec:
   template:
     spec:
-      affinity:
-        podAntiAffinity:
-          preferredDuringSchedulingIgnoredDuringExecution: null
-          requiredDuringSchedulingIgnoredDuringExecution:
-            - labelSelector: {matchLabels: {app: kafka}}
-              topologyKey: kubernetes.io/hostname
+      nodeSelector: {finstream.io/pool: infra}
+      containers:
+        - name: runner
+          resources:
+            requests: {cpu: "3", memory: 56Gi}
+            limits: {memory: 64Gi}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: minio}
+spec:
+  template:
+    spec:
+      containers:
+        - name: minio
+          resources:
+            requests: {cpu: 250m, memory: 2Gi}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: runner-env}
+data:
+  FINSTREAM_DUCKDB_MEMORY: 48GB
+  FINSTREAM_DUCKDB_THREADS: "12"
+  FINSTREAM_WORKER_NODES_MAX: "4"
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: clickhouse}
+spec:
+  template:
+    spec:
+      containers:
+        - name: clickhouse
+          resources:
+            requests: {cpu: "2", memory: 16Gi}
+            limits: {memory: 16Gi}

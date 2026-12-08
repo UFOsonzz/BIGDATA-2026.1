@@ -1,0 +1,24 @@
+# Builds the three linux/amd64 images on Cloud Build (no local Docker needed) and pushes them to Artifact Registry.
+#   gcloud builds submit --config deploy/k8s/cloudbuild.yaml --substitutions _REGISTRY=...,_TAG=... .
+steps:
+  - id: app
+    name: gcr.io/cloud-builders/docker
+    env: [DOCKER_BUILDKIT=1]
+    args: [build, -t, '${_REGISTRY}/finstream-app:${_TAG}', .]
+    waitFor: ['-']
+  - id: flink
+    name: gcr.io/cloud-builders/docker
+    env: [DOCKER_BUILDKIT=1]
+    args: [build, -t, '${_REGISTRY}/finstream-flink:${_TAG}', streaming]
+    waitFor: ['-']
+  - id: minio
+    name: gcr.io/cloud-builders/docker
+    env: [DOCKER_BUILDKIT=1]
+    args: [build, -t, '${_REGISTRY}/finstream-minio:${_TAG}', deploy/minio]
+    waitFor: ['-']
+images:
+  - '${_REGISTRY}/finstream-app:${_TAG}'
+  - '${_REGISTRY}/finstream-flink:${_TAG}'
+  - '${_REGISTRY}/finstream-minio:${_TAG}'
+options: {machineType: E2_HIGHCPU_8, logging: CLOUD_LOGGING_ONLY}
+timeout: 3600s

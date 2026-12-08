@@ -1,36 +1,46 @@
 #!/usr/bin/env bash
-# Remote benchmark environment on GKE (zonal cluster, three node pools). Requires gcloud auth and a billing-enabled
-# project whose CPU quota in $GCP_REGION covers INFRA + RUNNER + FLINK_NODES_MAX nodes.
+# Remote benchmark environment on GKE: one zonal cluster, one infra node + FLINK_NODES dedicated worker nodes.
+# Images are built on Cloud Build, so the workstation only needs gcloud and kubectl.
+# Node auto-upgrade/repair and surge upgrades are off so a multi-hour benchmark is never drained mid-run.
 source "$(dirname "$0")/common.sh"
 [[ -n "$GCP_PROJECT" ]] || { echo "set GCP_PROJECT"; exit 2; }
 gcloud config set project "$GCP_PROJECT" >/dev/null
-gcloud services enable container.googleapis.com artifactregistry.googleapis.com compute.googleapis.com
+gcloud services enable container.googleapis.com artifactregistry.googleapis.com compute.googleapis.com cloudbuild.googleapis.com
 
 cpus() { gcloud compute machine-types describe "$1" --zone "$GCP_ZONE" --format='value(guestCpus)'; }
-need=$(( $(cpus "$INFRA_MACHINE")*INFRA_NODES + $(cpus "$RUNNER_MACHINE") + $(cpus "$FLINK_MACHINE")*FLINK_NODES_MAX ))
-limit=$(gcloud compute regions describe "$GCP_REGION" --format=json | python3 -c \
-  "import json,sys; q=[x for x in json.load(sys.stdin)['quotas'] if x['metric'] in ('CPUS','E2_CPUS')]; print(int(min(x['limit'] for x in q)))")
-echo "vCPU needed at full scale-out: $need; regional quota: $limit"
-if (( need > limit )); then
-  echo "Quota too small: lower FLINK_NODES_MAX / machine sizes or request a CPUS quota increase." >&2; exit 2
-fi
+infra_cpus=$(cpus "$INFRA_MACHINE"); flink_cpus=$(( $(cpus "$FLINK_MACHINE") * FLINK_NODES ))
+ssd_gb=$(( FLINK_DISK_GB * FLINK_NODES + 3 * 100 ))     # worker boot disks + three Kafka volumes (pd-balanced)
+python3 - "$infra_cpus" "$flink_cpus" "$ssd_gb" "$INFRA_MACHINE" "$FLINK_MACHINE" "$GCP_REGION" <<'PY'
+import json, subprocess, sys
+infra, flink, ssd = map(int, sys.argv[1:4]); infra_m, flink_m, region = sys.argv[4:7]
+def free(*args):
+    return {q['metric']: q['limit'] - q['usage'] for q in json.loads(subprocess.check_output(['gcloud', 'compute', *args, '--format=json']))['quotas']}
+regional, project = free('regions', 'describe', region), free('project-info', 'describe')
+need = {'CPUS': infra + flink, 'SSD_TOTAL_GB': ssd}
+for machine, n in ((infra_m, infra), (flink_m, flink)):
+    family = machine.split('-')[0].upper() + '_CPUS'
+    need[family] = need.get(family, 0) + n
+rows = [(m, n, regional.get(m)) for m, n in need.items()] + [('CPUS_ALL_REGIONS', infra + flink, project.get('CPUS_ALL_REGIONS'))]
+print('quota (need/free):', ', '.join(f'{m} {n}/{f}' for m, n, f in rows))
+bad = [m for m, n, f in rows if f is not None and f < n]
+sys.exit(f'quota too small: {bad}; lower FLINK_NODES or machine sizes, or request an increase' if bad else 0)
+PY
 
 gcloud artifacts repositories describe finstream --location "$GCP_REGION" >/dev/null 2>&1 || \
   gcloud artifacts repositories create finstream --repository-format=docker --location "$GCP_REGION"
 
 if ! gcloud container clusters describe "$GKE_CLUSTER" --zone "$GCP_ZONE" >/dev/null 2>&1; then
-  gcloud container clusters create "$GKE_CLUSTER" --zone "$GCP_ZONE" --release-channel regular \
-    --machine-type "$INFRA_MACHINE" --num-nodes "$INFRA_NODES" --node-labels finstream.io/pool=infra \
-    --disk-type pd-balanced --disk-size 100 --enable-ip-alias --workload-pool "$GCP_PROJECT.svc.id.goog"
-  gcloud container node-pools create runner --cluster "$GKE_CLUSTER" --zone "$GCP_ZONE" \
-    --machine-type "$RUNNER_MACHINE" --num-nodes 1 --disk-type pd-ssd --disk-size 100 \
-    --node-labels finstream.io/pool=runner --node-taints finstream.io/pool=runner:NoSchedule
+  gcloud container clusters create "$GKE_CLUSTER" --zone "$GCP_ZONE" --release-channel None \
+    --no-enable-autoupgrade --no-enable-autorepair --max-surge-upgrade 0 --max-unavailable-upgrade 1 \
+    --machine-type "$INFRA_MACHINE" --num-nodes 1 --node-labels finstream.io/pool=infra \
+    --disk-type pd-standard --disk-size "$INFRA_DISK_GB" --enable-ip-alias --logging SYSTEM --monitoring SYSTEM
   gcloud container node-pools create flink --cluster "$GKE_CLUSTER" --zone "$GCP_ZONE" \
-    --machine-type "$FLINK_MACHINE" --num-nodes 1 --enable-autoscaling --min-nodes 1 --max-nodes "$FLINK_NODES_MAX" \
-    --disk-type pd-ssd --disk-size 100 --node-labels finstream.io/pool=flink --node-taints finstream.io/pool=flink:NoSchedule
+    --machine-type "$FLINK_MACHINE" --num-nodes "$FLINK_NODES" \
+    --no-enable-autoupgrade --no-enable-autorepair --max-surge-upgrade 0 --max-unavailable-upgrade 1 \
+    --disk-type pd-balanced --disk-size "$FLINK_DISK_GB" \
+    --node-labels finstream.io/pool=flink --node-taints finstream.io/pool=flink:NoSchedule
 fi
 gcloud container clusters get-credentials "$GKE_CLUSTER" --zone "$GCP_ZONE"
-"$(dirname "$0")/build.sh" gke
+[[ -n "${FINSTREAM_SKIP_BUILD:-}" && -f "$K8S/overlays/gke/.image-tag" ]] || "$(dirname "$0")/build.sh" gke
 kubectl create namespace "$NAMESPACE" --dry-run=client -o yaml | kubectl apply -f -
 "$(dirname "$0")/apply.sh" gke
-kubectl -n "$NAMESPACE" patch configmap runner-env --type merge -p "{\"data\":{\"FINSTREAM_WORKER_NODES_MAX\":\"$FLINK_NODES_MAX\"}}" || true

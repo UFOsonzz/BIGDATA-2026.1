@@ -159,7 +159,7 @@ def test_remote_scale_points_have_enough_partitions_and_repeats():
     by_workers = {}
     for r in scale:
         by_workers.setdefault(r['workers'], []).append(r)
-    assert sorted(by_workers) == [1, 2, 4, 8]
+    assert sorted(by_workers) == [1, 2, 4]
     assert all(len(v) >= 3 for v in by_workers.values())
     assert max(r['parallelism'] for r in scale) <= config['partitions']
 

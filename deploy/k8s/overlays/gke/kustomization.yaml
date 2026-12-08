@@ -1,19 +1,28 @@
-# GKE: three node pools created by scripts/up-gke.sh
-#   infra  (Kafka x3, MinIO x4, ClickHouse, JobManager, monitoring)
-#   flink  (autoscaled 0..N, tainted; exactly one TaskManager per node)
-#   runner (harness, producer, DuckDB oracle, API; tainted)
+# GKE: one zonal cluster, two node pools created by scripts/up-gke.sh
+#   infra (1 node, n2-highmem-16): Kafka x3, MinIO x4, ClickHouse, JobManager, runner + API, monitoring
+#   flink (4 nodes, e2-standard-4, tainted): exactly one TaskManager per node, so 1/2/4 workers = 1/2/4 machines
+# Disk budget fits the default regional quotas (SSD 500 GB, standard 4 TB): worker boot disks and Kafka logs on
+# pd-balanced, the runner volume, MinIO, ClickHouse and Prometheus on pd-standard.
 # Images are rewritten to the Artifact Registry by scripts/apply.sh.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-resources: [../../base]
+resources: [../../base, storage.yaml]
 patches:
   - path: dedicated.yaml
+  - target: {kind: Deployment, name: finstream-runner}
+    patch: |
+      - {op: remove, path: /spec/template/spec/tolerations}
   - target: {kind: StatefulSet, name: kafka}
     patch: |
-      - {op: add, path: /spec/volumeClaimTemplates/0/spec/storageClassName, value: premium-rwo}
-  - target: {kind: StatefulSet, name: "minio|clickhouse"}
+      - {op: add, path: /spec/volumeClaimTemplates/0/spec/storageClassName, value: finstream-ssd}
+      - {op: replace, path: /spec/volumeClaimTemplates/0/spec/resources/requests/storage, value: 100Gi}
+  - target: {kind: StatefulSet, name: minio}
     patch: |
-      - {op: add, path: /spec/volumeClaimTemplates/0/spec/storageClassName, value: standard-rwo}
-  - target: {kind: PersistentVolumeClaim, name: finstream-work}
+      - {op: add, path: /spec/volumeClaimTemplates/0/spec/storageClassName, value: finstream-hdd}
+  - target: {kind: StatefulSet, name: clickhouse}
     patch: |
-      - {op: add, path: /spec/storageClassName, value: premium-rwo}
+      - {op: add, path: /spec/volumeClaimTemplates/0/spec/storageClassName, value: finstream-hdd}
+      - {op: replace, path: /spec/volumeClaimTemplates/0/spec/resources/requests/storage, value: 200Gi}
+  - target: {kind: PersistentVolumeClaim, name: "finstream-work|prometheus-data"}
+    patch: |
+      - {op: add, path: /spec/storageClassName, value: finstream-hdd}

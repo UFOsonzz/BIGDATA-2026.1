@@ -11,9 +11,9 @@ GCP_REGION="${GCP_REGION:-asia-southeast1}"
 GCP_ZONE="${GCP_ZONE:-${GCP_REGION}-b}"
 GKE_CLUSTER="${GKE_CLUSTER:-finstream}"
 REGISTRY="${REGISTRY:-${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT}/finstream}"
-INFRA_MACHINE="${INFRA_MACHINE:-e2-standard-8}"; INFRA_NODES="${INFRA_NODES:-3}"
-FLINK_MACHINE="${FLINK_MACHINE:-e2-standard-4}"; FLINK_NODES_MAX="${FLINK_NODES_MAX:-8}"
-RUNNER_MACHINE="${RUNNER_MACHINE:-e2-highmem-8}"
+# One infra node (Kafka, MinIO, ClickHouse, JobManager, runner, monitoring) + FLINK_NODES worker nodes.
+INFRA_MACHINE="${INFRA_MACHINE:-n2-highmem-16}"; INFRA_DISK_GB="${INFRA_DISK_GB:-100}"
+FLINK_MACHINE="${FLINK_MACHINE:-e2-standard-4}"; FLINK_NODES="${FLINK_NODES:-4}"; FLINK_DISK_GB="${FLINK_DISK_GB:-48}"
 IMAGES=(finstream-app finstream-flink finstream-minio)
 
 image_context() {

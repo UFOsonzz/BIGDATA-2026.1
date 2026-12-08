@@ -10,10 +10,16 @@ case "$target" in
       kind load docker-image "$image:local" --name "$KIND_CLUSTER"
     done ;;
   gke)
-    gcloud auth configure-docker "${GCP_REGION}-docker.pkg.dev" --quiet
-    for image in "${IMAGES[@]}"; do
-      docker buildx build --platform linux/amd64 --push -t "$REGISTRY/$image:$TAG" "$(image_context "$image")"
-    done
+    # Cloud Build (remote, linux/amd64); set FINSTREAM_LOCAL_BUILD=1 to build with the local Docker buildx instead.
+    if [[ -n "${FINSTREAM_LOCAL_BUILD:-}" ]]; then
+      gcloud auth configure-docker "${GCP_REGION}-docker.pkg.dev" --quiet
+      for image in "${IMAGES[@]}"; do
+        docker buildx build --platform linux/amd64 --push -t "$REGISTRY/$image:$TAG" "$(image_context "$image")"
+      done
+    else
+      gcloud builds submit "$ROOT" --region "$GCP_REGION" --config "$K8S/cloudbuild.yaml" \
+        --substitutions "_REGISTRY=$REGISTRY,_TAG=$TAG"
+    fi
     echo "$TAG" > "$K8S/overlays/gke/.image-tag"
     echo "pushed tag $TAG" ;;
   *) echo "unknown target $target" >&2; exit 2 ;;

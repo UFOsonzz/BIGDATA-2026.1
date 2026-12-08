@@ -21,7 +21,7 @@ skips experiments that already passed for the same dataset/code/config fingerpri
 ## Workers and resources
 
 A worker is one TaskManager pod with a fixed CPU/memory request and `slots_per_worker` slots. On GKE the TaskManager
-pool is tainted and a required anti-affinity places one TaskManager per node, so 1/2/4/8 workers are 1/2/4/8
+pool is tainted and a required anti-affinity places one TaskManager per node, so 1/2/4 workers are 1/2/4
 dedicated nodes. The harness scales the Deployment, waits until exactly that many pods are Running and registered
 with free slots, and rejects configurations beyond the pool's capacity (INVALID) unless `oversubscribe: true`
 marks a diagnostic. `resources.jsonl` holds `kubectl top` per container and TaskManager JVM/CPU metrics.

@@ -8,7 +8,7 @@ nghĩa: [ARCHITECTURE](ARCHITECTURE.md).
 | Yêu cầu | Hiện thực |
 |---|---|
 | Kubernetes/cloud | `deploy/k8s`: Kafka 3 broker KRaft, Flink JobManager/TaskManager, MinIO phân tán, ClickHouse, runner + API, Prometheus/Grafana/kafka-exporter; overlay `kind` và `gke`; script `up-kind.sh`, `up-gke.sh`, `remote.sh`, `down-gke.sh` |
-| Scalability | Scale 1/2/4/8 TaskManager (mỗi worker một node), kiểm tra số partition ≥ parallelism, throughput steady-state (warm-up + cửa sổ đo cố định) theo records/s và GB/s, Kafka lag (`pendingRecords`, committed offset), busy/backpressure từng vertex, CPU/RAM từng pod |
+| Scalability | Scale 1/2/4 TaskManager (mỗi worker một node riêng), kiểm tra số partition ≥ parallelism, throughput steady-state (warm-up + cửa sổ đo cố định) theo records/s và GB/s, Kafka lag (`pendingRecords`, committed offset), busy/backpressure từng vertex, CPU/RAM từng pod |
 | Producer | Giới hạn tốc độ theo tỉ lệ năng lực đo được (`rate: {of, fraction}`), producer idempotent `acks=all`, timeout ở mọi pha, kiểm tra dung lượng đĩa (`preflight`), dọn topic/DB/checkpoint sau mỗi lượt PASS |
 | Fault injection | Kill TaskManager khi checkpoint đang chạy / vừa xong, SIGKILL sink consumer, kill pod ClickHouse, kill một broker Kafka; đo thời gian phát hiện / khôi phục / bắt kịp, số record xử lý lại, offset ghi trùng ở sink; kết quả cuối so khớp oracle (không mất, không trùng logic) |
 | Burst baseline | Baseline tích lũy nhân quả từ đầu dữ liệu replay, không cố định số ngày; trả `baseline_not_ready` khi < 8 cửa sổ lịch sử hoặc cửa sổ hiện tại < 10 bài / < 3 nguồn; so sánh API với tính toán batch độc lập |
