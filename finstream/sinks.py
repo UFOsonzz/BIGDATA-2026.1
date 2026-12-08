@@ -279,12 +279,18 @@ def collector_export(directory, path):
 
 
 def hot_semantics(run_id):
-    """Physical vs logical rows and sink redelivery (offsets inserted more than once)."""
+    """Physical vs logical rows and sink redelivery (offsets inserted more than once).
+
+    Distinct counts use 64-bit cityHash of the key tuple: exact tuples of >100M rows exceed the server's memory,
+    and the collision probability for n=1.2e8 keys is ~n^2/2^65 = 4e-4 (it could only under-count by one).
+    """
     db = namespace(run_id)
-    out = json.loads(ch(f'''SELECT count() physical_rows,uniqExact(metric,dimension,window_minutes,window_end) logical_keys,
-        uniqExact(metric,dimension,window_minutes,window_end,version,count,sources) distinct_payloads FROM {db}.outputs
-        SETTINGS output_format_json_quote_64bit_integers=0 FORMAT JSON'''))['data'][0]
-    attempts = json.loads(ch(f'''SELECT count() offset_inserts,uniqExact(partition,offset) distinct_offsets,
-        uniqExact(attempt) consumer_attempts FROM {db}.attempts SETTINGS output_format_json_quote_64bit_integers=0 FORMAT JSON'''))['data'][0]
+    settings = 'SETTINGS max_bytes_before_external_group_by=4000000000, output_format_json_quote_64bit_integers=0'
+    out = json.loads(ch(f'''SELECT count() physical_rows,
+        uniqExact(cityHash64(metric,dimension,window_minutes,window_end)) logical_keys,
+        uniqExact(cityHash64(metric,dimension,window_minutes,window_end,version,count,sources)) distinct_payloads
+        FROM {db}.outputs {settings} FORMAT JSON'''))['data'][0]
+    attempts = json.loads(ch(f'''SELECT count() offset_inserts,uniqExact(cityHash64(partition,offset)) distinct_offsets,
+        uniqExact(attempt) consumer_attempts FROM {db}.attempts {settings} FORMAT JSON'''))['data'][0]
     return {**{k:int(v) for k,v in out.items()},**{k:int(v) for k,v in attempts.items()},
             'redelivered_offsets':int(attempts['offset_inserts'])-int(attempts['distinct_offsets'])}
