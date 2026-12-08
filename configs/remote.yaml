@@ -12,7 +12,11 @@ min_free_disk_gb: 150
 cleanup_after_pass: true
 slices:
   full: {}                                   # every row of the dataset, no sampling
-  sample: {per_minute: 50, per_slot: 50}      # whole period, sampled: naive/cascading equivalence and faults
+  sample: {per_minute: 50, per_slot: 50}      # whole period, sampled: fault injection
+  # Window-operator equivalence: two days (so 24-hour windows fill and slide) at a thinner sample. Naive windows copy
+  # every member into all 96 overlapping 24-hour windows; on the whole sampled period their first checkpoint never
+  # completed under backpressure (aligned barriers stuck > 15 min), so the job restarted in a loop.
+  equiv: {minutes: 2880, per_minute: 10, per_slot: 20}
 baseline:
   slice: full
   workers: 4
@@ -38,8 +42,8 @@ phases:
     shuffle: false
     experiments:
       - {name: golden_full, sink: full, verify: full, latency_every: 1000, keep: true}
-      - {name: equivalence_naive, slice: sample, window: naive, sink: kafka, verify: full, verify_online: false}
-      - {name: equivalence_cascading, slice: sample, window: cascading, sink: kafka, verify: full, verify_online: false}
+      - {name: equivalence_naive, slice: equiv, window: naive, sink: kafka, verify: full, verify_online: false, checkpoint_timeout_ms: 3600000}
+      - {name: equivalence_cascading, slice: equiv, window: cascading, sink: kafka, verify: full, verify_online: false, checkpoint_timeout_ms: 3600000}
   # 2. Scale-out: drain the shared seeded backlog with 1/2/4 dedicated workers (blackhole sink isolates Flink).
   - name: scale
     repeat: 3
