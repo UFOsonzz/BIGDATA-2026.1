@@ -107,11 +107,18 @@ def plan_counts(replay_path, partitions):
     return counts
 
 
-def topic_partitions(topic):
-    meta = admin().list_topics(topic, timeout=30).topics.get(topic)
-    if meta is None or meta.error is not None:
-        return None
-    return len(meta.partitions)
+def topic_partitions(topic, wait_s=60):
+    """Partition count of an existing topic. A fresh AdminClient may ask a broker whose metadata cache has not yet
+    seen a just-created topic (UNKNOWN_TOPIC_OR_PART), so retry until it answers or wait_s passes."""
+    client = admin()
+    deadline = time.monotonic()+wait_s
+    while True:
+        meta = client.list_topics(topic, timeout=30).topics.get(topic)
+        if meta is not None and meta.error is None and meta.partitions:
+            return len(meta.partitions)
+        if time.monotonic() > deadline:
+            return None
+        time.sleep(0.5)
 
 
 def end_offsets(topic, partitions):
@@ -257,7 +264,7 @@ def seed_source(replay_path, slice_info, partitions, directory):
     counts = plan_counts(replay_path, partitions)
     Path(directory).mkdir(parents=True, exist_ok=True)
     record = Path(directory)/f'{topic}.json'
-    existing = topic_partitions(topic)
+    existing = topic_partitions(topic, wait_s=0)   # absent is normal here: do not wait for it
     if existing is not None:
         if existing == partitions and end_offsets(topic, partitions) == counts and record.exists():
             return topic, counts, json.loads(record.read_text())
