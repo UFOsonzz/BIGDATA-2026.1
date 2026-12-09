@@ -48,7 +48,7 @@ phases:
   - name: scale
     repeat: 3
     experiments:
-      - {name: scale_w1, workers: 1, parallelism: 2}
+      - {name: scale_w1, workers: 1, parallelism: 2, repeat: 1}   # ~3.5 h per run: one run anchors the curve
       - {name: scale_w2, workers: 2, parallelism: 4}
       - {name: scale_w4, workers: 4, parallelism: 8}
   # 3. Rate-limited producer at fractions of measured 4-worker capacity: lag, backpressure, source latency.
