@@ -233,6 +233,34 @@
         "showHeader": true
       },
       "description": "Built by `finstream gold RUN_ID`. Baseline = every complete prior window since the replay start; rows below the minimum history are not ranked."
+    },
+    {
+      "id": 8,
+      "title": "Emerging topics now (live, cumulative baseline)",
+      "type": "table",
+      "gridPos": {
+        "x": 12,
+        "y": 27,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "WITH ${window} AS L,\n (SELECT min(window_end) FROM ${db}.outputs WHERE metric='articles' AND window_minutes=15)-900000000 AS start_us,\n (SELECT max(window_end) FROM ${db}.outputs FINAL WHERE metric='articles' AND window_minutes=${window}) AS t_star,\n (SELECT argMax(count,window_end) FROM ${db}.outputs FINAL WHERE metric='articles' AND window_minutes=${window}) AS total,\n start_us+L*60000000 AS first_end,\n intDiv(t_star-first_end,900000000) AS n\nSELECT fromUnixTimestamp64Micro(t_star) window_end,c.dimension topic,c.count articles,c.sources sources,n history_windows,\n round(c.count/greatest(total,1),5) share,round(h.s1/n,5) historical_mean,\n round((c.count/greatest(total,1)-h.s1/n)/(sqrt(greatest(h.s2/n-pow(h.s1/n,2),0))+1e-6),2) score,\n round((c.count/greatest(total,1))/(h.s1/n+1e-6),1) lift\nFROM (SELECT dimension,count,sources FROM ${db}.outputs FINAL WHERE metric='theme' AND window_minutes=${window}\n      AND window_end=t_star AND count>=10 AND sources>=3) c\nLEFT JOIN (SELECT o.dimension dimension,sum(o.count/a.count) s1,sum(pow(o.count/a.count,2)) s2\n  FROM (SELECT dimension,window_end,count FROM ${db}.outputs FINAL WHERE metric='theme' AND window_minutes=${window}\n        AND window_end>=first_end AND window_end<t_star) o\n  INNER JOIN (SELECT window_end,count FROM ${db}.outputs FINAL WHERE metric='articles' AND window_minutes=${window}\n        AND window_end>=first_end AND window_end<t_star) a ON o.window_end=a.window_end\n  GROUP BY o.dimension) h ON h.dimension=c.dimension\nWHERE n>=8\nORDER BY score DESC,topic ASC LIMIT 10",
+          "queryType": "sql",
+          "format": 1,
+          "editorType": "sql"
+        }
+      ],
+      "options": {
+        "showHeader": true
+      },
+      "description": "Same ranking as top_emerging_topics, computed from the streaming results already in ClickHouse: latest closed window vs every complete prior window of the same length since the replay start. Updates while the replay runs."
     }
   ]
 }

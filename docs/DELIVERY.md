@@ -1,27 +1,34 @@
 # Trạng thái bàn giao FinStream
 
 Hướng dẫn triển khai và chạy: [README](../README.md). Giao thức đo: [BENCHMARK](BENCHMARK.md). Kiến trúc và ngữ
-nghĩa: [ARCHITECTURE](ARCHITECTURE.md).
+nghĩa: [ARCHITECTURE](ARCHITECTURE.md). Demo: [DEMO](DEMO.md). Báo cáo: [`doc/report_final/main.pdf`](../doc/report_final/main.pdf).
 
-## Đã hoàn thiện trong mã nguồn (chưa chạy trên cụm remote)
+## Kết quả đã chạy
 
-| Yêu cầu | Hiện thực |
-|---|---|
-| Kubernetes/cloud | `deploy/k8s`: Kafka 3 broker KRaft, Flink JobManager/TaskManager, MinIO phân tán, ClickHouse, runner + API, Prometheus/Grafana/kafka-exporter; overlay `kind` và `gke`; script `up-kind.sh`, `up-gke.sh`, `remote.sh`, `down-gke.sh` |
-| Scalability | Scale 1/2/4 TaskManager (mỗi worker một node riêng), kiểm tra số partition ≥ parallelism, throughput steady-state (warm-up + cửa sổ đo cố định) theo records/s và GB/s, Kafka lag (`pendingRecords`, committed offset), busy/backpressure từng vertex, CPU/RAM từng pod |
-| Producer | Giới hạn tốc độ theo tỉ lệ năng lực đo được (`rate: {of, fraction}`), producer idempotent `acks=all`, timeout ở mọi pha, kiểm tra dung lượng đĩa (`preflight`), dọn topic/DB/checkpoint sau mỗi lượt PASS |
-| Fault injection | Kill TaskManager khi checkpoint đang chạy / vừa xong, SIGKILL sink consumer, kill pod ClickHouse, kill một broker Kafka; đo thời gian phát hiện / khôi phục / bắt kịp, số record xử lý lại, offset ghi trùng ở sink; kết quả cuối so khớp oracle (không mất, không trùng logic) |
-| Burst baseline | Baseline tích lũy nhân quả từ đầu dữ liệu replay, không cố định số ngày; trả `baseline_not_ready` khi < 8 cửa sổ lịch sử hoặc cửa sổ hiện tại < 10 bài / < 3 nguồn; so sánh API với tính toán batch độc lập |
-| Latency | Source-to-processed cho từng record thô được lấy mẫu (Kafka CreateTime → Flink đọc → xử lý xong), tách riêng latency hiển thị cửa sổ cuối ở ClickHouse |
-| Lake | `lake-load` toàn bộ Bronze (ZIP, kiểm sha256/kích thước) và Silver (Iceberg, đối chiếu số dòng), song song và tiếp tục được; Gold (`finstream gold RUN_ID`) vào Iceberg và ClickHouse |
-| Full data | Cửa sổ exact dạng incremental (trạng thái không nhân theo 96 cửa sổ chồng nhau), oracle dạng khoảng chạy được trên toàn bộ dữ liệu, digest verification cho các lượt lặp |
+Toàn bộ thí nghiệm đã chạy trên GKE từ 08 đến 10/12/2026: 1 máy hạ tầng `n2-highmem-16` và 4 máy worker
+`e2-standard-4`, tập dữ liệu 11 ngày (01–11/06/2025), 24,56 GB, 89.228.661 bản ghi. Bộ thí nghiệm cuối (mã
+`b88ac0467404`) gồm 34 lượt, tất cả `PASS`. Cụm, đĩa và kho image đã được xoá sau khi tải kết quả về.
 
-Toàn bộ quy ước "28 ngày" / số ngày cố định đã bị loại bỏ khỏi mã nguồn, API, dashboard và cấu hình; thời gian
-warm-up feature lấy từ cửa sổ dài nhất (1440 phút), chia train/validation/test theo tỉ lệ số ngày có sẵn.
+Bằng chứng: [`benchmark-results/`](../benchmark-results/README.md). Bảng và hình của báo cáo được sinh lại từ thư mục
+này bằng `doc/report_final/figures/make_tables.py` và `make_figures.py`.
 
-## Chưa có kết quả
+| Yêu cầu | Kết quả | Trong báo cáo |
+|---|---|---|
+| Thu nạp tự động GDELT vào Kafka | Tải có kiểm tra MD5/SHA-256/CRC, 3.201 tệp, không thiếu lát nào; phát lại vào Kafka 3 broker, 16 partition | Chương 2, 4 |
+| Bronze/Silver/Gold | Bronze 6,41 GB tệp gốc trên MinIO; Silver Parquet/Iceberg 0,93 GB, 0 dòng lỗi; 4 bảng Gold khớp số dòng giữa Iceberg và ClickHouse | Mục 2.4, Bảng 6.1 |
+| Xử lý luồng nhiều cửa sổ | Flink, cửa sổ chính xác 15/60/1440 phút trượt 15 phút; 123.205.132 khoá khớp bộ đối chứng ở cả ClickHouse và Iceberg | Chương 4, Mục 6.1 |
+| Phân tích bắt buộc | Sự kiện theo quốc gia/thời gian, loại CAMEO, chủ đề/thực thể, mức độ chú ý, HHI và ô địa lý, phát hiện bùng nổ, `top_emerging_topics` | Mục 4.4, 6.8 |
+| Thông lượng theo tốc độ phát | 50/80/100% năng lực: lag, độ trễ p50/p95/p99, mức nghẽn, CPU/bộ nhớ | Mục 6.3 |
+| Độ trễ đầu–cuối | Từ bản ghi cuối của cửa sổ tới khi hiển thị trên ClickHouse, theo độ dài cửa sổ | Mục 6.4 |
+| Độ dài cửa sổ | Thông lượng, state, checkpoint và độ trễ hiển thị theo 15/60/1440 phút | Mục 6.4, 6.5 |
+| Mở rộng | 1/2/4 worker: 5.629 → 13.864 → 29.713 bản ghi/s; trên cùng đoạn dữ liệu tăng tốc 2,2–2,6 và 4,3–5,8 lần | Mục 6.2 |
+| Chịu lỗi | 5 kiểu sự cố × 2 lượt, thời gian phát hiện/khôi phục/bắt kịp, xử lý lại, bản trùng, offset ghi lặp; cả 10 lượt khớp bộ đối chứng | Mục 5.4, 6.7 |
+| Dashboard | Grafana: tin tức toàn cầu (có bảng chủ đề nổi lên cập nhật trực tiếp), thị trường, hệ thống, thí nghiệm | Mục 6.8 |
+| Demo phát lại | Cấu hình `configs/demo.yaml` và hướng dẫn chạy trên kind | [DEMO](DEMO.md) |
 
-Chưa chạy benchmark nào với mã mới. Các bảng số liệu của báo cáo được sinh tự động từ
-`results/suite_*/report.json` (`scripts/graphs.py`, `scripts/report.py` → `artifacts/report_tables/*.tex`) sau khi
-chạy `remote.sh suite configs/remote.yaml`. Kết quả chạy cũ trong `results/` thuộc mã và cấu hình trước đây, không
-dùng cho báo cáo mới.
+## Còn lại
+
+- Slide thuyết trình 15–20 phút.
+- Chạy tập dượt demo trên kind trước buổi bảo vệ. Bảng chủ đề nổi lên cập nhật trực tiếp trên dashboard được thêm
+  sau khi cụm GKE đã xoá, nên chưa được chạy trên ClickHouse thật; hàm API `top_emerging_topics` dùng cùng cách tính
+  đã được kiểm chứng trên toàn bộ dữ liệu.

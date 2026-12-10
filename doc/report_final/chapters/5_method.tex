@@ -55,7 +55,7 @@ Một bộ lấy mẫu truy vấn API giám sát của Flink mỗi 2 giây. Từ
     \item \textbf{Lag của Kafka}: số bản ghi đã nằm trong topic mà Flink chưa đọc. Báo cáo dùng trung vị, phân vị 95 và giá trị lớn nhất trong khoảng đo.
     \item \textbf{Mức nghẽn}: số mili giây mỗi giây mà một bước xử lý phải chờ bước sau, lấy giá trị lớn nhất trên mọi bước.
     \item \textbf{Độ trễ xử lý}: cứ 1.000 bản ghi lấy một mẫu, đo từ lúc bản ghi vào Kafka tới lúc Flink đọc và tới lúc bản ghi đi qua bước khử trùng lặp. Số đo này chỉ có ý nghĩa khi dữ liệu được phát trong lúc job chạy. Khi dữ liệu đã nằm sẵn trong Kafka, giá trị đo được chỉ là thời gian bản ghi nằm chờ, không phải độ trễ.
-    \item \textbf{Độ trễ hiển thị cửa sổ}: với một số khoá được lấy mẫu, đo từ lúc bản ghi cuối cùng của cửa sổ vào Kafka tới lúc truy vấn ClickHouse thấy kết quả của cửa sổ đó. Số đo này gồm cả thời gian chờ cửa sổ đóng, nên nó cho biết kết quả \emph{mới} tới mức nào, không phải độ trễ xử lý.
+    \item \textbf{Độ trễ hiển thị}: với một số khoá được lấy mẫu, đo từ lúc bản ghi cuối cùng của cửa sổ vào Kafka tới lúc truy vấn ClickHouse thấy kết quả của cửa sổ đó, tách thành phần do Flink và phần do consumer ghi vào ClickHouse. Số đo này gồm cả thời gian chờ cửa sổ đóng, nên nó cho biết kết quả \emph{mới} tới mức nào đối với người dùng dashboard.
     \item \textbf{Tài nguyên}: CPU và bộ nhớ của từng container, kích thước state và thời gian checkpoint của Flink.
     \item \textbf{Hệ số tăng tốc}: thông lượng trung vị của một cấu hình chia cho thông lượng của cấu hình 1 worker.
 \end{itemize}

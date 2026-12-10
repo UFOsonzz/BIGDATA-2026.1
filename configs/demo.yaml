@@ -1,0 +1,34 @@
+# Live demo on the local kind cluster (docs/DEMO.md): two days of real data replayed on a virtual clock while
+# Flink runs, results written to ClickHouse, Grafana "Global News" showing emerging topics as windows close.
+# speed 180: 15 minutes of data every 5 s, two days in about 16 minutes. The run database is kept afterwards.
+data: data
+results: results
+seed: 42
+partitions: 4
+replication: 1
+min_free_disk_gb: 5
+cleanup_after_pass: false
+slices:
+  demo: {minutes: 2880, per_minute: 5, per_slot: 30}
+baseline:
+  slice: demo
+  workers: 1
+  slots_per_worker: 2
+  parallelism: 2
+  sink: clickhouse
+  verify: full
+  verify_online: false
+  window: incremental
+  windows: [15, 60, 1440]
+  metric_windows: {media: [15, 60], media_article: [15, 60]}
+  latency_every: 100
+  checkpoint_ms: 10000
+  warmup_s: 10
+  measure_s: 60
+  min_measure_s: 5
+  timeout_s: 3600
+phases:
+  - name: demo
+    shuffle: false
+    experiments:
+      - {name: demo_replay, speed: 180}

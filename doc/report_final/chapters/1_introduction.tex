@@ -35,7 +35,7 @@ Tập dữ liệu gồm 11 ngày liên tục theo giờ UTC, từ 01/06/2025 đ�
 \begin{itemize}[leftmargin=*]
     \item \textbf{Đúng đắn.} Với 4 worker, toàn bộ 89,2 triệu bản ghi được xử lý trong 51 phút. Cả 123.205.132 dòng kết quả trong ClickHouse và trong Iceberg đều khớp với bộ đối chứng: không thiếu, không thừa, không trùng. Bảng xếp hạng chủ đề nổi lên và các đặc trưng tính trực tuyến cũng khớp với cách tính độc lập.
     \item \textbf{Mở rộng.} Khi tăng từ 1 lên 2 và 4 worker, mỗi worker chạy trên một máy riêng, thời gian xử lý toàn bộ dữ liệu giảm từ 264 phút xuống 107 và 50 phút. Trên cùng một đoạn dữ liệu, hệ số tăng tốc đạt 2,2--2,6 với 2 worker và 4,3--5,8 với 4 worker.
-    \item \textbf{Độ trễ.} Khi dữ liệu đến với tốc độ bằng 50\% năng lực xử lý, 99\% bản ghi được xử lý xong trong vòng 4,0 giây kể từ khi vào Kafka. Ở 80\% năng lực, con số này là 36,7 giây. Ở 100\% năng lực, hệ thống bị nghẽn kéo dài và độ trễ tăng lên 183 giây.
+    \item \textbf{Độ trễ.} Khi dữ liệu đến với tốc độ bằng 50\% năng lực xử lý, 99\% bản ghi được xử lý xong trong vòng 4,0 giây kể từ khi vào Kafka. Ở 80\% năng lực, con số này là 36,7 giây. Ở 100\% năng lực, hệ thống bị nghẽn kéo dài và độ trễ tăng lên 183 giây. Tính tới lúc kết quả hiển thị trên ClickHouse, cửa sổ 15 phút xuất hiện sau khoảng 4 giây ở tải thấp; ở tải 80\%, consumer ghi vào ClickHouse trở thành nút thắt và kéo độ trễ hiển thị lên khoảng 3 phút.
     \item \textbf{Chịu lỗi.} Trong cả 10 lượt gây sự cố, kết quả cuối cùng đều khớp bộ đối chứng. Thời gian phục hồi (trung vị) là 1,4 giây khi mất một broker Kafka, 20--26 giây khi mất một TaskManager của Flink, 99 giây khi consumer ghi vào ClickHouse bị dừng và 301 giây khi pod ClickHouse bị xoá.
 \end{itemize}
 

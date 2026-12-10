@@ -6,7 +6,7 @@
 Câu hỏi của báo cáo là một hệ thống xử lý luồng phân tán có thể phát hiện các chủ đề đang nổi lên với độ trễ thấp và phục hồi đúng sau sự cố hay không. Kết quả thí nghiệm cho câu trả lời \emph{có}, với các con số cụ thể:
 \begin{itemize}[leftmargin=*]
     \item \textbf{Phát hiện}: hàm \code{top\_emerging\_topics} trả về các chủ đề có mức bùng nổ cao nhất ở cửa sổ vừa kết thúc, so với đường cơ sở chỉ dựa trên dữ liệu quá khứ. Kết quả của hàm khớp với cách tính độc lập tại mọi thời điểm được kiểm tra (Mục~\ref{sec:res-analytics}).
-    \item \textbf{Độ trễ}: khi chạy ở một nửa công suất của 4 worker, bản ghi đi từ Kafka tới lúc xử lý xong trong 70~ms ở trung vị và 4 giây ở phân vị 99. Một chủ đề nổi lên có thể truy vấn được ngay khi cửa sổ 15 phút chứa nó đóng lại. Với GDELT, giới hạn thực tế là nhịp cập nhật 15 phút của nguồn dữ liệu, không phải độ trễ của hệ thống.
+    \item \textbf{Độ trễ}: khi chạy ở một nửa công suất của 4 worker, bản ghi đi từ Kafka tới lúc xử lý xong trong 70~ms ở trung vị và 4 giây ở phân vị 99. Ở tải thấp, kết quả của một cửa sổ 15 phút hiển thị trên ClickHouse khoảng 4 giây sau bản ghi cuối cùng của cửa sổ; ở tải cao, cần tăng năng lực ghi vào ClickHouse để giữ được mức này. Với GDELT, giới hạn thực tế là nhịp cập nhật 15 phút của nguồn dữ liệu, không phải độ trễ của hệ thống.
     \item \textbf{Phục hồi đúng}: trong cả 10 lượt gây sự cố, kết quả cuối cùng không thiếu và không trùng. Thời gian phục hồi từ 1,4 giây khi mất một broker Kafka tới khoảng 5 phút khi mất pod ClickHouse.
 \end{itemize}
 
@@ -34,6 +34,7 @@ Câu hỏi của báo cáo là một hệ thống xử lý luồng phân tán c�
 
 \begin{itemize}[leftmargin=*]
     \item Chạy ClickHouse nhiều bản sao và đặt các broker Kafka trên các máy riêng, để thử nghiệm sự cố mất cả một máy.
+    \item Tăng số consumer ghi vào ClickHouse và số partition của topic kết quả, để giảm độ trễ hiển thị ở tải cao.
     \item Chạy hệ thống với dữ liệu GDELT công bố theo thời gian thực và đo độ trễ từ lúc GDELT công bố tới lúc kết quả hiển thị trên dashboard.
     \item Dùng độ lệch cho phép riêng cho từng nguồn, ví dụ 20 phút cho tin tức và vài giây cho giao dịch; tinh chỉnh bộ nhớ của RocksDB và đo tỷ lệ đọc trúng bộ nhớ đệm để kiểm chứng nguyên nhân của mức tăng tốc vượt tuyến tính.
     \item So sánh với Spark Structured Streaming trên cùng bộ thí nghiệm và cùng bộ đối chứng.
@@ -51,11 +52,15 @@ deploy/k8s/scripts/remote.sh preflight
 deploy/k8s/scripts/remote.sh suite configs/remote.yaml
 deploy/k8s/scripts/remote.sh gold golden_full_69c147
 deploy/k8s/scripts/remote.sh fetch
-python doc/report_final/figures/make_figures.py remote-results
-python doc/report_final/figures/make_tables.py remote-results
 deploy/k8s/scripts/down-gke.sh --yes --registry
 \end{lstlisting}
-Mọi bảng và hình trong Chương~\ref{chap:results} được sinh tự động từ thư mục kết quả, không có số liệu nào được nhập bằng tay.
+Bằng chứng của cả 34 lượt chạy, gồm số liệu tổng hợp, mẫu lấy mỗi 2 giây, tài nguyên, checkpoint, độ trễ, mốc thời gian của từng sự cố và kết quả so khớp, được lưu trong thư mục \code{benchmark-results} của mã nguồn. Mọi bảng và hình trong Chương~\ref{chap:results} được sinh tự động từ thư mục này, không có số liệu nào được nhập bằng tay:
+\begin{lstlisting}
+python doc/report_final/figures/make_tables.py benchmark-results
+python doc/report_final/figures/make_figures.py benchmark-results
+\end{lstlisting}
+
+\paragraph{Demo.} Hệ thống có thể chạy trên một cụm Kubernetes cục bộ để trình diễn: hai ngày dữ liệu thật được phát lại nhanh gấp 180 lần thời gian thực, Flink xử lý trong lúc dữ liệu đang đến, và dashboard tin tức toàn cầu cập nhật bảng chủ đề nổi lên mỗi 10 giây. Sau khi phát xong, kết quả của lượt demo cũng được so khớp từng khoá với bộ đối chứng. Các bước chạy demo được mô tả trong tệp \code{docs/DEMO.md}.
 
 \section{Kết luận}
 

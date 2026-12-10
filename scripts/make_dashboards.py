@@ -33,6 +33,28 @@ def make(uid, title, panels, **extra):
     Path('deploy/grafana/dashboards/'+uid+'.json').write_text(json.dumps({**base,'uid':uid,'title':title,'panels':panels,**extra},indent=2))
 
 
+LIVE_EMERGING = """WITH ${window} AS L,
+ (SELECT min(window_end) FROM ${db}.outputs WHERE metric='articles' AND window_minutes=15)-900000000 AS start_us,
+ (SELECT max(window_end) FROM ${db}.outputs FINAL WHERE metric='articles' AND window_minutes=${window}) AS t_star,
+ (SELECT argMax(count,window_end) FROM ${db}.outputs FINAL WHERE metric='articles' AND window_minutes=${window}) AS total,
+ start_us+L*60000000 AS first_end,
+ intDiv(t_star-first_end,900000000) AS n
+SELECT fromUnixTimestamp64Micro(t_star) window_end,c.dimension topic,c.count articles,c.sources sources,n history_windows,
+ round(c.count/greatest(total,1),5) share,round(h.s1/n,5) historical_mean,
+ round((c.count/greatest(total,1)-h.s1/n)/(sqrt(greatest(h.s2/n-pow(h.s1/n,2),0))+1e-6),2) score,
+ round((c.count/greatest(total,1))/(h.s1/n+1e-6),1) lift
+FROM (SELECT dimension,count,sources FROM ${db}.outputs FINAL WHERE metric='theme' AND window_minutes=${window}
+      AND window_end=t_star AND count>=10 AND sources>=3) c
+LEFT JOIN (SELECT o.dimension dimension,sum(o.count/a.count) s1,sum(pow(o.count/a.count,2)) s2
+  FROM (SELECT dimension,window_end,count FROM ${db}.outputs FINAL WHERE metric='theme' AND window_minutes=${window}
+        AND window_end>=first_end AND window_end<t_star) o
+  INNER JOIN (SELECT window_end,count FROM ${db}.outputs FINAL WHERE metric='articles' AND window_minutes=${window}
+        AND window_end>=first_end AND window_end<t_star) a ON o.window_end=a.window_end
+  GROUP BY o.dimension) h ON h.dimension=c.dimension
+WHERE n>=8
+ORDER BY score DESC,topic ASC LIMIT 10"""
+
+
 make('global','Global News',[
     panel('Country/event count',"SELECT fromUnixTimestamp64Micro(window_end) time,dimension country,count FROM ${db}.outputs FINAL WHERE metric='country' AND window_minutes=${window} ORDER BY time,country",1),
     panel('CAMEO category distribution',"SELECT dimension category,sum(count) count FROM ${db}.outputs FINAL WHERE metric='category' AND window_minutes=${window} GROUP BY category ORDER BY count DESC",2),
@@ -41,14 +63,21 @@ make('global','Global News',[
     panel('Media attention',"SELECT metric,dimension event_id,count,sources,fromUnixTimestamp64Micro(window_end) time FROM ${db}.outputs FINAL WHERE metric IN ('media','media_article') AND window_minutes=${window} ORDER BY time DESC,count DESC LIMIT 100",5),
     panel('Geographical concentration (5° cells)',"SELECT dimension cell,count,fromUnixTimestamp64Micro(window_end) time FROM ${db}.outputs FINAL WHERE metric='geo' AND window_minutes=${window} ORDER BY time DESC,count DESC LIMIT 100",6),
     {**panel('Topic bursts (Gold, cumulative baseline)',"SELECT fromUnixTimestamp64Micro(window_end) time,topic,count,sources,round(share,5) share,history_windows,round(score,2) score,round(lift,2) lift FROM ${db}.topic_bursts FINAL WHERE window_minutes=${window} AND ranked ORDER BY time DESC,score DESC LIMIT 100",7),
-     'description':'Built by `finstream gold RUN_ID`. Baseline = every complete prior window since the replay start; rows below the minimum history are not ranked.'}])
+     'description':'Built by `finstream gold RUN_ID`. Baseline = every complete prior window since the replay start; rows below the minimum history are not ranked.'},
+    {**panel('Emerging topics now (live, cumulative baseline)','SELECT 1',8),
+     'targets':[{'refId':'A','rawSql':LIVE_EMERGING,'queryType':'sql','format':1,'editorType':'sql'}],
+     'description':'Same ranking as top_emerging_topics, computed from the streaming results already in ClickHouse: latest closed window vs every complete prior window of the same length since the replay start. Updates while the replay runs.'}])
 make('market','Market Intelligence',[panel('OHLCV',"SELECT dimension symbol,fromUnixTimestamp64Micro(window_end) time,open,high,low,close,volume,buy_volume,sell_volume FROM ${db}.outputs FINAL WHERE metric='market' ORDER BY time DESC LIMIT 300",1)])
 make('quant','Quant Research',[{'id':1,'type':'text','title':'Availability-safe quantitative experiments','gridPos':{'x':0,'y':0,'w':24,'h':12},
      'options':{'mode':'markdown','content':'Research artifacts: [API](http://localhost:8000/api/research/model_metrics), [protocol](http://localhost:8000/api/research/protocol). M0/M1/M2/M3, chronological purged splits, costs and limitations are exported with every research run. Association only; no trading alpha claim.'}}])
+HASHED = ("Exact distinct counts over 64-bit key hashes (collision probability ~4e-4 at 1e8 keys), spilling GROUP BY to disk: "
+          "plain uniqExact over 123M tuples in three concurrent panels exceeded ClickHouse's memory limit.")
+SPILL = ' SETTINGS max_bytes_before_external_group_by=2000000000, max_threads=4'
 make('benchmark','Benchmark Summary',[
-    panel('Logical output counts',"SELECT metric,window_minutes,count() logical_keys FROM ${db}.outputs FINAL GROUP BY metric,window_minutes ORDER BY metric,window_minutes",1),
-    panel('Physical rows and revisions',"SELECT metric,count() physical_rows,uniqExact(tuple(dimension,window_minutes,window_end)) logical_keys FROM ${db}.outputs GROUP BY metric",2),
-    panel('Sink redelivery (offsets inserted more than once)',"SELECT attempt,count() offset_inserts,uniqExact(partition,offset) distinct_offsets FROM ${db}.attempts GROUP BY attempt ORDER BY attempt",3)])
+    {**panel('Logical output counts',"SELECT metric,window_minutes,uniqExact(cityHash64(dimension,window_end)) logical_keys FROM ${db}.outputs GROUP BY metric,window_minutes ORDER BY metric,window_minutes"+SPILL,1),'description':HASHED},
+    {**panel('Physical rows and revisions',"SELECT metric,count() physical_rows,uniqExact(cityHash64(dimension,window_minutes,window_end)) logical_keys FROM ${db}.outputs GROUP BY metric"+SPILL,2),'description':HASHED},
+    {**panel('Sink redelivery (offsets inserted more than once)',"SELECT attempt,count() offset_inserts,uniqExact(cityHash64(partition,offset)) distinct_offsets FROM ${db}.attempts GROUP BY attempt ORDER BY attempt"+SPILL,3),'description':HASHED}],
+     refresh='')
 make('system','System Monitoring',[
     prom('Records in per second (per TaskManager)','sum by (tm_id) (rate(flink_taskmanager_job_task_operator_numRecordsIn{operator_name=~".*[Ss]ource.*"}[1m]))',1,'{{tm_id}}'),
     prom('Kafka source backlog (pendingRecords)','sum(flink_taskmanager_job_task_operator_pendingRecords)',2,'pending'),

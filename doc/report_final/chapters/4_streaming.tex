@@ -2,6 +2,7 @@
 \label{chap:stream}
 
 \section{Quy ước về thời gian}
+\label{sec:time}
 
 Muốn dùng dữ liệu lịch sử như một luồng thật, mọi thành phần phải thống nhất bản ghi nào \emph{có sẵn} vào lúc nào. FinStream phân biệt bốn mốc thời gian của mỗi bản ghi:
 \begin{itemize}[leftmargin=*]
@@ -13,7 +14,7 @@ Muốn dùng dữ liệu lịch sử như một luồng thật, mọi thành ph�
 
 Bộ phát lại sắp xếp các bản ghi theo thời điểm có sẵn, rồi theo loại và mã bản ghi, nên thứ tự phát luôn cố định. Bản ghi được chia vào partition theo mã băm SHA-256 của cặp loại và mã bản ghi, nên mọi bản lặp của cùng một bản ghi luôn rơi vào cùng một partition.
 
-Flink~\cite{carbone2015flink} tính toán theo thời điểm sự kiện, dựa trên mô hình watermark~\cite{akidau2015dataflow}. Watermark được sinh riêng cho từng partition của Kafka và cho phép bản ghi đến lệch thứ tự tối đa 20 phút. Một partition không có dữ liệu mới quá 60 giây sẽ được tạm bỏ qua khi tính watermark chung, để không chặn tiến độ của cả job. Bản ghi đến sau khi cửa sổ của nó đã đóng được ghi sang một topic riêng và được đếm, không bị bỏ đi mà không ai biết. Khi đọc hết dữ liệu, Flink phát watermark cuối cùng để đóng mọi cửa sổ, nhưng không tạo những cửa sổ kết thúc sau mốc cuối của dữ liệu, vì các cửa sổ đó chưa có đủ dữ liệu.
+Flink~\cite{carbone2015flink} tính toán theo thời điểm sự kiện, dựa trên mô hình watermark~\cite{akidau2015dataflow}. Watermark được sinh riêng cho từng partition của Kafka và cho phép bản ghi đến lệch thứ tự tối đa 20 phút. Một partition không có dữ liệu mới quá 60 giây sẽ được tạm bỏ qua khi tính watermark chung, để không chặn tiến độ của cả job. Bản ghi đến sau khi cửa sổ của nó đã đóng được ghi sang một topic riêng và được đếm, không bị bỏ đi mà không ai biết. Độ lệch 20 phút được chọn dựa trên cách phát lại: bản ghi tin tức có thời điểm sự kiện sớm hơn thời điểm có sẵn đúng 15 phút, còn giao dịch có hai mốc này trùng nhau. Vì bộ phát lại sắp theo thời điểm có sẵn, một bản ghi tin tức chỉ có thể đi sau các giao dịch mới hơn nó tối đa 15 phút theo thời điểm sự kiện. Độ lệch thực tế lớn nhất vì thế là 15 phút, nhỏ hơn mức cho phép 20 phút, nên khi phát lại không có bản ghi nào bị coi là đến muộn. Khi đọc hết dữ liệu, Flink phát watermark cuối cùng để đóng mọi cửa sổ, nhưng không tạo những cửa sổ kết thúc sau mốc cuối của dữ liệu, vì các cửa sổ đó chưa có đủ dữ liệu.
 
 \section{Các bước xử lý trong Flink}
 

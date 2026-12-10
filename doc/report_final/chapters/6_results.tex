@@ -14,6 +14,8 @@ Toàn bộ 34 lượt chạy đều đạt. Với các nhóm có nhiều lượt
     \item \textbf{Số lượng}: số message trên topic kết quả, số dòng trong ClickHouse, số khoá và số message đã ghi đều bằng 123.205.132; không message nào bị ghi hai lần.
 \end{itemize}
 
+\paragraph{Bản ghi đến muộn.} Không có bản ghi nào bị loại vì đến muộn. Điều này được bảo đảm bởi cách phát lại (Mục~\ref{sec:time}) và được xác nhận bằng việc mọi số đếm khớp tuyệt đối với bộ đối chứng, vốn tính trên toàn bộ bản ghi: nếu có bản ghi bị loại, số đếm của Flink ở cửa sổ tương ứng sẽ nhỏ hơn.
+
 \paragraph{Ba cách tính cửa sổ.} Trên tập so sánh gồm 97.920 bản ghi, cả cách đơn giản và cách phân tầng đều cho đúng 1.252.042 khoá kết quả và khớp bộ đối chứng. Cách tăng dần đã được kiểm chứng trên toàn bộ dữ liệu ở lượt trên. Chi phí của ba cách rất khác nhau:
 \begin{itemize}[leftmargin=*]
     \item Cách đơn giản chỉ đạt 61 bản ghi/s; mỗi checkpoint mất trung vị 354 giây, chậm nhất 1.232 giây; state lớn nhất 1,36~GB.
@@ -137,6 +139,57 @@ Trong nhóm này, toàn bộ 89,2 triệu bản ghi được phát vào Kafka v�
     \item \textbf{100\%}: tốc độ phát vượt khả năng xử lý bền vững, khoảng 25.460 bản ghi/s. Flink bị nghẽn gần như liên tục, 766~ms mỗi giây; lag p95 lên 3,05 triệu bản ghi; độ trễ trung vị lên 88 giây và p99 lên 183 giây.
 \end{itemize}
 Như vậy, để 99\% bản ghi được xử lý trong vòng vài giây, cụm 4 worker nên chạy ở khoảng một nửa công suất. Ở mức 80\%, lag không tăng dần theo thời gian nên hệ thống vẫn ổn định, nhưng một phần nhỏ bản ghi phải chờ vài chục giây. Vì GDELT chỉ cập nhật 15 phút một lần, độ trễ này vẫn nhỏ so với nhịp cập nhật của dữ liệu.
+
+Bảng~\ref{tab:rate-res} cho biết tài nguyên mà các thành phần sử dụng ở từng tốc độ phát. Tổng CPU của 4 TaskManager tăng từ 7,0 lõi ở mức 50\% lên 11,9 lõi ở mức 100\%, tức gần chạm giới hạn 12 lõi được cấp; đây là lý do hệ thống bắt đầu nghẽn ở mức 100\%. Bộ nhớ mỗi TaskManager giữ quanh 7~GiB ở mọi mức, vì phần lớn bộ nhớ được cấp sẵn cho RocksDB và không phụ thuộc vào tốc độ. Ba broker Kafka chỉ dùng khoảng 1,2--1,3 lõi. Khi có ghi vào ClickHouse, ClickHouse dùng thêm 0,75 lõi và tiến trình consumer dùng khoảng 1,15 lõi.
+
+\begin{table}[H]
+\centering
+\caption{Tài nguyên trung bình trong lúc job chạy, theo tốc độ phát (trung vị 2 lượt). CPU tính bằng số lõi, bộ nhớ tính bằng GiB.}
+\label{tab:rate-res}
+\small
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{Tốc độ phát} & \textbf{\shortstack[r]{CPU\\4 TaskManager}} & \textbf{\shortstack[r]{Bộ nhớ\\mỗi TaskManager}} & \textbf{\shortstack[r]{CPU\\3 broker}} & \textbf{\shortstack[r]{Bộ nhớ\\3 broker}} & \textbf{\shortstack[r]{CPU\\ClickHouse}} & \textbf{\shortstack[r]{CPU\\consumer}} \\
+\midrule
+\tbl{rate_res}
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\section{Độ trễ tới khi kết quả hiển thị}
+\label{sec:res-visibility}
+
+Độ trễ ở mục trước chỉ tính tới lúc Flink xử lý xong một bản ghi. Người dùng dashboard quan tâm tới một độ trễ khác: từ lúc bản ghi cuối cùng của một cửa sổ đi vào Kafka tới lúc kết quả của cửa sổ đó truy vấn được trên ClickHouse. Với một số khoá được lấy mẫu, hệ thống ghi lại bốn mốc: bản ghi cuối cùng vào Kafka, Flink phát kết quả, consumer ghi xong vào ClickHouse và truy vấn thấy kết quả. Độ trễ được chia thành hai phần:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{phần Flink}: từ bản ghi cuối cùng tới lúc Flink phát kết quả, gồm cả thời gian chờ watermark vượt qua điểm kết thúc của cửa sổ;
+    \item \textbf{phần ghi}: từ lúc Flink phát kết quả tới lúc consumer ghi xong vào ClickHouse.
+\end{itemize}
+Số liệu được lấy từ hai nhóm lượt chạy có phát dữ liệu theo nhịp và có ghi vào ClickHouse: các lượt sự cố ở tải 10\%, chỉ tính các cửa sổ hiển thị trước thời điểm gây sự cố, và hai lượt ở tải 80\% trên toàn bộ dữ liệu (Bảng~\ref{tab:visibility}).
+
+\begin{table}[H]
+\centering
+\caption{Độ trễ từ bản ghi cuối cùng của cửa sổ tới khi kết quả hiển thị trên ClickHouse, tính bằng giây. Hai cột phần Flink và phần ghi là trung vị.}
+\label{tab:visibility}
+\small
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+\textbf{Tải} & \textbf{Cửa sổ} & \textbf{Số mẫu} & \textbf{Phần Flink} & \textbf{Phần ghi} & \textbf{Tổng p50} & \textbf{Tổng p95} & \textbf{Tổng p99} \\
+\midrule
+\tbl{visibility}
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+Khi đọc bảng cần lưu ý rằng dữ liệu lịch sử được phát nhanh hơn thời gian thực. Ở tải 10\%, 11 ngày dữ liệu được phát trong khoảng 14 phút, nên một ngày dữ liệu tương ứng khoảng 78 giây thực; ở tải 80\%, một ngày dữ liệu tương ứng khoảng 5,7 phút thực. Thời gian chờ cửa sổ đóng vì thế bị nén lại theo cùng tỷ lệ. Từ bảng có thể rút ra:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Ở tải thấp, kết quả hiển thị sau vài giây.} Cửa sổ 15 phút và 60 phút hiển thị sau 3,8--4,6 giây ở trung vị và dưới 8,1 giây ở phân vị 99. Phần ghi vào ClickHouse ổn định quanh 2,2--2,4 giây, chủ yếu do consumer gom message thành lô trước khi ghi.
+    \item \textbf{Cửa sổ càng dài, phần Flink càng lớn.} Với cửa sổ 24 giờ, phần Flink tăng lên 13,6 giây ở trung vị và tổng độ trễ p99 lên 78,8 giây. Lý do là nhiều khoá, như một thực thể ít được nhắc tới, chỉ xuất hiện ở đầu cửa sổ; kết quả của khoá đó chỉ được phát khi cả cửa sổ 24 giờ kết thúc. Ở tải 10\%, 24 giờ dữ liệu tương ứng khoảng 78 giây thực, khớp với giá trị p99. Khi chạy với dữ liệu thời gian thực, độ trễ của cửa sổ 24 giờ sẽ tính bằng giờ; đây là đặc điểm của cửa sổ dài, không phải chi phí xử lý. Cùng với Bảng~\ref{tab:windows}, kết quả này cho thấy đánh đổi của cửa sổ dài: tốn nhiều state hơn, checkpoint chậm hơn và kết quả đến muộn hơn.
+    \item \textbf{Ở tải 80\%, consumer ghi vào ClickHouse là nút thắt.} Phần ghi tăng lên khoảng 3 phút ở mọi độ dài cửa sổ, trong khi phần Flink của cửa sổ 15 phút chỉ 13 giây. Mỗi khi watermark vượt qua một mốc 15 phút, Flink phát cùng lúc kết quả của cả ba độ dài cửa sổ, và consumer cần thời gian để ghi hết đợt kết quả đó. Muốn giảm độ trễ hiển thị ở tải cao, cần tăng số consumer hoặc số partition của topic kết quả trước khi tăng số worker của Flink.
+\end{itemize}
 
 \section{Độ dài cửa sổ}
 \label{sec:res-windows}
@@ -280,7 +333,7 @@ Hàm này cũng trả lời được với cửa sổ 15 phút và 24 giờ.
 
 \paragraph{Dashboard.} Grafana có bốn dashboard, đọc trực tiếp từ ClickHouse và Prometheus:
 \begin{itemize}[leftmargin=*]
-    \item \emph{Tin tức toàn cầu} (Hình~\ref{fig:dash-global}): số sự kiện theo quốc gia, phân bố loại sự kiện, chủ đề và số nguồn, thực thể, mức độ chú ý của truyền thông, phân bố địa lý theo ô 5 độ và bảng mức bùng nổ.
+    \item \emph{Tin tức toàn cầu} (Hình~\ref{fig:dash-global}): số sự kiện theo quốc gia, phân bố loại sự kiện, chủ đề và số nguồn, thực thể, mức độ chú ý của truyền thông, phân bố địa lý theo ô 5 độ, bảng mức bùng nổ của lớp Gold, và bảng chủ đề nổi lên tính trực tiếp từ kết quả luồng trong ClickHouse. Bảng sau cùng dùng đúng cách tính của hàm \code{top\_emerging\_topics} và làm mới mỗi 10 giây, nên khi dữ liệu đang được phát lại, người xem thấy chủ đề mới bùng nổ xuất hiện ngay khi cửa sổ chứa nó đóng lại.
     \item \emph{Thị trường}: nến giá một phút của ba cặp tiền.
     \item \emph{Hệ thống} (Hình~\ref{fig:dash-system}): thông lượng từng TaskManager, lag của Kafka, mức nghẽn, checkpoint, số lần khởi động lại, CPU, bộ nhớ và số dòng ClickHouse ghi mỗi giây.
     \item \emph{Thí nghiệm} (Hình~\ref{fig:dash-bench}): số khoá, số dòng và số message ghi lặp của từng lượt chạy.
