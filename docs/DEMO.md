@@ -11,7 +11,7 @@ Grafana cập nhật mỗi 10 giây:
   tế khi 15 phút tiếp theo đã được phát. Dashboard có đường giá của ba đồng, số bài nhắc tới từng đồng, và đường
   dự báo đặt cạnh lợi suất thực tế với dải ngưỡng chi phí.
 
-**Video demo** (90 giây, ghép từ ảnh Grafana chụp trong lúc một lượt phát lại đang chạy trên GKE):
+**Video demo** (75 giây, kiểu bản tin trực tiếp, ghép từ ảnh Grafana chụp trong lúc một lượt phát lại đang chạy trên GKE; mỗi phần phóng to các biểu đồ chính và đánh dấu chỗ cần nhìn):
 [`demo/demo.mp4`](demo/demo.mp4), bản GIF nhỏ: [`demo/demo.gif`](demo/demo.gif).
 
 ![Demo](demo/demo.gif)
