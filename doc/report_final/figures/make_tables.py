@@ -257,4 +257,20 @@ for name, d in (('10\\%', low), ('80\\%', high)):
     lines.append('\\addlinespace[2pt]')
 write('visibility', lines[:-1])
 
+# One test day of the online quant analysis: decisions around the peak of Bitcoin news on 10/06
+import datetime as _dt
+rec = json.load(topen(SUITE / 'golden_full_69c147' / 'online_research.json'))
+real = {x['decision_us']: x['return'] for x in rec
+        if x['kind'] == 'outcome' and x['symbol'] == 'BTCUSDT' and x['horizon_minutes'] == 15}
+POS = {'Flat': 'Đứng ngoài', 'Long': 'Mua', 'Short': 'Bán'}
+lines = []
+for hh, mm in ((16, 0), (16, 30), (17, 0), (17, 15), (17, 30), (18, 0)):
+    t = int(_dt.datetime(2025, 6, 10, hh, mm, tzinfo=_dt.timezone.utc).timestamp() * 1e6)
+    x = next(r for r in rec if r['kind'] == 'signal' and r['symbol'] == 'BTCUSDT' and r['decision_us'] == t)
+    f = x['features']
+    lines.append(f"{hh:02d}:{mm:02d} & {vn(f['direct_60'])} & {vn(f['news_60'])} & {vn(f['tone_60'], 2)} & "
+                 f"{vn(100 * f['return_15'], 3)} & {vn(100 * x['prediction'], 3)} & {vn(100 * real[t], 3)} & "
+                 f"{POS[x['position']]} \\\\")
+write('quant_day', lines)
+
 print('tables ->', OUT)

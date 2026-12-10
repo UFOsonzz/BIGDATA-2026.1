@@ -252,4 +252,47 @@ for ax, (run, field, title, ylabel) in zip(axes, (
     ax.set_ylabel(ylabel, fontsize=8.5)
 fig.tight_layout(); fig.savefig(OUT / 'fig_fault_lag.png'); plt.close(fig)
 
+
+# 9. One test day of the online quant analysis for BTC ---------------------------------------------------------------
+def quant_day(symbol='BTCUSDT', day='2025-06-10'):
+    """Online signals and realized 15-minute outcomes of the full-data run, one row per 15-minute decision."""
+    import datetime as dt
+    rec = json.load(topen(SUITE / 'golden_full_69c147' / 'online_research.json'))
+    t0 = int(dt.datetime.fromisoformat(day).replace(tzinfo=dt.timezone.utc).timestamp() * 1e6)
+    out = {x['decision_us']: x['return'] for x in rec
+           if x['kind'] == 'outcome' and x['symbol'] == symbol and x['horizon_minutes'] == 15}
+    sig = sorted((x for x in rec if x['kind'] == 'signal' and x['symbol'] == symbol
+                  and t0 < x['decision_us'] <= t0 + 86_400_000_000), key=lambda x: x['decision_us'])
+    return [dict(h=(x['decision_us'] - t0) / 3.6e9, t=x['decision_us'], f=x['features'], pred=x['prediction'],
+                 thr=0.0024, pos=x['position'], real=out.get(x['decision_us'])) for x in sig]
+
+
+import math
+q = quant_day()
+h = [r['h'] for r in q]
+price, acc = [], 0.0
+for r in q:
+    acc += r['f']['return_15']
+    price.append(100 * math.exp(acc))
+fig, axes = plt.subplots(3, 1, figsize=(7.2, 6.4), sharex=True, gridspec_kw=dict(height_ratios=[1, 0.8, 1.1]))
+ax = axes[0]
+ax.plot([0] + h, [100] + price, color=C[0], lw=1.6)
+ax.set_ylabel('Giá BTC\n(00:00 = 100)'); ax.set_title('Phân tích trực tuyến cho BTC trong ngày 10/06/2025 (giờ UTC)')
+ax.yaxis.set_major_formatter(FuncFormatter(lambda x, _: vn(x, 1)))
+ax = axes[1]
+ax.bar(h, [r['f']['direct_60'] for r in q], width=0.22, color=C[1], linewidth=0)
+ax.set_ylabel('Bài nhắc tới\nBitcoin (60 phút)')
+ax = axes[2]
+thr = q[0]['thr'] * 100
+ax.axhspan(-thr, thr, color='#f2f2f2', zorder=0)
+ax.axhline(thr, color=INK2, lw=0.8, ls='--'); ax.axhline(-thr, color=INK2, lw=0.8, ls='--')
+ax.plot(h, [100 * r['real'] if r['real'] is not None else float('nan') for r in q], color=INK2, lw=1, label='lợi suất thực tế 15 phút tới')
+ax.plot(h, [100 * r['pred'] for r in q], color=C[2], lw=2, label='dự báo của mô hình M3')
+ax.text(0.3, thr + 0.02, f'ngưỡng mở vị thế ±{vn(thr, 2)}%', fontsize=8, color=INK2, va='bottom')
+ax.set_ylabel('Lợi suất (%)'); ax.set_xlabel('giờ trong ngày')
+ax.yaxis.set_major_formatter(FuncFormatter(lambda x, _: vn(x, 1)))
+ax.legend(loc='lower left', fontsize=8, ncol=2)
+ax.set_xlim(0, 24); ax.set_xticks(range(0, 25, 3))
+fig.align_ylabels(axes); fig.tight_layout(); fig.savefig(OUT / 'fig_quant_day.png'); plt.close(fig)
+
 print('figures ->', OUT)

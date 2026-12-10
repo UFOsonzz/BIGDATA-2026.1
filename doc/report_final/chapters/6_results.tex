@@ -414,3 +414,30 @@ Phần này kiểm tra xem các đặc trưng tin tức, gồm số bài, mức 
 \end{table}
 
 Kết quả là âm tính. M0 có sai số thấp nhất ở năm trên sáu trường hợp; trường hợp còn lại là SOL với khoảng 15 phút, M1 thấp hơn M0 chưa tới 0,2\%. Tỷ lệ dự báo đúng chiều dao động quanh 50\%, và hệ số tương quan hạng Spearman giữa dự báo và lợi suất thực nằm trong khoảng $-0{,}16$ đến $0{,}06$. Không dự báo nào vượt được chi phí giao dịch giả định 0,1\% mỗi chiều, nên mô phỏng giao dịch không mở vị thế nào. Với 11 ngày dữ liệu và tin tức cập nhật 15 phút một lần, kết quả này không bất ngờ: tin tức trong bộ dữ liệu không cho thấy khả năng dự báo biến động giá ngắn hạn. Phần này vẫn có giá trị về mặt hệ thống: đặc trưng tính trực tuyến trong Flink khớp hoàn toàn với cách tính bằng SQL, cho thấy đường xử lý đặc trưng không dùng nhầm thông tin tương lai và cho kết quả tất định.
+
+\paragraph{Ví dụ phân tích trực tuyến.} Trong lượt chạy trên toàn bộ dữ liệu, cứ mỗi 15 phút thời gian dữ liệu, hệ thống ra một quyết định cho mỗi đồng tiền: lấy các đặc trưng thị trường và tin tức tính tới thời điểm đó, áp mô hình M3 đã huấn luyện để dự báo lợi suất 15 phút tới, rồi so dự báo với ngưỡng mở vị thế 0,24\%, là chi phí giao dịch hai chiều cộng một khoảng dự phòng chọn trên tập kiểm định. Sau 15 phút, lợi suất thực tế được ghi lại bên cạnh quyết định. Hình~\ref{fig:quant-day} là toàn bộ các quyết định cho BTC trong ngày 10/06/2025, thuộc tập đánh giá, và Bảng~\ref{tab:quant-day} là một số quyết định quanh lúc tin tức về Bitcoin dày nhất.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{fig_quant_day.png}
+    \caption{Các quyết định trực tuyến cho BTC trong ngày 10/06/2025. Trên: giá BTC dựng lại từ lợi suất 15 phút. Giữa: số bài báo nhắc tới Bitcoin trong 60 phút trước mỗi quyết định. Dưới: dự báo lợi suất 15 phút tới của mô hình M3 và lợi suất thực tế; vùng xám là khoảng không đủ để mở vị thế.}
+    \label{fig:quant-day}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Một số quyết định trực tuyến cho BTC ngày 10/06/2025 (giờ UTC). Lợi suất tính bằng \%.}
+\label{tab:quant-day}
+\footnotesize
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{@{}lrrrrrrl@{}}
+\toprule
+\textbf{Thời điểm} & \shortstack[r]{\textbf{Bài nhắc}\\\textbf{Bitcoin}} & \shortstack[r]{\textbf{Tổng số}\\\textbf{bài}} & \shortstack[r]{\textbf{Sắc}\\\textbf{thái}} & \shortstack[r]{\textbf{Lợi suất}\\\textbf{15 phút qua}} & \shortstack[r]{\textbf{Dự báo}\\\textbf{15 phút tới}} & \shortstack[r]{\textbf{Thực tế}\\\textbf{15 phút tới}} & \textbf{Vị thế} \\
+\midrule
+\tbl{quant_day}
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+Số bài nhắc tới Bitcoin trong 60 phút tăng từ 5--20 bài trong khoảng 2:00--9:00 lên hơn 100 bài lúc 17:00. Trong thời gian đó, giá giảm khoảng 1,1\% từ 13:15 tới 14:45, đi ngang tới 18:15 rồi hồi phục về mức đầu ngày. Tuy vậy, dự báo của mô hình chỉ dao động trong khoảng $\pm$0,05\%, nhỏ hơn nhiều so với biến động thực tế và luôn nằm trong ngưỡng, nên mọi quyết định trong ngày đều là đứng ngoài. Ví dụ này minh hoạ đúng kết luận ở trên: hệ thống tính đặc trưng và ra quyết định liên tục theo luồng, nhưng tin tức không giúp dự báo được chiều giá trong 15 phút tới.
