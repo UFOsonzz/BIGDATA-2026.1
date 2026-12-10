@@ -68,7 +68,39 @@ make('global','Global News',[
      'targets':[{'refId':'A','rawSql':LIVE_EMERGING,'queryType':'sql','format':1,'editorType':'sql'}],
      'description':'Same ranking as top_emerging_topics, computed from the streaming results already in ClickHouse: latest closed window vs every complete prior window of the same length since the replay start. Updates while the replay runs.'}])
 make('market','Market Intelligence',[panel('OHLCV',"SELECT dimension symbol,fromUnixTimestamp64Micro(window_end) time,open,high,low,close,volume,buy_volume,sell_volume FROM ${db}.outputs FINAL WHERE metric='market' ORDER BY time DESC LIMIT 300",1)])
-make('quant','Quant Research',[{'id':1,'type':'text','title':'Availability-safe quantitative experiments','gridPos':{'x':0,'y':0,'w':24,'h':12},
+SIGNALS = """SELECT fromUnixTimestamp64Micro(s.decision_us) decision,s.symbol,
+ JSONExtractFloat(s.payload,'features','direct_60') direct_news_60,
+ JSONExtractFloat(s.payload,'features','news_60') all_news_60,
+ round(JSONExtractFloat(s.payload,'features','tone_60'),2) tone_60,
+ round(100*JSONExtractFloat(s.payload,'features','return_15'),3) past_15m_pct,
+ round(100*JSONExtract(s.payload,'prediction','Nullable(Float64)'),3) predicted_next_15m_pct,
+ round(100*o.r,3) realized_next_15m_pct,
+ JSONExtractString(s.payload,'position') position,
+ JSONExtractString(s.payload,'status') status
+FROM (SELECT symbol,decision_us,payload FROM ${db}.research FINAL WHERE kind='signal') s
+LEFT JOIN (SELECT symbol,decision_us,JSONExtractFloat(payload,'return') r FROM ${db}.research FINAL
+           WHERE kind='outcome' AND horizon_minutes=15) o ON s.symbol=o.symbol AND s.decision_us=o.decision_us
+ORDER BY s.decision_us DESC,s.symbol LIMIT 60 SETTINGS join_use_nulls=1"""
+SIGNAL_STATUS = """SELECT symbol,JSONExtractString(payload,'status') status,JSONExtractString(payload,'position') position,
+ count() decisions,fromUnixTimestamp64Micro(max(decision_us)) latest
+FROM ${db}.research FINAL WHERE kind='signal' GROUP BY symbol,status,position ORDER BY symbol,status,position"""
+
+
+def sql_panel(title, sql, index, grid, description):
+    return {**panel(title, 'SELECT 1', index), 'gridPos':grid, 'description':description,
+            'targets':[{'refId':'A','rawSql':sql,'queryType':'sql','format':1,'editorType':'sql'}]}
+
+
+make('quant','Quant Research',[
+    sql_panel('Online signals (latest decisions)', SIGNALS, 1, {'x':0,'y':0,'w':24,'h':14},
+              'One decision per symbol every 15 minutes of data time: features computed in Flink from news already '
+              'available and closed market bars, the frozen model\'s 15-minute return forecast, and the position '
+              '(Long only when the forecast clears the cost threshold). The realized 15-minute return fills in once '
+              'the next 15 minutes of trades have been replayed. Run with live_research: true to see rows during the replay.'),
+    sql_panel('Decisions by status', SIGNAL_STATUS, 2, {'x':0,'y':14,'w':12,'h':8},
+              'feature_warmup: less than 24 h of history; model_not_available_at_decision: before the model was frozen; '
+              'predicted: out-of-sample forecast.'),
+    {'id':3,'type':'text','title':'Availability-safe quantitative experiments','gridPos':{'x':12,'y':14,'w':12,'h':8},
      'options':{'mode':'markdown','content':'Research artifacts: [API](http://localhost:8000/api/research/model_metrics), [protocol](http://localhost:8000/api/research/protocol). M0/M1/M2/M3, chronological purged splits, costs and limitations are exported with every research run. Association only; no trading alpha claim.'}}])
 HASHED = ("Exact distinct counts over 64-bit key hashes (collision probability ~4e-4 at 1e8 keys), spilling GROUP BY to disk: "
           "plain uniqExact over 123M tuples in three concurrent panels exceeded ClickHouse's memory limit.")

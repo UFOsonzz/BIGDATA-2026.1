@@ -5,7 +5,8 @@
 #   remote.sh upload               stream local data/raw + data/manifest.json to the runner PVC, then restore
 #                                  (same archives and manifest hash as the local dataset; ~raw ZIP size of traffic)
 #   remote.sh download             alternative: download the dataset inside the cluster (new manifest)
-#   remote.sh prepare              prepare -> audit -> research -> lake-load (whole dataset)
+#   remote.sh prepare              prepare -> audit -> research -> lake-load (whole dataset; SKIP_RESEARCH=1 skips research)
+#   remote.sh model DIR            install DIR/models.json + protocol.json as the online model
 #   remote.sh preflight [CONFIG]   service health, worker budget, partitions, free disk
 #   remote.sh suite [CONFIG] [ARGS]  benchmark suite (e.g. --only 'scale_*' --resume)
 #   remote.sh gold RUN_ID          Gold tables for a verified run
@@ -28,9 +29,16 @@ case "$cmd" in
     tar -C "$ROOT/data" -cf - manifest.json raw | runner tar -C /app/data -xf -
     detach restore "python scripts/restore_data.py --root data" ;;
   download)
-    detach download "finstream download --target-gb ${TARGET_GB:-24} --workers ${DOWNLOAD_WORKERS:-10}" ;;
+    detach download "finstream download --target-gb ${TARGET_GB:-24} --start ${START:-2025-06-01} --workers ${DOWNLOAD_WORKERS:-10}" ;;
   prepare)
-    detach prepare "finstream prepare && finstream audit && finstream research && finstream lake-load --workers ${LAKE_WORKERS:-8}" ;;
+    research="finstream research &&"; [[ -n "${SKIP_RESEARCH:-}" ]] && research=""
+    detach prepare "finstream prepare && finstream audit && $research finstream lake-load --workers ${LAKE_WORKERS:-8}" ;;
+  model)
+    # Install a trained model (models.json + protocol.json from DIR) as the one the streaming job applies online.
+    dir="${1:?DIR with models.json and protocol.json}"
+    runner mkdir -p /app/artifacts/research
+    for f in models.json protocol.json; do runner sh -c "cat > /app/artifacts/research/$f" < "$dir/$f"; done
+    echo "model installed from $dir" ;;
   pipeline)
     # Everything after deployment in one detached job: acquisition -> Silver/audit/research -> verified lake-load ->
     # preflight -> smoke suite (wiring) -> full suite. Each stage prints a STAGE marker; set -e stops at a failure.
@@ -76,5 +84,5 @@ stage done" ;;
   shell)
     if [[ -n "$SSH_TARGET" ]]; then ssh -t "${SSH_OPTS[@]}" "$SSH_TARGET" kubectl -n "$NAMESPACE" exec -it deploy/finstream-runner -c runner -- bash
     else kubectl -n "$NAMESPACE" exec -it deploy/finstream-runner -c runner -- bash; fi ;;
-  *) sed -n '2,18p' "$0"; exit 2 ;;
+  *) sed -n '2,20p' "$0"; exit 2 ;;
 esac

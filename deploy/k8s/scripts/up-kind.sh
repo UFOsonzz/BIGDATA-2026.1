@@ -2,8 +2,9 @@
 # Local smoke environment: kind cluster + metrics-server + images + manifests.
 source "$(dirname "$0")/common.sh"
 if ! kind get clusters | grep -qx "$KIND_CLUSTER"; then
-  mkdir -p "$ROOT/data"
-  sed "s#HOST_DATA#$ROOT/data#" "$K8S/overlays/kind/cluster.yaml" > "$ROOT/.tmp-kind-cluster.yaml"
+  data_dir="${FINSTREAM_DATA:-$ROOT/data}"   # host directory mounted as the dataset; may be outside the repository
+  mkdir -p "$data_dir"
+  sed "s#HOST_DATA#$data_dir#" "$K8S/overlays/kind/cluster.yaml" > "$ROOT/.tmp-kind-cluster.yaml"
   kind create cluster --name "$KIND_CLUSTER" --config "$ROOT/.tmp-kind-cluster.yaml"
   rm -f "$ROOT/.tmp-kind-cluster.yaml"
 fi

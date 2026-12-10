@@ -47,11 +47,12 @@ def raw_bytes_per_row(manifest):
     return {k:(b/r if r else 0.) for k,(b,r) in totals.items()}
 
 
-def make_slice(root, out, minutes=None, per_minute=None, per_slot=None, start=None, offset_minutes=0):
+def make_slice(root, out, minutes=None, per_minute=None, per_slot=None, start=None, offset_minutes=0, trades_start=None):
     """Materialize the replay input in availability order.
 
     Without per_minute/per_slot every record in [begin, end) is kept (no sampling). With them, a deterministic
-    sample keeps the first N trades per symbol-minute and N records per news kind and 15-minute slot.
+    sample keeps the first N trades per symbol-minute and N records per news kind and 15-minute slot. trades_start
+    (ISO time) drops trades before it, so a long news history can precede a short market segment.
     """
     root, out = Path(root), Path(out)
     manifest = json.loads((root/'manifest.json').read_text())
@@ -62,6 +63,8 @@ def make_slice(root, out, minutes=None, per_minute=None, per_slot=None, start=No
     for kind in KINDS:
         limit = per_minute if kind=='trades' else per_slot
         where = f'event_us>={begin} AND available_us<={end}'
+        if kind == 'trades' and trades_start:
+            where += f' AND event_us>={parse_time(trades_start)}'
         if limit:
             partition = 'symbol,event_us//60000000' if kind=='trades' else 'event_us'
             queries.append(f'''SELECT * EXCLUDE(rn) FROM (SELECT *,row_number() OVER(
@@ -78,7 +81,7 @@ def make_slice(root, out, minutes=None, per_minute=None, per_slot=None, start=No
     from .download import digest
     result = {'dataset_hash':manifest['manifest_sha256'],'start_us':begin,'cutoff_us':end,
               'minutes':(end-begin)//60_000000,'sampled':bool(per_minute or per_slot),
-              'trades_per_symbol_minute':per_minute,'news_per_kind_slot':per_slot,
+              'trades_per_symbol_minute':per_minute,'news_per_kind_slot':per_slot,'trades_start':trades_start,
               'input_rows':sum(by_kind.values()),'rows_by_kind':by_kind,
               'raw_bytes_estimate':int(sum(per_row.get(k,0)*n for k,n in by_kind.items())),
               'input_sha256':digest(out),

@@ -58,8 +58,8 @@ metadata: {name: clickhouse-config}
 data:
   finstream.xml: |
     <clickhouse>
-      <max_server_memory_usage>700000000</max_server_memory_usage>
-      <background_pool_size>4</background_pool_size>
+      <max_server_memory_usage>1700000000</max_server_memory_usage>
+      <background_pool_size>16</background_pool_size>
       <background_schedule_pool_size>4</background_schedule_pool_size>
       <mark_cache_size>67108864</mark_cache_size>
       <uncompressed_cache_size>16777216</uncompressed_cache_size>
@@ -76,7 +76,7 @@ spec:
         - name: clickhouse
           resources:
             requests: {cpu: 250m, memory: 1Gi}
-            limits: {memory: 1Gi}
+            limits: {memory: 2Gi}
   volumeClaimTemplates:
     - metadata: {name: data}
       spec:
@@ -164,7 +164,7 @@ spec:
       containers:
         - name: runner
           resources:
-            requests: {cpu: 500m, memory: 2Gi}
+            requests: {cpu: 500m, memory: 1Gi}
             limits: {memory: 3Gi}
         - name: api
           resources:
@@ -176,6 +176,18 @@ kind: PersistentVolumeClaim
 metadata: {name: finstream-work}
 spec:
   resources: {requests: {storage: 40Gi}}
+---
+# Requests sized so that every pod fits an 8 GB Docker Desktop node; limits keep the headroom.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: prometheus}
+spec:
+  template:
+    spec:
+      containers:
+        - name: prometheus
+          resources:
+            requests: {cpu: 100m, memory: 512Mi}
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -205,3 +217,25 @@ spec:
       volumes:
         - name: data
           hostPath: {path: /finstream-data, type: Directory}
+---
+# Server-side rendering of dashboards to PNG, as on GKE (demo screenshots without a browser session).
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: grafana}
+spec:
+  template:
+    spec:
+      containers:
+        - name: grafana
+          env:
+            - {name: GF_RENDERING_SERVER_URL, value: "http://localhost:8081/render"}
+            - {name: GF_RENDERING_CALLBACK_URL, value: "http://localhost:3000/"}
+        - name: renderer
+          image: grafana/grafana-image-renderer:3.12.9
+          env:
+            - {name: ENABLE_METRICS, value: "false"}
+            - {name: RENDERING_MODE, value: "default"}
+          ports: [{containerPort: 8081}]
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {memory: 1Gi}

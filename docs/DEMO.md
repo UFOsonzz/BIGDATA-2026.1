@@ -1,22 +1,34 @@
-# Demo: chủ đề nổi lên xuất hiện trên dashboard trong lúc phát lại
+# Demo: tin tức và phân tích định lượng cập nhật trong lúc phát lại
 
-Demo chạy toàn bộ hệ thống trên một cụm Kubernetes cục bộ (kind): phát lại hai ngày dữ liệu GDELT và Binance
-thật vào Kafka theo đồng hồ ảo, Flink xử lý trong lúc dữ liệu đang được phát, kết quả được ghi vào ClickHouse, và
-dashboard Grafana cập nhật bảng chủ đề nổi lên mỗi 10 giây.
+Demo chạy toàn bộ hệ thống trên một cụm Kubernetes cục bộ (kind): phát lại dữ liệu GDELT và Binance thật vào Kafka
+theo đồng hồ ảo, Flink xử lý trong lúc dữ liệu đang được phát, kết quả được ghi vào ClickHouse, và hai dashboard
+Grafana cập nhật mỗi 10 giây:
+
+- **Global News**: bảng chủ đề nổi lên ở cửa sổ vừa đóng, cùng các thống kê theo quốc gia, chủ đề, thực thể.
+- **Quant Research**: mỗi 15 phút thời gian dữ liệu, với mỗi đồng BTC, ETH, SOL, hệ thống tính đặc trưng tin tức
+  và thị trường, áp mô hình đã huấn luyện để dự báo lợi suất 15 phút tới, quyết định vị thế, rồi điền lợi suất thực
+  tế khi 15 phút tiếp theo đã được phát.
 
 Cấu hình demo: [`configs/demo.yaml`](../configs/demo.yaml).
-- Dữ liệu: 2 ngày đầu của tập dữ liệu, mỗi phút giữ tối đa 5 giao dịch mỗi cặp tiền và 30 bản ghi tin tức mỗi loại.
-- Tốc độ phát: 180 lần thời gian thực. Cứ 5 giây phát được 15 phút dữ liệu, nên hai ngày dữ liệu phát xong trong
-  khoảng 16 phút.
-- Bảng chủ đề nổi lên với cửa sổ 60 phút có kết quả từ khoảng giây thứ 30, sau khi đã có đủ 8 cửa sổ lịch sử.
+- Dữ liệu tải từ ngày 08/06/2025, khoảng 2 ngày. Phát lại tin tức đầy đủ từ 00:00 ngày 08/06 tới 06:00 ngày 09/06,
+  và giao dịch Binance đầy đủ từ 22:45 ngày 08/06. Ngày 08/06 là lịch sử 24 giờ cho đặc trưng tin tức và cho
+  bảng chủ đề nổi lên; đặc trưng thị trường chỉ cần 60 phút nến đã đóng.
+- Mô hình là mô hình M3 đã huấn luyện trong lượt chạy trên GKE, trên dữ liệu 01/06–06/06 và chọn tham số trên
+  07–08/06. Các quyết định từ 00:15 ngày 09/06 trở đi là dự báo trên dữ liệu mô hình chưa thấy.
+- Tốc độ phát: 120 lần thời gian thực, tối đa 3.000 bản ghi/s; 1,9 triệu bản ghi được đưa hết vào Kafka trong
+  khoảng 15 phút. Trên Docker Desktop 8 GB (một TaskManager, độ song song 2), Flink xử lý khoảng 450 bản ghi/s
+  vì bước tính cửa sổ trượt chính xác cho tin tức không lấy mẫu là nút thắt, nên kết quả đi sau đồng hồ phát lại
+  và cả lượt mất khoảng 70 phút. Dashboard vẫn cập nhật liên tục theo phần đã xử lý: chủ đề nổi lên có từ khoảng
+  phút thứ 10, dự báo của ngày 09/06 bắt đầu xuất hiện sau khoảng 50 phút.
 - Sau khi phát xong, kết quả được so khớp từng khoá với bộ đối chứng DuckDB. Database của lượt chạy được giữ lại
   để xem tiếp trên dashboard.
 
 ## Yêu cầu
 
 - Docker với ít nhất 8 GB RAM và 30 GB đĩa trống, cùng `kind`, `kubectl` và `uv`.
-- Khoảng 1 giờ cho lần chuẩn bị đầu tiên: tải dữ liệu, build image, dựng các lớp Bronze/Silver. Phần demo trước
-  người xem chỉ mất khoảng 20 phút.
+- Khoảng 1 giờ cho lần chuẩn bị đầu tiên: build image, tải dữ liệu, dựng các lớp Bronze/Silver, cộng khoảng
+  70 phút cho lượt chạy thử. Trước người xem nên mở database của lượt chạy thử (đã có đủ kết quả) và chạy song song
+  một lượt mới để cho thấy dashboard đang cập nhật.
 
 ## Chuẩn bị (làm trước buổi demo)
 
@@ -26,25 +38,27 @@ Cấu hình demo: [`configs/demo.yaml`](../configs/demo.yaml).
    scripts/bootstrap.sh
    ```
 
-2. Tạo cụm kind, build image và triển khai toàn bộ dịch vụ:
+2. Tạo cụm kind, build image và triển khai toàn bộ dịch vụ. `FINSTREAM_DATA` là thư mục trên máy chứa dữ liệu,
+   được gắn vào cụm; nên đặt ngoài các thư mục đồng bộ đám mây (mặc định là `data/` trong repo):
 
    ```bash
-   deploy/k8s/scripts/up-kind.sh
+   FINSTREAM_DATA=$HOME/finstream-data deploy/k8s/scripts/up-kind.sh
    ```
 
-3. Tải khoảng 2 ngày dữ liệu (dừng khi vượt 4 GB sau giải nén). Thư mục `data/` của repo được gắn vào cụm,
-   nên dữ liệu nằm ngay trên máy:
+3. Tải dữ liệu từ ngày 08/06, dừng sau ngày đầu tiên làm tổng dung lượng giải nén vượt 4 GB:
 
    ```bash
-   TARGET_GB=4 deploy/k8s/scripts/remote.sh download
+   START=2025-06-08 TARGET_GB=4 deploy/k8s/scripts/remote.sh download
    deploy/k8s/scripts/remote.sh logs download
    ```
 
-4. Chuẩn hoá Silver, kiểm kê dữ liệu, huấn luyện mô hình dự báo và nạp Bronze/Silver lên MinIO:
+4. Chuẩn hoá Silver, kiểm kê dữ liệu và nạp Bronze/Silver lên MinIO. Bỏ bước huấn luyện vì hai ngày dữ liệu không
+   đủ để huấn luyện, rồi cài mô hình đã huấn luyện trên GKE:
 
    ```bash
-   deploy/k8s/scripts/remote.sh prepare
+   SKIP_RESEARCH=1 deploy/k8s/scripts/remote.sh prepare
    deploy/k8s/scripts/remote.sh logs prepare
+   deploy/k8s/scripts/remote.sh model benchmark-results/artifacts/research
    deploy/k8s/scripts/remote.sh preflight configs/demo.yaml
    ```
 
@@ -73,7 +87,7 @@ Cấu hình demo: [`configs/demo.yaml`](../configs/demo.yaml).
    deploy/k8s/scripts/remote.sh logs suite
    ```
 
-3. Mở Grafana tại `http://localhost:3000`, dashboard **Global News**:
+3. Mở Grafana tại `http://localhost:3000`, dashboard **Global News** ([ảnh chụp](demo/global_news.png)):
    - `Run database`: chọn database `bench_demo_replay_…` của lượt đang chạy.
    - `window`: chọn `60`; `Hours before latest window`: chọn `24`.
    - Bảng **Emerging topics now (live, cumulative baseline)** cho thấy 10 chủ đề có mức bùng nổ cao nhất ở cửa sổ
@@ -82,22 +96,33 @@ Cấu hình demo: [`configs/demo.yaml`](../configs/demo.yaml).
    - Các bảng còn lại (sự kiện theo quốc gia, loại sự kiện, chủ đề, thực thể, mức độ chú ý, ô địa lý) cập nhật
      cùng lúc.
 
-4. Cùng kết quả có thể lấy qua API, dùng hàm `top_emerging_topics`:
+4. Khi Flink đã xử lý qua 00:00 ngày 09/06, mở dashboard **Quant Research** với cùng database
+   ([ảnh chụp trong lúc phát lại](demo/quant_live.png)):
+   - **Online signals (latest decisions)**: mỗi dòng là một quyết định, gồm thời điểm, đồng tiền, số bài nhắc trực
+     tiếp tới đồng tiền và tổng số bài trong 60 phút, sắc thái tin, lợi suất 15 phút vừa qua, dự báo lợi suất 15 phút
+     tới, lợi suất thực tế 15 phút tới (điền sau 15 phút dữ liệu) và vị thế. Vị thế là `Long` chỉ khi dự báo vượt
+     ngưỡng chi phí 0,24%; trên dữ liệu này dự báo luôn nhỏ hơn ngưỡng nên vị thế là `Flat`.
+   - **Decisions by status**: số quyết định theo trạng thái. Các quyết định của ngày 08/06 ở trạng thái
+     `feature_warmup` (chưa đủ 24 giờ lịch sử), các quyết định từ 09/06 ở trạng thái `predicted`.
+
+5. Cùng kết quả có thể lấy qua API:
 
    ```bash
    curl 'http://localhost:8000/api/top-emerging-topics/RUN_ID?window_size=60&k=5'
+   curl 'http://localhost:8000/api/online/RUN_ID'
    ```
 
    `RUN_ID` là tên thư mục lượt chạy trong log, ví dụ `demo_replay_ab12cd`. Giao diện web của API ở
-   `http://localhost:8000` cũng hiển thị bảng này.
+   `http://localhost:8000` cũng hiển thị các bảng này.
 
-5. Dashboard **System Monitoring** cho thấy thông lượng của TaskManager, lag của Kafka, checkpoint và mức nghẽn
+6. Dashboard **System Monitoring** cho thấy thông lượng của TaskManager, lag của Kafka, checkpoint và mức nghẽn
    trong lúc phát. Giao diện Flink ở `http://localhost:8081` cho thấy đồ thị job.
 
-6. Khi phát xong, log in kết quả so khớp với bộ đối chứng và trạng thái `PASS`.
+7. Khi phát xong, log in kết quả so khớp với bộ đối chứng và trạng thái `PASS`.
 
 ## Dọn dẹp
 
 ```bash
 kind delete cluster --name finstream
+rm -rf ~/finstream-data
 ```

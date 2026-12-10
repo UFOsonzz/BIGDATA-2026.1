@@ -177,7 +177,7 @@ def download(root='data', start='2025-06-01', target_gb=24.0, max_gb=30.0, max_d
         print(f'COMMITTED {day}: {total / 1e9:.3f} GB expanded, {manifest["zip_bytes"] / 1e9:.3f} GB ZIP', flush=True)
         if total >= target_gb * 1e9:
             break
-    if not 20e9 <= sum(r['expanded_bytes'] for r in all_rows) <= max_gb * 1e9:
+    if not min(target_gb, 20) * 1e9 <= sum(r['expanded_bytes'] for r in all_rows) <= max_gb * 1e9:
         raise RuntimeError('Target size not reached; inspect complete-day manifest')
     return manifest
 

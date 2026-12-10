@@ -46,13 +46,69 @@
   "panels": [
     {
       "id": 1,
-      "type": "text",
-      "title": "Availability-safe quantitative experiments",
+      "title": "Online signals (latest decisions)",
+      "type": "table",
       "gridPos": {
         "x": 0,
         "y": 0,
         "w": 24,
-        "h": 12
+        "h": 14
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT fromUnixTimestamp64Micro(s.decision_us) decision,s.symbol,\n JSONExtractFloat(s.payload,'features','direct_60') direct_news_60,\n JSONExtractFloat(s.payload,'features','news_60') all_news_60,\n round(JSONExtractFloat(s.payload,'features','tone_60'),2) tone_60,\n round(100*JSONExtractFloat(s.payload,'features','return_15'),3) past_15m_pct,\n round(100*JSONExtract(s.payload,'prediction','Nullable(Float64)'),3) predicted_next_15m_pct,\n round(100*o.r,3) realized_next_15m_pct,\n JSONExtractString(s.payload,'position') position,\n JSONExtractString(s.payload,'status') status\nFROM (SELECT symbol,decision_us,payload FROM ${db}.research FINAL WHERE kind='signal') s\nLEFT JOIN (SELECT symbol,decision_us,JSONExtractFloat(payload,'return') r FROM ${db}.research FINAL\n           WHERE kind='outcome' AND horizon_minutes=15) o ON s.symbol=o.symbol AND s.decision_us=o.decision_us\nORDER BY s.decision_us DESC,s.symbol LIMIT 60 SETTINGS join_use_nulls=1",
+          "queryType": "sql",
+          "format": 1,
+          "editorType": "sql"
+        }
+      ],
+      "options": {
+        "showHeader": true
+      },
+      "description": "One decision per symbol every 15 minutes of data time: features computed in Flink from news already available and closed market bars, the frozen model's 15-minute return forecast, and the position (Long only when the forecast clears the cost threshold). The realized 15-minute return fills in once the next 15 minutes of trades have been replayed. Run with live_research: true to see rows during the replay."
+    },
+    {
+      "id": 2,
+      "title": "Decisions by status",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT symbol,JSONExtractString(payload,'status') status,JSONExtractString(payload,'position') position,\n count() decisions,fromUnixTimestamp64Micro(max(decision_us)) latest\nFROM ${db}.research FINAL WHERE kind='signal' GROUP BY symbol,status,position ORDER BY symbol,status,position",
+          "queryType": "sql",
+          "format": 1,
+          "editorType": "sql"
+        }
+      ],
+      "options": {
+        "showHeader": true
+      },
+      "description": "feature_warmup: less than 24 h of history; model_not_available_at_decision: before the model was frozen; predicted: out-of-sample forecast."
+    },
+    {
+      "id": 3,
+      "type": "text",
+      "title": "Availability-safe quantitative experiments",
+      "gridPos": {
+        "x": 12,
+        "y": 14,
+        "w": 12,
+        "h": 8
       },
       "options": {
         "mode": "markdown",

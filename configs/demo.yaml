@@ -1,6 +1,12 @@
-# Live demo on the local kind cluster (docs/DEMO.md): two days of real data replayed on a virtual clock while
-# Flink runs, results written to ClickHouse, Grafana "Global News" showing emerging topics as windows close.
-# speed 180: 15 minutes of data every 5 s, two days in about 16 minutes. The run database is kept afterwards.
+# Live demo on the local kind cluster (docs/DEMO.md), dataset downloaded from 2025-06-08. Real, unsampled data replayed
+# on a virtual clock while Flink runs; results go to ClickHouse and Grafana updates as windows close.
+#  - 08/06 00:00 -> 09/06 06:00 of news: the first day is the 24 h history for news features and the emerging-topic
+#    baseline ("Global News" dashboard).
+#  - Binance trades from 08/06 22:45 only: market features need 60 minutes of closed bars.
+#  - From 09/06 00:15 the frozen model (remote.sh model benchmark-results/artifacts/research) forecasts the next
+#    15-minute return of BTC/ETH/SOL every 15 minutes, out of sample ("Quant Research" dashboard, live_research).
+# speed 120 (15 minutes of data every 7.5 s) capped at 3000 records/s: the news day takes about 12 minutes, the
+# trade-dense last hours about 13. The run database is kept afterwards.
 data: data
 results: results
 seed: 42
@@ -9,7 +15,7 @@ replication: 1
 min_free_disk_gb: 5
 cleanup_after_pass: false
 slices:
-  demo: {minutes: 2880, per_minute: 5, per_slot: 30}
+  demo: {start: '2025-06-08T00:00:00Z', minutes: 1800, trades_start: '2025-06-08T22:45:00Z'}
 baseline:
   slice: demo
   workers: 1
@@ -18,6 +24,7 @@ baseline:
   sink: clickhouse
   verify: full
   verify_online: false
+  live_research: true
   window: incremental
   windows: [15, 60, 1440]
   metric_windows: {media: [15, 60], media_article: [15, 60]}
@@ -26,9 +33,9 @@ baseline:
   warmup_s: 10
   measure_s: 60
   min_measure_s: 5
-  timeout_s: 3600
+  timeout_s: 7200
 phases:
   - name: demo
     shuffle: false
     experiments:
-      - {name: demo_replay, speed: 180}
+      - {name: demo_replay, speed: 120, rate: 3000}

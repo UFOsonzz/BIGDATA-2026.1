@@ -153,6 +153,10 @@ def run_one(cfg, slice_name, slice_path, slice_info, directory, suite_dir):
         job_start_ms = time.time_ns()//1_000_000
         job_id = submit(input_topic, output, counts, slice_info['cutoff_us'], cfg, directory)
         (directory/'job.json').write_text(json.dumps({'job_id':job_id,'submitted_ms':job_start_ms}))
+        if cfg.get('live_research') and sink in ('clickhouse','full'):
+            from .research_sink import mirror_research
+            t = threading.Thread(target=mirror_research,args=(output+'_research',run_id,done),daemon=True)
+            t.start(); threads.append(t)
         producer_result = {}
         if paced:
             def produce():

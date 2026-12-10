@@ -111,7 +111,15 @@ def oracle(replay_path, out, cutoff_us, windows=(15,60,1440), memory=None, metri
           sum(CASE WHEN maker THEN qty ELSE 0 END) sell_volume
         FROM records WHERE kind='trades' AND ((event_us//60000000)+1)*60000000<={int(cutoff_us)}
         GROUP BY symbol,window_end''')
-    con.execute(f"COPY ({' UNION ALL '.join('('+q+')' for q in queries)}) TO {sqlstr(out)} (FORMAT PARQUET,COMPRESSION ZSTD)")
+    # One window length at a time, then a single file: the per-window GROUP BYs can spill, whereas one UNION ALL over
+    # all windows held every branch's buffers at once (out of memory on a 2 GB runner with unsampled news).
+    con.execute('SET preserve_insertion_order=false')
+    parts = [f'{out}.w{i}.parquet' for i in range(len(queries))]
+    for q, part in zip(queries, parts):
+        con.execute(f"COPY ({q}) TO {sqlstr(part)} (FORMAT PARQUET,COMPRESSION ZSTD)")
+    con.execute(f"COPY (SELECT * FROM read_parquet([{','.join(sqlstr(x) for x in parts)}],union_by_name=true)) TO {sqlstr(out)} (FORMAT PARQUET,COMPRESSION ZSTD)")
+    for part in parts:
+        Path(part).unlink()
     counts = dict(con.execute('SELECT kind,count(*) FROM records GROUP BY kind').fetchall())
     con.close()
     return counts
