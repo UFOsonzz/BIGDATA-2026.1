@@ -224,3 +224,24 @@ def test_recovery_report_flink_and_sink_faults():
     report = recovery_report(timeline, sink)
     assert report['lag_metric'] == 'sink_lag' and report['detection_s'] == 10 and report['restore_s'] == 5
     assert report['status'] == 'MEASURED' and report['total_recovery_s'] == 31  # kill at 60 s, lag back at 91 s
+
+
+def test_recovery_report_jittered_samples_and_sawtooth_lag():
+    """Real samples are ~2.02 s apart (never exactly stable_s after a sample) and sink lag is a sawtooth; neither
+    may push catch-up to the end of the run."""
+    from finstream.monitor import recovery_report
+    step = 2023
+    flink = [{'wall_ms': i*step, 'position': 100*i, 'pending_records': 0} for i in range(400)]
+    timeline = [{'event': 'kill', 'wall_ms': 100*step, 'kill_ms': 100*step, 'target': 'taskmanager'},
+                {'event': 'jobmanager_failure_timestamp', 'wall_ms': 100*step, 'failure_ms': 100*step},
+                {'event': 'running_restored', 'wall_ms': 110*step, 'restored': {'id': 3}}]
+    report = recovery_report(timeline, flink, rate=100)
+    assert report['catchup_s'] == 0 and report['total_recovery_s'] == pytest.approx(10*step/1000)
+    saw = lambda i: 30_000 if i % 2 else 75_000                      # batched commits: steady-state sawtooth
+    sink = [{'wall_ms': i*step, 'sink_committed': 1000*i if i < 100 or i >= 115 else 99_000,
+             'sink_lag': 800_000 if 100 <= i < 125 else saw(i)} for i in range(400)]
+    timeline = [{'event': 'kill', 'wall_ms': 100*step, 'target': 'hot-sink-consumer', 'pid': 1},
+                {'event': 'restart', 'wall_ms': 105*step, 'target': 'hot-sink-consumer', 'attempt': 2}]
+    report = recovery_report(timeline, sink)
+    assert report['status'] == 'MEASURED'
+    assert report['total_recovery_s'] == pytest.approx(25*step/1000)    # back inside the pre-fault envelope at i=125

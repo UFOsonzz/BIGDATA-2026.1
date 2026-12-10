@@ -379,15 +379,22 @@ def recovery_report(timeline, samples, rate=None, stable_s=30):
             report['reprocessed_source_records'] = max(0, pos_before-pos_after)
     baseline = [s[lag_field] for s in before if s.get(lag_field) is not None and s['wall_ms'] >= kill_ms-60_000]
     base = statistics.median(baseline) if baseline else 0
-    threshold = max(base*1.5, base+max(1000,(rate or 0)*2))
+    # Back to normal = within the pre-fault envelope. Sink lag is a sawtooth (batched inserts and commits), so its
+    # pre-fault peak, not only 1.5 x median, bounds what "normal" looks like.
+    threshold = max(base*1.5, max(baseline, default=0), base+max(1000,(rate or 0)*2))
     report['lag_baseline_records'] = base; report['catchup_threshold_records'] = threshold
     if restored:
         window = [s for s in after if s.get(lag_field) is not None]
         catchup = None
         for i, s in enumerate(window):
             if s[lag_field] <= threshold:
-                stable = [x for x in window[i:] if x['wall_ms'] <= s['wall_ms']+stable_s*1000]
-                if all(x[lag_field] <= threshold for x in stable) and (stable[-1]['wall_ms']-s['wall_ms'] >= stable_s*1000 or stable[-1] is window[-1]):
+                horizon = s['wall_ms']+stable_s*1000
+                stable = [x for x in window[i:] if x['wall_ms'] <= horizon]
+                # Stable = every sample in [s, s+stable_s] is under the threshold and the series actually reaches the
+                # horizon (or the run ends inside it). Samples are ~2 s apart, so the last one inside the interval is
+                # almost never exactly stable_s after s: testing that gap instead pushed catch-up to the end of the run.
+                observed = window[-1]['wall_ms'] >= horizon or stable[-1] is window[-1]
+                if observed and all(x[lag_field] <= threshold for x in stable):
                     catchup = s['wall_ms']; break
         if catchup:
             report['catchup_s'] = (catchup-restored['wall_ms'])/1000
