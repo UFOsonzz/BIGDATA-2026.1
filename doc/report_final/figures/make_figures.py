@@ -1,0 +1,243 @@
+"""Figures for the final report, drawn from the fetched benchmark results.
+
+Usage (from the repository root):
+    .venv/bin/python doc/report_final/figures/make_figures.py remote-results
+Writes PNGs into doc/report_final/images/.
+"""
+import csv
+import json
+import statistics as st
+import sys
+from pathlib import Path
+
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+
+ROOT = Path(sys.argv[1] if len(sys.argv) > 1 else 'remote-results')
+SUITE = ROOT / 'results' / 'suite_b88ac0467404'
+OUT = Path(__file__).resolve().parent.parent / 'images'
+OUT.mkdir(exist_ok=True)
+
+# Categorical slots in fixed order (validated light palette), recessive axes.
+C = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17']
+INK, INK2, GRID = '#191919', '#666666', '#e4e4e4'
+plt.rcParams.update({
+    'font.size': 9.5, 'axes.edgecolor': INK2, 'axes.labelcolor': INK, 'xtick.color': INK2, 'ytick.color': INK2,
+    'axes.spines.top': False, 'axes.spines.right': False, 'axes.grid': True, 'grid.color': GRID,
+    'grid.linewidth': 0.6, 'axes.axisbelow': True, 'legend.frameon': False, 'axes.titlesize': 10,
+    'axes.titleweight': 'bold', 'lines.linewidth': 2, 'savefig.dpi': 200, 'savefig.bbox': 'tight',
+})
+BAR = dict(edgecolor='white', linewidth=1.2)
+
+rows = list(csv.DictReader(open(SUITE / 'summary.csv')))
+
+
+def num(x):
+    try:
+        return float(x)
+    except (TypeError, ValueError):
+        return None
+
+
+def runs(group):
+    return [r for r in rows if r['group'] == group]
+
+
+def med(group, field):
+    v = [num(r[field]) for r in runs(group) if num(r[field]) is not None]
+    return st.median(v) if v else None
+
+
+def vn(v, d=0):
+    s = f'{v:,.{d}f}'
+    return s.replace(',', '\u0001').replace('.', ',').replace('\u0001', '.')
+
+
+def kfmt(v):
+    return vn(v)
+
+
+plt.rcParams['axes.formatter.use_locale'] = False
+from matplotlib.ticker import FuncFormatter
+VN = FuncFormatter(lambda x, _: vn(x, 0) if abs(x) >= 1 or x == 0 else vn(x, 1))
+
+
+# 1. Dataset composition -------------------------------------------------------------------------------------------
+audit = json.loads((ROOT / 'artifacts' / 'data_audit.json').read_text())['totals']
+names = {'trades': 'Giao dịch Binance', 'gkg': 'GDELT GKG', 'mentions': 'GDELT Mentions', 'export': 'GDELT Events'}
+keys = ['trades', 'gkg', 'mentions', 'export']
+fig, (a, b) = plt.subplots(1, 2, figsize=(8.6, 2.8))
+y = range(len(keys))
+for ax, field, scale, label in ((a, 'rows', 1e6, 'Số bản ghi (triệu)'), (b, 'expanded_bytes', 1e9, 'Dung lượng sau giải nén (GB)')):
+    vals = [audit[k][field] / scale for k in keys]
+    ax.barh(y, vals, color=C[0], height=0.6, **BAR)
+    ax.set_yticks(list(y), [names[k] for k in keys]); ax.invert_yaxis(); ax.set_xlabel(label); ax.grid(axis='y', visible=False)
+    for i, v in zip(y, vals):
+        ax.text(v, i, ' ' + vn(v, 1), va='center', color=INK, fontsize=8.5)
+    ax.set_xlim(0, max(vals) * 1.22)
+b.set_yticklabels([])
+a.set_title('Số bản ghi theo nguồn'); b.set_title('Dung lượng theo nguồn')
+fig.tight_layout(); fig.savefig(OUT / 'fig_dataset.png'); plt.close(fig)
+
+# 2. Scale-out ---------------------------------------------------------------------------------------------------
+W = [1, 2, 4]
+groups = {1: 'scale_w1', 2: 'scale_w2', 4: 'scale_w4'}
+SEGMENTS = [(1, 10), (10, 20), (20, 40), (40, 60), (60, 80), (80, 88)]
+
+
+def segment_rates(run):
+    xs = [json.loads(l) for l in open(SUITE / run / 'metrics.jsonl')]
+    xs = [x for x in xs if x.get('position') is not None and x.get('position_partitions') == 16]
+    out = []
+    for a, b in SEGMENTS:
+        pa = next(x for x in xs if x['position'] >= a * 1e6); pb = next(x for x in xs if x['position'] >= b * 1e6)
+        out.append((pb['position'] - pa['position']) / ((pb['wall_ms'] - pa['wall_ms']) / 1000))
+    return out
+
+
+def full_coverage(run):
+    return any(json.loads(l).get('position_partitions') == 16 for l in open(SUITE / run / 'metrics.jsonl'))
+
+
+seg = {w: [st.median(v) for v in zip(*[segment_rates(r['run_id']) for r in runs(groups[w]) if full_coverage(r['run_id'])])] for w in W}
+fig, (a, b) = plt.subplots(1, 2, figsize=(8.6, 3.1))
+m = [med(groups[w], 'bounded_records_per_s') for w in W]
+lo = [m[i] - min(num(r['bounded_records_per_s']) for r in runs(groups[w])) for i, w in enumerate(W)]
+hi = [max(num(r['bounded_records_per_s']) for r in runs(groups[w])) - m[i] for i, w in enumerate(W)]
+a.errorbar(W, m, yerr=[lo, hi], marker='o', ms=6, capsize=3, color=C[0], label='đo được')
+a.plot(W, [m[0] * w for w in W], '--', color=INK2, linewidth=1, label='tuyến tính theo 1 worker')
+for w, v in zip(W, m):
+    a.annotate(kfmt(v), (w, v), textcoords='offset points', xytext=(8, -12) if w == 1 else (-10, 4),
+               ha='left' if w == 1 else 'right', fontsize=8, color=INK)
+a.set_xticks(W); a.set_xlabel('Số worker (mỗi worker một node)'); a.set_ylabel('bản ghi/s (trung vị)'); a.yaxis.set_major_formatter(VN)
+a.set_title('Thông lượng tính trên toàn lượt chạy'); a.legend(fontsize=8, loc='upper left')
+labels = [f'{x}–{y}' for x, y in SEGMENTS]
+xi = range(len(SEGMENTS))
+for j, w in enumerate((2, 4)):
+    sp = [v / u for v, u in zip(seg[w], seg[1])]
+    b.plot(xi, sp, marker='o', ms=6, color=C[j + 2], label=f'{w} worker')
+    b.axhline(w, color=C[j + 2], linewidth=1, linestyle='--')
+    b.annotate(f'tuyến tính ×{w}', (len(SEGMENTS) - 1, w), textcoords='offset points', xytext=(0, -11), ha='right', fontsize=7.5, color=INK2)
+b.set_xticks(list(xi), labels, fontsize=8); b.set_xlabel('Đoạn dữ liệu (triệu bản ghi đầu tiên)'); b.set_ylabel('hệ số tăng tốc so với 1 worker')
+b.set_ylim(0, 6.2); b.set_title('Hệ số tăng tốc trên cùng đoạn dữ liệu'); b.legend(fontsize=8, loc='lower right')
+fig.tight_layout(); fig.savefig(OUT / 'fig_scale.png'); plt.close(fig)
+
+
+# 3. Progress curves (records processed vs elapsed time) -----------------------------------------------------------
+def progress(run):
+    xs = [json.loads(l) for l in open(SUITE / run / 'metrics.jsonl')]
+    xs = [x for x in xs if x.get('position') is not None]
+    t0 = xs[0]['wall_ms']
+    return [(x['wall_ms'] - t0) / 60000 for x in xs], [x['position'] / 1e6 for x in xs]
+
+
+fig, ax = plt.subplots(figsize=(8.6, 3.0))
+for j, (run, label) in enumerate((('scale_w1_095eee', '1 worker'), ('scale_w2_r2_99075d', '2 worker'), ('scale_w4_r2_99075d', '4 worker'))):
+    t, p = progress(run)
+    ax.plot(t, p, color=C[j], label=label)
+    ax.annotate(f'{label}: {t[-1]:.0f} phút', (t[-1], p[-1]), textcoords='offset points', xytext=(-4, 6), ha='right', fontsize=8, color=INK)
+ax.set_ylim(0, 105); ax.set_xlabel('Thời gian kể từ khi khởi chạy job (phút)'); ax.set_ylabel('Bản ghi đã đọc (triệu)'); ax.xaxis.set_major_formatter(VN)
+ax.set_title('Tiến độ xử lý 89,2 triệu bản ghi tồn trong Kafka'); ax.legend(loc='center right')
+fig.tight_layout(); fig.savefig(OUT / 'fig_progress.png'); plt.close(fig)
+
+# 4. Rate-limited producer ---------------------------------------------------------------------------------------
+rate_groups = [('rate_50', '50%'), ('rate_80', '80%'), ('rate_100', '100%')]
+
+
+def src_latency(group, q):
+    v = []
+    for r in runs(group):
+        lat = json.loads((SUITE / r['run_id'] / 'latency_source.json').read_text())['overall']['source_to_processed_ms']
+        v.append(lat[q] / 1000)
+    return st.median(v)
+
+
+fig, (a, b) = plt.subplots(1, 2, figsize=(8.6, 3.0))
+x = range(len(rate_groups))
+lag = [max(med(g, 'kafka_lag_p95'), 1) for g, _ in rate_groups]
+a.bar(x, lag, color=C[0], width=0.55, **BAR)
+a.set_yscale('log'); a.set_xticks(list(x), [l for _, l in rate_groups]); a.set_xlabel('Tốc độ phát / năng lực 4 worker')
+a.set_ylabel('lag p95 (bản ghi, thang log)'); a.set_title('Lag của Kafka (trung vị 2 lượt)'); a.set_ylim(0.5, 2e7)
+for i, (g, _) in enumerate(rate_groups):
+    v = med(g, 'kafka_lag_p95')
+    a.text(i, max(v, 1) * 1.4, vn(v), ha='center', fontsize=8, color=INK)
+w = 0.36
+for j, q in enumerate(('p50', 'p99')):
+    vals = [src_latency(g, q) for g, _ in rate_groups]
+    b.bar([i + (j - 0.5) * w for i in x], vals, w, color=C[j], label=q, **BAR)
+    for i, v in enumerate(vals):
+        b.text(i + (j - 0.5) * w, v * 1.35, vn(v, 1) if v < 10 else vn(v), ha='center', fontsize=7.5, color=INK)
+b.set_yscale('log'); b.set_xticks(list(x), [l for _, l in rate_groups]); b.set_xlabel('Tốc độ phát / năng lực 4 worker')
+b.set_ylabel('giây (thang log)'); b.set_title('Độ trễ từ Kafka tới khi xử lý xong'); b.legend(loc='upper left'); b.set_ylim(0.03, 2000)
+fig.tight_layout(); fig.savefig(OUT / 'fig_rate.png'); plt.close(fig)
+
+# 5. Window sizes ------------------------------------------------------------------------------------------------
+wg = [('windows_15', '15'), ('windows_60', '60'), ('windows_1440', '1440'), ('scale_w4', '15+60+1440')]
+
+
+def ck(group, field):
+    v = []
+    for r in runs(group):
+        s = json.loads((SUITE / r['run_id'] / 'checkpoints.json').read_text())['summary']
+        v.append(s[field]['p50'])
+    return st.median(v)
+
+
+fig, (a, b, c) = plt.subplots(1, 3, figsize=(8.6, 2.8))
+x = list(range(len(wg)))
+for ax, vals, title, fmt in (
+        (a, [med(g, 'steady_records_per_s') / 1000 for g, _ in wg], 'Thông lượng (nghìn bản ghi/s)', 1),
+        (b, [ck(g, 'state_size') / 1e9 for g, _ in wg], 'Kích thước state p50 (GB)', 2),
+        (c, [ck(g, 'end_to_end_duration') / 1000 for g, _ in wg], 'Thời gian checkpoint p50 (giây)', 1)):
+    ax.bar(x, vals, color=C[0], width=0.6, **BAR)
+    ax.set_xticks(x, [l for _, l in wg], fontsize=8); ax.set_title(title, fontsize=9); ax.set_ylim(0, max(vals) * 1.2)
+    for i, v in enumerate(vals):
+        ax.text(i, v, vn(v, fmt), ha='center', va='bottom', fontsize=8, color=INK)
+    ax.set_xlabel('Cửa sổ (phút)', fontsize=8.5)
+fig.tight_layout(); fig.savefig(OUT / 'fig_windows.png'); plt.close(fig)
+
+# 6. Fault recovery: phases (median of 2 repeats) ------------------------------------------------------------------
+faults = [('fault_kafka_broker', 'Kafka broker'), ('fault_tm_completed', 'TaskManager, checkpoint xong'),
+          ('fault_tm_in_progress', 'TaskManager, checkpoint đang chạy'), ('fault_consumer', 'Consumer của sink'), ('fault_clickhouse', 'ClickHouse')]
+fig, ax = plt.subplots(figsize=(8.6, 2.9))
+phases = [('detection_s', 'phát hiện'), ('restore_s', 'khôi phục'), ('catchup_s', 'bắt kịp')]
+for i, (g, label) in enumerate(faults):
+    left = 0
+    for j, (f, pl) in enumerate(phases):
+        v = med(g, f) or 0
+        ax.barh(i, v, left=left, color=C[j], height=0.6, label=pl if i == 0 else None, **BAR)
+        left += v
+    tot = med(g, 'total_recovery_s')
+    ax.text(left, i, '  ' + vn(tot, 1) + ' giây', va='center', fontsize=8.5, color=INK)
+ax.set_yticks(range(len(faults)), [l for _, l in faults]); ax.invert_yaxis(); ax.grid(axis='y', visible=False)
+ax.set_xlabel('giây (trung vị 2 lượt)'); ax.set_xlim(0, 390); ax.set_title('Thời gian phục hồi theo loại lỗi')
+ax.legend(loc='upper right', ncol=3)
+fig.tight_layout(); fig.savefig(OUT / 'fig_faults.png'); plt.close(fig)
+
+
+# 7. Lag around the fault ----------------------------------------------------------------------------------------
+def around(run, field):
+    rep = json.loads((SUITE / run / 'fault_report.json').read_text())
+    kill = rep['kill_ms']
+    xs = [json.loads(l) for l in open(SUITE / run / 'metrics.jsonl')]
+    pts = [((x['wall_ms'] - kill) / 1000, x.get(field)) for x in xs if x.get(field) is not None]
+    return [p for p in pts if -60 <= p[0] <= 360], rep
+
+
+fig, axes = plt.subplots(1, 3, figsize=(8.6, 2.8))
+for ax, (run, field, title, ylabel) in zip(axes, (
+        ('fault_tm_in_progress_r1_b88ac0', 'pending_records', 'Dừng đột ngột TaskManager', 'lag tại nguồn Kafka (bản ghi)'),
+        ('fault_consumer_r1_b88ac0', 'sink_lag', 'Dừng đột ngột consumer của sink', 'lag của sink (nghìn bản ghi)'),
+        ('fault_clickhouse_r1_b88ac0', 'sink_lag', 'Xoá pod ClickHouse', 'lag của sink (nghìn bản ghi)'))):
+    pts, rep = around(run, field)
+    k = 1 if field == 'pending_records' else 1000
+    ax.plot([p[0] for p in pts], [p[1] / k for p in pts], color=C[0], linewidth=1.6)
+    ax.axvline(0, color='#ec4647', linewidth=1, linestyle='--')
+    end = rep['total_recovery_s']
+    ax.axvspan(0, end, color=C[3], alpha=0.15, linewidth=0)
+    ax.set_title(f'{title}\n(phục hồi {vn(end)} giây)', fontsize=9); ax.set_xlabel('giây kể từ lúc gây lỗi', fontsize=8.5); ax.yaxis.set_major_formatter(VN)
+    ax.set_ylabel(ylabel, fontsize=8.5)
+fig.tight_layout(); fig.savefig(OUT / 'fig_fault_lag.png'); plt.close(fig)
+
+print('figures ->', OUT)

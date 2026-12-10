@@ -1,0 +1,62 @@
+\chapter{Đánh giá và kết luận}
+\label{chap:discussion}
+
+\section{Trả lời câu hỏi đặt ra}
+
+Câu hỏi của báo cáo là một hệ thống xử lý luồng phân tán có thể phát hiện các chủ đề đang nổi lên với độ trễ thấp và phục hồi đúng sau sự cố hay không. Kết quả thí nghiệm cho câu trả lời \emph{có}, với các con số cụ thể:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Phát hiện}: hàm \code{top\_emerging\_topics} trả về các chủ đề có mức bùng nổ cao nhất ở cửa sổ vừa kết thúc, so với đường cơ sở chỉ dựa trên dữ liệu quá khứ. Kết quả của hàm khớp với cách tính độc lập tại mọi thời điểm được kiểm tra (Mục~\ref{sec:res-analytics}).
+    \item \textbf{Độ trễ}: khi chạy ở một nửa công suất của 4 worker, bản ghi đi từ Kafka tới lúc xử lý xong trong 70~ms ở trung vị và 4 giây ở phân vị 99. Một chủ đề nổi lên có thể truy vấn được ngay khi cửa sổ 15 phút chứa nó đóng lại. Với GDELT, giới hạn thực tế là nhịp cập nhật 15 phút của nguồn dữ liệu, không phải độ trễ của hệ thống.
+    \item \textbf{Phục hồi đúng}: trong cả 10 lượt gây sự cố, kết quả cuối cùng không thiếu và không trùng. Thời gian phục hồi từ 1,4 giây khi mất một broker Kafka tới khoảng 5 phút khi mất pod ClickHouse.
+\end{itemize}
+
+\section{Bài học rút ra}
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Thuật toán quan trọng hơn số máy.} Chuyển từ cách tính cửa sổ đơn giản sang cách tính tăng dần giúp thông lượng tăng hàng trăm lần, lớn hơn rất nhiều so với việc tăng từ 1 lên 4 worker. Với cửa sổ 24 giờ trượt 15 phút, cách đơn giản thậm chí không hoàn tất nổi một checkpoint trên tập lấy mẫu 11 ngày.
+    \item \textbf{Tách việc ghi kết quả khỏi job xử lý.} Nhờ ghi qua một topic Kafka có phiên bản, thông lượng của Flink không đổi khi thêm ClickHouse hay Iceberg, và sự cố ở phía kho không làm Flink phải xử lý lại bản ghi nào. Cái giá phải trả là các kho có thể nhận bản lặp, và phải dựa vào khoá cùng số phiên bản để loại bỏ chúng.
+    \item \textbf{Đo đúng đại lượng cần đo.} Thông lượng đo trong một khoảng thời gian cố định có thể sai lệch khi tốc độ xử lý thay đổi theo đoạn dữ liệu; vì vậy báo cáo so sánh các cấu hình trên cùng một đoạn dữ liệu. Khi dữ liệu đã nằm sẵn trong Kafka, thời gian bản ghi nằm chờ không phải độ trễ xử lý; vì vậy độ trễ chỉ được đo khi dữ liệu được phát trong lúc job chạy.
+    \item \textbf{Bộ đối chứng độc lập là cơ sở để tin vào kết quả.} Mọi lượt chạy chỉ được tính khi khớp bộ đối chứng, nên các điều chỉnh cấu hình trong quá trình chạy không ảnh hưởng tới độ tin cậy của kết quả.
+\end{itemize}
+
+\section{Hạn chế}
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Hạ tầng dồn trên một máy.} Ba broker Kafka, ClickHouse và MinIO cùng chạy trên máy hạ tầng. Thí nghiệm mất broker vì vậy kiểm tra được cơ chế sao chép và chuyển leader của Kafka, nhưng chưa kiểm tra trường hợp mất cả một máy. ClickHouse chỉ có một bản, nên khi pod ClickHouse bị xoá, việc truy vấn kết quả mới bị gián đoạn khoảng 2,5 phút.
+    \item \textbf{Giả định về thời điểm có sẵn.} Với dữ liệu lịch sử, thời điểm tin tức có sẵn được giả định bằng mốc của tệp cộng 15 phút, không phải độ trễ công bố thực tế.
+    \item \textbf{Số lượt lặp.} Cấu hình 1 worker, các lượt so sánh độ dài cửa sổ và đích ghi chỉ chạy một lần để vừa thời gian thuê cụm. Các kết luận ở những nhóm này dựa trên mức chênh lớn hơn nhiều so với dao động giữa các lượt lặp của nhóm 2 và 4 worker, vốn dưới 4\%.
+    \item \textbf{Sự cố được gây ở tải thấp.} Các lượt sự cố phát dữ liệu ở 10\% công suất để toàn bộ quá trình phục hồi nằm gọn trong một lượt chạy. Ở tải cao hơn, giai đoạn bắt kịp sẽ dài hơn vì phần công suất dư để xử lý dữ liệu dồn lại nhỏ hơn.
+    \item \textbf{Số đo vị trí đọc.} Ở một lượt với 4 worker, bộ lấy mẫu chỉ đọc được vị trí của 8 trên 16 partition. Lượt này vẫn đạt và thông lượng toàn lượt không bị ảnh hưởng, nhưng chương trình điều khiển nên tự đánh dấu những mẫu thiếu partition là không hợp lệ.
+    \item \textbf{Phần dự báo giá} chỉ có 3 ngày để đánh giá, chưa đủ để kết luận về khả năng dự báo của tin tức. Kết quả âm tính chỉ cho biết không thấy tín hiệu trên tập dữ liệu này.
+\end{itemize}
+
+\section{Hướng phát triển}
+
+\begin{itemize}[leftmargin=*]
+    \item Chạy ClickHouse nhiều bản sao và đặt các broker Kafka trên các máy riêng, để thử nghiệm sự cố mất cả một máy.
+    \item Chạy hệ thống với dữ liệu GDELT công bố theo thời gian thực và đo độ trễ từ lúc GDELT công bố tới lúc kết quả hiển thị trên dashboard.
+    \item Dùng độ lệch cho phép riêng cho từng nguồn, ví dụ 20 phút cho tin tức và vài giây cho giao dịch; tinh chỉnh bộ nhớ của RocksDB và đo tỷ lệ đọc trúng bộ nhớ đệm để kiểm chứng nguyên nhân của mức tăng tốc vượt tuyến tính.
+    \item So sánh với Spark Structured Streaming trên cùng bộ thí nghiệm và cùng bộ đối chứng.
+\end{itemize}
+
+\section{Tái lập kết quả}
+\label{sec:repro}
+
+Toàn bộ quy trình được chạy bằng các lệnh sau, theo thứ tự: tạo cụm và triển khai hệ thống, tải dữ liệu thô lên cụm, dựng các lớp Bronze và Silver, kiểm tra trước khi chạy, chạy toàn bộ thí nghiệm, sinh lớp Gold, tải kết quả về máy, sinh hình và bảng cho báo cáo, và cuối cùng xoá cụm. Mỗi bước có thể chạy tiếp nếu bị ngắt giữa chừng.
+\begin{lstlisting}
+deploy/k8s/scripts/up-gke.sh
+deploy/k8s/scripts/remote.sh upload
+deploy/k8s/scripts/remote.sh prepare
+deploy/k8s/scripts/remote.sh preflight
+deploy/k8s/scripts/remote.sh suite configs/remote.yaml
+deploy/k8s/scripts/remote.sh gold golden_full_69c147
+deploy/k8s/scripts/remote.sh fetch
+python doc/report_final/figures/make_figures.py remote-results
+python doc/report_final/figures/make_tables.py remote-results
+deploy/k8s/scripts/down-gke.sh --yes --registry
+\end{lstlisting}
+Mọi bảng và hình trong Chương~\ref{chap:results} được sinh tự động từ thư mục kết quả, không có số liệu nào được nhập bằng tay.
+
+\section{Kết luận}
+
+Nhóm đã xây dựng FinStream, một hệ thống xử lý luồng phân tán chạy trên Kubernetes, kết hợp tin tức GDELT với dữ liệu giao dịch Binance. Hệ thống xử lý 89,2 triệu bản ghi, tương đương 24,6~GB, qua Kafka, Flink, ClickHouse và Iceberg, và từng khoá trong 123 triệu khoá kết quả đều khớp với một bộ đối chứng độc lập. Bộ 34 thí nghiệm tự động cho thấy: thông lượng tăng vượt mức tuyến tính khi tăng số worker, và 4 worker xử lý toàn bộ dữ liệu trong 50 phút; ở một nửa công suất, 99\% bản ghi được xử lý trong 4 giây; cửa sổ 24 giờ làm thông lượng giảm 21\% và state tăng 1,7 lần; việc ghi vào các kho không làm chậm Flink; và sau cả năm kiểu sự cố, kết quả cuối cùng vẫn không thiếu và không trùng.

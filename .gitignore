@@ -13,7 +13,16 @@ target/
 .tmp/
 *.tmp
 FinStream_Source.zip
-doc/
+doc/*
+!doc/report_final/
+doc/report_final/**/*.aux
+doc/report_final/**/*.blg
+doc/report_final/*.log
+doc/report_final/*.bbl
+doc/report_final/*.toc
+doc/report_final/*.lof
+doc/report_final/*.lot
+doc/report_final/*.out
 
 # deploy artefacts
 deploy/k8s/overlays/gke/.image-tag

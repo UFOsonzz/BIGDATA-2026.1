@@ -1,0 +1,129 @@
+\chapter{Kiến trúc hệ thống}
+\label{chap:arch}
+
+\section{Tổng quan}
+
+Hình~\ref{fig:arch} trình bày kiến trúc của FinStream. Hệ thống gồm hai phần tách biệt:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Luồng dữ liệu}: dữ liệu đi từ nguồn qua Kafka và Flink tới hai kho là ClickHouse và Iceberg, sau đó được phục vụ qua API và Grafana.
+    \item \textbf{Phần điều khiển}: một chương trình Python đứng ngoài luồng dữ liệu, có nhiệm vụ tạo tài nguyên cho từng lượt chạy, phát dữ liệu, gây sự cố, thu thập số đo, chạy bộ đối chứng và dọn dẹp sau mỗi lượt. Phần này chỉ phục vụ thí nghiệm; hệ thống phục vụ người dùng không phụ thuộc vào nó.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize, minimum height=1.05cm, text width=2.3cm, fill=white},
+    store/.style={box, fill=blue!7},
+    proc/.style={box, fill=orange!12},
+    serve/.style={box, fill=green!10},
+    ctrl/.style={box, fill=gray!10, dashed},
+    arr/.style={-{Stealth[length=2mm]}, thick},
+    darr/.style={-{Stealth[length=2mm]}, dashed},
+    lbl/.style={font=\scriptsize, fill=white, inner sep=1pt}]
+  \node[box, minimum height=0.8cm] (gdelt) at (0,0.65) {GDELT 2.0};
+  \node[box, minimum height=0.8cm] (bin) at (0,-0.65) {Giao dịch Binance};
+  \node[proc] (dl) at (3.3,0) {Bộ tải\\ kiểm tra\\ toàn vẹn};
+  \node[store] (bronze) at (6.6,0) {Bronze\\ tệp gốc\\ trên MinIO};
+  \node[store] (silver) at (9.9,0) {Silver\\ Parquet\\ và Iceberg};
+  \node[ctrl] (oracle) at (13.4,0) {Bộ đối chứng\\ DuckDB};
+  \node[store] (kafka) at (0,-3) {Kafka\\ 3 broker};
+  \node[proc] (flink) at (3.3,-3) {Flink\\ khử trùng lặp,\\ cửa sổ, nến giá};
+  \node[store] (out) at (6.6,-3) {Kafka\\ log kết quả\\ có phiên bản};
+  \node[serve, text width=2.9cm] (ch) at (10.1,-2.2) {ClickHouse\\ truy vấn nhanh};
+  \node[store, text width=2.9cm] (ice) at (10.1,-3.9) {Iceberg trên MinIO\\ lưu lịch sử};
+  \node[serve] (api) at (13.4,-3) {API\\ và Grafana};
+  \node[ctrl] (harness) at (3.3,-5.6) {Chương trình\\ điều khiển};
+  \node[ctrl] (prom) at (6.6,-5.6) {Prometheus};
+
+  \draw[arr] (gdelt.east) -- (dl); \draw[arr] (bin.east) -- (dl);
+  \draw[arr] (dl) -- (bronze); \draw[arr] (bronze) -- (silver);
+  \draw[arr] (silver.south) -- ++(0,-0.6) -| node[lbl, pos=0.25]{phát lại} (kafka.north);
+  \draw[arr] (kafka) -- (flink); \draw[arr] (flink) -- (out);
+  \draw[arr] (out.east) -- ++(0.55,0) |- (ch.west);
+  \draw[arr] (out.east) -- ++(0.55,0) |- (ice.west);
+  \draw[arr] (ch.east) -| (api.north);
+  \draw[darr] (silver) -- (oracle);
+  \draw[darr] (oracle.south west) -- node[lbl, pos=0.5]{so khớp} (ch.north east);
+  \draw[darr] (oracle.east) -- ++(0.4,0) |- (ice.east);
+  \draw[darr] (harness) -- (flink);
+  \draw[darr] (harness.west) -| (kafka.south);
+  \draw[darr] (prom) -- (out);
+  \draw[darr] (prom.north west) -- (flink.south east);
+\end{tikzpicture}}
+\caption{Kiến trúc FinStream. Nét liền là luồng dữ liệu; nét đứt là phần điều khiển, giám sát và kiểm chứng.}
+\label{fig:arch}
+\end{figure}
+
+\section{Lựa chọn công nghệ}
+
+Bảng~\ref{tab:tech} trình bày vai trò của từng thành phần và lý do lựa chọn. Một quyết định quan trọng của kiến trúc là Flink không ghi trực tiếp vào ClickHouse hay Iceberg. Flink ghi mọi kết quả vào một topic Kafka, mỗi kết quả mang một khoá và một số phiên bản. Hai consumer độc lập đọc topic này và ghi vào hai kho. Nhờ vậy, khi một kho chậm hoặc gặp sự cố, Flink vẫn xử lý bình thường, và mỗi kho có thể được nạp lại từ log kết quả.
+
+\begin{table}[H]
+\centering
+\caption{Vai trò và lý do chọn các thành phần.}
+\label{tab:tech}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{4.2cm}L@{}}
+\toprule
+\textbf{Thành phần} & \textbf{Vai trò} & \textbf{Lý do chọn} \\
+\midrule
+Kafka, 3 broker & Lưu bền vững dữ liệu nguồn và kết quả của Flink. Mỗi topic có 16 partition, mỗi partition có 3 bản sao. & Dữ liệu được đánh số theo offset, nên khi phục hồi, Flink đọc lại đúng từ vị trí đã lưu trong checkpoint~\cite{kreps2011kafka}. Mỗi lần ghi phải được ít nhất 2 bản sao xác nhận, nên mất một broker không làm mất dữ liệu. \\
+\addlinespace
+Flink 1.20 & Xử lý luồng có trạng thái theo thời gian sự kiện: khử trùng lặp, cửa sổ trượt, nến giá. & Checkpoint phân tán nhất quán cho phép phục hồi state chính xác~\cite{carbone2015snapshots}. Watermark được sinh riêng cho từng partition. Mỗi bản ghi được xử lý ngay khi đến, nên độ trễ thấp hơn cách xử lý theo lô nhỏ. \\
+\addlinespace
+RocksDB & Lưu state của Flink trên đĩa của worker. & State thực tế lên tới 3--5~GB mỗi job, lớn hơn bộ nhớ heap. Checkpoint tăng dần chỉ ghi phần state đã thay đổi. \\
+\addlinespace
+MinIO, 4 pod & Kho đối tượng cho Bronze, Silver, bảng Iceberg và checkpoint. & Tương thích giao thức S3 và chạy ngay trong cụm Kubernetes, không phụ thuộc dịch vụ lưu trữ của nhà cung cấp đám mây. \\
+\addlinespace
+Iceberg & Lưu lịch sử: Silver, Gold và kết quả xử lý luồng. & Mỗi lần ghi tạo một snapshot nguyên tử, lược đồ bảng được quản lý chặt chẽ~\cite{iceberg}. Bộ đối chứng so khớp với đúng snapshot đã ghi. \\
+\addlinespace
+ClickHouse 25.3 & Phục vụ truy vấn nhanh cho API và dashboard. & Bảng ReplacingMergeTree tự gộp các dòng trùng khoá và giữ phiên bản mới nhất~\cite{clickhouse}. Truy vấn tổng hợp trên 123 triệu dòng mất vài giây. \\
+\addlinespace
+DuckDB & Chuẩn hoá lớp Silver và làm bộ đối chứng. & Chạy nhúng trong Python~\cite{raasveldt2019duckdb} và đủ nhanh để tính lại mọi cửa sổ trên toàn bộ dữ liệu bằng SQL. Không dùng chung mã với Flink, nên kiểm chứng được độc lập. \\
+\addlinespace
+Prometheus, Grafana, FastAPI & Giám sát hệ thống và phục vụ kết quả. & Grafana đọc trực tiếp từ ClickHouse và Prometheus. FastAPI cung cấp hàm truy vấn các chủ đề đang nổi lên. \\
+\addlinespace
+Kubernetes trên GKE & Triển khai toàn bộ hệ thống. & Cùng một bộ cấu hình chạy được trên một máy và trên cụm nhiều máy. Số worker thay đổi bằng cách đổi số bản sao của TaskManager. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Triển khai trên Google Kubernetes Engine}
+
+Cụm Kubernetes đặt tại vùng \code{asia-southeast1-b} và gồm hai nhóm máy:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Nhóm hạ tầng}: 1 máy \code{n2-highmem-16} với 16 vCPU và 128~GB RAM. Máy này chạy Kafka, MinIO, ClickHouse, JobManager của Flink, chương trình điều khiển, bộ đối chứng, API, Prometheus và Grafana.
+    \item \textbf{Nhóm worker}: 4 máy \code{e2-standard-4}, mỗi máy 4 vCPU và 16~GB RAM. Nhóm này chỉ nhận TaskManager của Flink, và mỗi máy chạy đúng một TaskManager. Vì vậy, cấu hình 1, 2 và 4 worker trong thí nghiệm tương ứng với 1, 2 và 4 máy độc lập. Mỗi TaskManager được cấp 3 CPU, 11~GiB bộ nhớ và 2 slot xử lý.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Tài nguyên của các thành phần trên GKE.}
+\label{tab:gke}
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Thành phần} & \textbf{Số bản} & \textbf{CPU và bộ nhớ} & \textbf{Lưu trữ} \\
+\midrule
+TaskManager của Flink & 1 đến 4 & 3 CPU, 11 GiB, 2 slot & Đĩa cục bộ của máy \\
+JobManager của Flink & 1 & 1 CPU, 3 GiB & -- \\
+Kafka & 3 & -- & 3 đĩa 200 GiB \\
+ClickHouse & 1 & 2 CPU, 16 GiB & 100 GiB \\
+MinIO & 4 & 0,25 CPU, 2 GiB & 4 đĩa 100 GiB \\
+Chương trình điều khiển và API & 1 & 3 CPU, 56--64 GiB & 400 GiB \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Các image container được build bằng Cloud Build, lưu trên Artifact Registry và được cố định theo mã băm, nên mọi lượt chạy dùng đúng một bản build. Sau khi thí nghiệm kết thúc, toàn bộ cụm, các đĩa và kho image đều được xoá.
+
+\section{Cô lập giữa các lượt chạy}
+\label{sec:isolation}
+
+Mỗi lượt chạy có bộ tài nguyên riêng: các topic kết quả, topic bản ghi đến muộn và topic đo độ trễ; consumer group của Flink; một database ClickHouse; một namespace Iceberg; một thư mục checkpoint và một thư mục lưu bằng chứng. Nhờ đó, kết quả của lượt trước không lẫn vào lượt sau.
+
+Có hai kiểu lượt chạy. Ở kiểu \emph{xử lý dữ liệu tồn}, toàn bộ dữ liệu đã nằm sẵn trong một topic nguồn dùng chung, được ghi một lần và không bao giờ bị sửa. Offset dừng của từng partition được tính trước từ dữ liệu đầu vào và được đối chiếu với offset cuối thực tế của topic. Ở kiểu \emph{phát theo nhịp}, dữ liệu được phát vào một topic riêng của lượt chạy với tốc độ cố định trong khi Flink đang xử lý. Sau khi một lượt đạt yêu cầu và đã lưu bằng chứng, các tài nguyên riêng của nó được xoá. Lượt không đạt được giữ nguyên để phân tích.
+
+Kafka, ClickHouse và MinIO cùng nằm trên máy hạ tầng, nên các lượt chạy được thực hiện tuần tự để không tranh chấp tài nguyên.

@@ -1,0 +1,78 @@
+\chapter{Dữ liệu, thu thập và chất lượng dữ liệu}
+\label{chap:data}
+
+\section{Nguồn dữ liệu}
+
+\paragraph{GDELT 2.0.} Cứ 15 phút, GDELT công bố ba tệp nén ZIP chứa dữ liệu dạng bảng phân tách bằng ký tự tab~\cite{gdelt}:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Events}, 61 cột: mã sự kiện, mã CAMEO gốc chỉ loại sự kiện, tên hai bên tham gia, quốc gia và toạ độ nơi xảy ra, sắc thái trung bình và đường dẫn bài báo nguồn.
+    \item \textbf{Mentions}, 16 cột: mã sự kiện được nhắc tới, thời điểm nhắc, tên nguồn tin và đường dẫn bài báo.
+    \item \textbf{GKG}, 27 cột: đường dẫn bài báo, nguồn tin, danh sách chủ đề, danh sách tổ chức và nhân vật, sắc thái.
+\end{itemize}
+
+\paragraph{Giao dịch Binance.} Binance công bố mỗi ngày một tệp nén cho từng cặp tiền, mỗi dòng là một giao dịch khớp lệnh gồm mã giao dịch, giá, khối lượng, thời điểm tính bằng micro giây và cờ cho biết bên mua hay bên bán là bên đặt lệnh chờ. Nhóm dùng dữ liệu giao dịch gốc, không dùng dữ liệu đã gộp, để giữ đúng số bản ghi và kiểm tra được tính duy nhất của mã giao dịch.
+
+\section{Phạm vi và kiểm kê}
+
+Bộ tải duyệt lần lượt từng ngày UTC kể từ 01/06/2025. Một ngày chỉ được nhận khi có đủ 96 lát 15 phút cho mỗi loại tệp GDELT và đủ dữ liệu giao dịch của cả ba cặp tiền. Việc thu thập dừng khi tổng dung lượng sau giải nén vượt 24~GB. Kết quả là 11 ngày, từ 01/06 đến 11/06/2025, không thiếu lát nào. Bảng~\ref{tab:dataset} và Hình~\ref{fig:dataset} tóm tắt tập dữ liệu.
+
+\begin{table}[H]
+\centering
+\caption{Kiểm kê tập dữ liệu, từ 00:00 ngày 01/06/2025 đến 00:00 ngày 12/06/2025 theo giờ UTC. Một GB bằng $10^9$ byte.}
+\label{tab:dataset}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Nguồn} & \textbf{Số tệp} & \textbf{Số bản ghi} & \textbf{Bản nén (GB)} & \textbf{Giải nén (GB)} \\
+\midrule
+GDELT Events & 1.056 & 1.306.982 & 0,08 & 0,53 \\
+GDELT Mentions & 1.056 & 3.543.400 & 0,12 & 0,75 \\
+GDELT GKG & 1.056 & 1.335.467 & 5,50 & 17,00 \\
+Giao dịch Binance, 3 cặp tiền & 33 & 83.042.812 & 0,71 & 6,27 \\
+\midrule
+\textbf{Tổng} & \textbf{3.201} & \textbf{89.228.661} & \textbf{6,41} & \textbf{24,56} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{fig_dataset.png}
+    \caption{Số bản ghi và dung lượng theo nguồn. GKG chiếm 69\% dung lượng nhưng chỉ 1,5\% số bản ghi; giao dịch Binance chiếm 93\% số bản ghi.}
+    \label{fig:dataset}
+\end{figure}
+
+Hai cách đo kích thước cho hai bức tranh rất khác nhau. Mỗi dòng GKG dài trung bình 12,7~KB vì chứa danh sách chủ đề và thực thể, nên GKG chiếm phần lớn dung lượng. Mỗi dòng giao dịch chỉ khoảng 75 byte, nhưng giao dịch chiếm phần lớn số bản ghi. Chi phí xử lý luồng phụ thuộc chủ yếu vào số bản ghi, nên báo cáo đo thông lượng theo số bản ghi mỗi giây. Thông lượng tính theo byte mỗi giây thay đổi theo tỷ lệ các loại bản ghi ở từng đoạn dữ liệu.
+
+\section{Quy trình thu thập}
+\label{sec:ingest}
+
+\begin{enumerate}[leftmargin=*]
+    \item Bộ tải đọc danh sách tệp tổng hợp của GDELT để lấy đường dẫn, kích thước và mã MD5 của từng lát 15 phút. Với Binance, mỗi tệp nén có một tệp mã SHA-256 đi kèm.
+    \item Các tệp được tải song song bằng 10 luồng. Mỗi tệp được thử lại tối đa 6 lần, khoảng chờ tăng dần sau mỗi lần lỗi. Tệp chỉ được nhận khi khớp mã kiểm tra của nhà phát hành và vượt qua bước kiểm tra CRC của tệp nén.
+    \item Sau khi giải nén, bộ tải đếm số dòng, tính mã SHA-256 của bản giải nén, ghi lại mốc thời gian đầu và cuối, kích thước nén và giải nén vào một bản kê. Bản kê này được băm thành một mã duy nhất, dùng làm định danh của tập dữ liệu. Mọi kết quả thí nghiệm đều gắn với định danh này.
+\end{enumerate}
+
+Bước kiểm kê cuối cùng xác nhận lại tính đầy đủ: mỗi ngày có đủ 96 lát cho mỗi loại tệp GDELT, mỗi cặp tiền có đủ 11 ngày, không có khoảng trống.
+
+\section{Các lớp lưu trữ}
+\label{sec:layers}
+
+Dữ liệu được tổ chức theo ba lớp Bronze, Silver và Gold.
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Bronze} lưu nguyên bản 3.201 tệp nén gốc, tổng 6,41~GB, trên MinIO. Mã SHA-256 được kiểm tra trước khi tải lên và kích thước được kiểm tra sau khi tải lên. Danh mục các tệp được ghi vào một bảng Iceberg. Lớp này không bao giờ bị sửa.
+    \item \textbf{Silver} là dữ liệu đã chuẩn hoá. DuckDB đọc dữ liệu thô ở chế độ nghiêm ngặt, coi mọi cột là chuỗi, rồi chuyển về một lược đồ chung cho mọi loại bản ghi: mã bản ghi, loại, thời điểm sự kiện, thời điểm có sẵn, quốc gia, mã CAMEO, bài báo, nguồn tin, chủ đề, thực thể, sắc thái, cặp tiền, giá, khối lượng, toạ độ và thời gian gốc. Dòng không hợp lệ được chuyển sang một hàng đợi lỗi riêng kèm lý do. Kết quả được ghi thành tệp Parquet nén ZSTD, tổng 0,93~GB, và được đăng ký thành các bảng Iceberg.
+    \item \textbf{Gold} gồm các bảng tổng hợp phục vụ phân tích, sinh ra từ một lượt xử lý đã được kiểm chứng: mức bùng nổ của chủ đề, mức tập trung theo quốc gia, hoạt động tin tức và nến giá một phút. Mỗi bảng được ghi vào cả Iceberg và ClickHouse, sau đó số dòng ở hai nơi được đối chiếu với nhau (Bảng~\ref{tab:gold}).
+\end{itemize}
+
+Việc nạp hai lớp Bronze và Silver lên MinIO dùng 8 luồng và mất 204 giây. Với mỗi loại dữ liệu, số dòng ghi vào Iceberg bằng đúng số dòng hợp lệ: 1.306.982 dòng Events, 3.543.400 dòng Mentions, 1.335.467 dòng GKG và 83.042.812 giao dịch.
+
+\section{Chất lượng dữ liệu}
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Toàn vẹn.} Mọi tệp nén khớp mã kiểm tra của nhà phát hành và vượt qua kiểm tra CRC. Mọi đối tượng trên lớp Bronze khớp mã SHA-256 sau khi tải lên.
+    \item \textbf{Hợp lệ.} Một dòng hợp lệ phải có mã bản ghi và mốc thời gian. Với giao dịch, giá phải dương, khối lượng không âm và thời điểm phải nằm trong ngày của tệp. Trên tập dữ liệu này không có dòng nào bị loại: tổng số dòng Silver bằng tổng số dòng thô, 89.228.661 dòng.
+    \item \textbf{Tính duy nhất.} Trong mỗi tệp giao dịch, số mã giao dịch khác nhau bằng số dòng, và dải mã của các ngày liên tiếp nối liền nhau. Tin tức có thể bị GDELT phát lặp, nên cả Flink và bộ đối chứng đều khử trùng lặp theo cặp loại bản ghi và mã bản ghi.
+    \item \textbf{Liên kết.} 95,05\% số dòng Mentions (3.367.965 trên 3.543.400) nối được với một sự kiện trong cùng tập dữ liệu, và 99,93\% (3.540.744 dòng) nối được với một bài báo GKG. Các dòng không nối được vẫn được đếm trong các chỉ số riêng của Mentions.
+    \item \textbf{Mã quốc gia.} GDELT dùng mã quốc gia hai ký tự theo chuẩn FIPS, ví dụ \code{UK} là Vương quốc Anh, \code{CH} là Trung Quốc, \code{IS} là Israel. Hệ thống giữ nguyên các mã này. Sự kiện thiếu mã quốc gia được gán nhãn \code{UNKNOWN} và vẫn được đếm.
+\end{itemize}

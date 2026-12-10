@@ -1,0 +1,44 @@
+\chapter{Giới thiệu}
+\label{chap:intro}
+
+\section{Bối cảnh}
+
+Tin tức toàn cầu là một luồng dữ liệu lớn, đến liên tục và rất không đồng nhất. Mỗi phút có hàng nghìn bài báo mới nhắc tới các sự kiện, quốc gia, tổ chức, nhân vật và chủ đề khác nhau. Dự án GDELT~\cite{gdelt} thu thập và mã hoá luồng tin này, rồi công bố cứ 15 phút một lần ba loại tệp:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Events}: các sự kiện đã được mã hoá theo bộ mã CAMEO, kèm quốc gia, toạ độ và hai bên tham gia;
+    \item \textbf{Mentions}: mỗi dòng là một lần một bài báo nhắc tới một sự kiện;
+    \item \textbf{GKG}: mỗi dòng là một bài báo, kèm danh sách chủ đề, tổ chức, nhân vật và sắc thái.
+\end{itemize}
+Vì được cập nhật đều đặn và có khối lượng lớn, GDELT là nguồn dữ liệu phù hợp để xây dựng và đánh giá một hệ thống xử lý luồng: dữ liệu phải được thu nạp liên tục, gom theo cửa sổ thời gian, tính toán tăng dần, phục vụ truy vấn gần như tức thời và vẫn cho kết quả đúng khi một thành phần gặp sự cố.
+
+\section{Bài toán}
+
+Báo cáo trả lời câu hỏi sau: \emph{một hệ thống xử lý luồng phân tán có thể phát hiện các sự kiện đang nổi lên và những thay đổi lớn trong mức độ chú ý của truyền thông toàn cầu với độ trễ thấp, đồng thời phục hồi đúng sau sự cố hay không, và với chi phí tài nguyên như thế nào?}
+
+Để trả lời, nhóm xây dựng hệ thống \textbf{FinStream}. Ngoài ba loại tệp GDELT, hệ thống thu nạp thêm toàn bộ giao dịch giao ngay trên sàn Binance~\cite{binancedata} của ba cặp BTCUSDT, ETHUSDT và SOLUSDT. Dữ liệu giao dịch chiếm 83 trong tổng số 89,2 triệu bản ghi, nên bài toán có khối lượng bản ghi đủ lớn để việc phân tán xử lý thực sự cần thiết. Dữ liệu giao dịch cũng cho phép kiểm tra thêm một câu hỏi phụ: tín hiệu từ tin tức có giúp dự báo biến động giá ngắn hạn hay không.
+
+\section{Mục tiêu}
+
+\begin{itemize}[leftmargin=*]
+    \item Xây dựng một hệ thống chạy được từ đầu đến cuối trên Kubernetes: tải dữ liệu có kiểm tra toàn vẹn, lưu bản gốc bất biến trên kho đối tượng MinIO, đưa dữ liệu vào Kafka, xử lý bằng Flink, ghi kết quả vào ClickHouse để truy vấn nhanh và vào Iceberg để lưu lịch sử, phục vụ qua API và dashboard Grafana.
+    \item Tính đúng các chỉ số phân tích tin tức trên cửa sổ trượt 15 phút, 1 giờ và 24 giờ, và kiểm chứng \emph{từng dòng} kết quả với một bộ đối chứng viết bằng SQL, độc lập hoàn toàn với mã Flink.
+    \item Đo khả năng mở rộng khi tăng số worker, quan hệ giữa tốc độ dữ liệu đến và độ trễ, chi phí của cửa sổ dài và của các đích ghi, cùng hành vi của hệ thống dưới năm kiểu sự cố.
+    \item Chạy toàn bộ thí nghiệm tự động bằng một bộ thí nghiệm khai báo sẵn, để mọi kết quả trong báo cáo đều tái lập được.
+\end{itemize}
+
+\section{Phạm vi dữ liệu}
+
+Tập dữ liệu gồm 11 ngày liên tục theo giờ UTC, từ 01/06/2025 đến hết 11/06/2025. Mỗi ngày có đủ 96 lát 15 phút cho cả ba loại tệp GDELT và đủ giao dịch trong ngày của cả ba cặp tiền. Tổng dung lượng sau giải nén là 24,56~GB, gồm 89.228.661 bản ghi.
+
+\section{Kết quả chính}
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Đúng đắn.} Với 4 worker, toàn bộ 89,2 triệu bản ghi được xử lý trong 51 phút. Cả 123.205.132 dòng kết quả trong ClickHouse và trong Iceberg đều khớp với bộ đối chứng: không thiếu, không thừa, không trùng. Bảng xếp hạng chủ đề nổi lên và các đặc trưng tính trực tuyến cũng khớp với cách tính độc lập.
+    \item \textbf{Mở rộng.} Khi tăng từ 1 lên 2 và 4 worker, mỗi worker chạy trên một máy riêng, thời gian xử lý toàn bộ dữ liệu giảm từ 264 phút xuống 107 và 50 phút. Trên cùng một đoạn dữ liệu, hệ số tăng tốc đạt 2,2--2,6 với 2 worker và 4,3--5,8 với 4 worker.
+    \item \textbf{Độ trễ.} Khi dữ liệu đến với tốc độ bằng 50\% năng lực xử lý, 99\% bản ghi được xử lý xong trong vòng 4,0 giây kể từ khi vào Kafka. Ở 80\% năng lực, con số này là 36,7 giây. Ở 100\% năng lực, hệ thống bị nghẽn kéo dài và độ trễ tăng lên 183 giây.
+    \item \textbf{Chịu lỗi.} Trong cả 10 lượt gây sự cố, kết quả cuối cùng đều khớp bộ đối chứng. Thời gian phục hồi (trung vị) là 1,4 giây khi mất một broker Kafka, 20--26 giây khi mất một TaskManager của Flink, 99 giây khi consumer ghi vào ClickHouse bị dừng và 301 giây khi pod ClickHouse bị xoá.
+\end{itemize}
+
+\section{Cấu trúc báo cáo}
+
+Chương~\ref{chap:data} trình bày dữ liệu, quy trình thu thập và kiểm tra chất lượng. Chương~\ref{chap:arch} trình bày kiến trúc và lý do chọn từng công nghệ. Chương~\ref{chap:stream} trình bày cách xử lý thời gian, thuật toán cửa sổ, các phép phân tích và cách ghi kết quả. Chương~\ref{chap:method} mô tả phương pháp thí nghiệm và cách đo. Chương~\ref{chap:results} trình bày kết quả. Chương~\ref{chap:discussion} đánh giá, nêu hạn chế, hướng phát triển và kết luận.

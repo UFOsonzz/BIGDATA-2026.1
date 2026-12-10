@@ -1,0 +1,105 @@
+\chapter{Phương pháp thí nghiệm}
+\label{chap:method}
+
+\section{Tổ chức thí nghiệm}
+
+Toàn bộ thí nghiệm được khai báo trong một tệp cấu hình và được chạy tự động bằng một lệnh duy nhất. Tệp cấu hình gồm ba phần:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Các tập dữ liệu đầu vào}. Mỗi tập được cố định một lần thành một tệp Parquet, kèm mã băm, mốc thời gian cuối và số dòng theo từng loại bản ghi.
+    \item \textbf{Cấu hình mặc định} của một lượt chạy: 4 worker, độ song song 8, cách tính cửa sổ tăng dần với ba độ dài 15 phút, 60 phút và 24 giờ, checkpoint mỗi 60 giây, kết quả chỉ được đếm trong job.
+    \item \textbf{Các nhóm thí nghiệm}. Mỗi nhóm thay đổi một vài tham số so với cấu hình mặc định. Trong mỗi nhóm, thứ tự các lượt lặp được xáo trộn với một hạt giống cố định, để thứ tự chạy không trùng với biến cần đo.
+\end{itemize}
+
+Nhóm kiểm chứng đúng đắn được chạy đầu tiên, và các nhóm sau chỉ được chạy khi mọi lượt của nhóm này đạt. Mỗi lượt kết thúc với một trong ba trạng thái: \emph{đạt}; \emph{không đạt}, khi kết quả sai hoặc quá thời gian; \emph{không hợp lệ}, khi điều kiện thí nghiệm không được thoả mãn, ví dụ số partition khác cấu hình hoặc sự cố không được kích hoạt đúng lúc. Lượt không hợp lệ được chạy lại, không bao giờ được tính như đã đạt. Bảng~\ref{tab:phases} liệt kê các nhóm thí nghiệm.
+
+\begin{table}[H]
+\centering
+\caption{Các nhóm thí nghiệm.}
+\label{tab:phases}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.6cm}L>{\raggedleft\arraybackslash}p{1.3cm}@{}}
+\toprule
+\textbf{Nhóm} & \textbf{Nội dung} & \textbf{Số lượt} \\
+\midrule
+Đúng đắn & Xử lý toàn bộ dữ liệu, ghi vào cả hai kho, so khớp từng khoá với bộ đối chứng. Chạy thêm cách tính cửa sổ đơn giản và phân tầng trên tập so sánh. & 3 \\
+\addlinespace
+Mở rộng & 1, 2 và 4 worker với độ song song 2, 4 và 8; xử lý toàn bộ dữ liệu đã nằm sẵn trong Kafka; kết quả chỉ được đếm trong job. & 1 + 3 + 3 \\
+\addlinespace
+Tốc độ dữ liệu & Dữ liệu được phát với tốc độ bằng 50\%, 80\% và 100\% năng lực đo được của 4 worker, và 80\% khi có ghi vào ClickHouse. & 4 $\times$ 2 \\
+\addlinespace
+Độ dài cửa sổ & Mỗi lượt chỉ tính một độ dài cửa sổ; dữ liệu và tài nguyên giữ nguyên. & 3 \\
+\addlinespace
+Đích ghi & Cùng một job, lần lượt ghi vào Kafka, Kafka và ClickHouse, Kafka cùng ClickHouse và Iceberg. & 3 \\
+\addlinespace
+Sự cố & Năm kiểu sự cố trên tập lấy mẫu, gây ra ở giây thứ 120, so khớp từng khoá sau khi phục hồi. & 5 $\times$ 2 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Ba tập dữ liệu đầu vào được dùng:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Tập đầy đủ}: toàn bộ 89.228.661 bản ghi, không lấy mẫu.
+    \item \textbf{Tập lấy mẫu}: trải đủ 11 ngày nhưng mỗi phút giữ tối đa 50 bản ghi mỗi loại, còn 2.534.309 bản ghi. Tập này dùng cho thí nghiệm sự cố, vì cần chạy nhiều lượt mà vẫn có đủ các cửa sổ 24 giờ.
+    \item \textbf{Tập so sánh}: 2 ngày đầu, mỗi phút giữ tối đa 10 bản ghi mỗi loại, còn 97.920 bản ghi. Tập này dùng để chạy cách tính cửa sổ đơn giản và phân tầng. Trên tập lấy mẫu 11 ngày, cách đơn giản tạo state lớn tới mức checkpoint đầu tiên không hoàn tất được trong 15 phút và job liên tục khởi động lại.
+\end{itemize}
+
+Nhóm mở rộng chạy 3 lượt lặp cho 2 và 4 worker. Với 1 worker, mỗi lượt kéo dài khoảng 4,4 giờ nên chỉ chạy 1 lượt. Nhóm sự cố phát dữ liệu với tốc độ bằng 10\% năng lực, tức 2.971 bản ghi mỗi giây, để mỗi lượt kết thúc trong khoảng 15 phút.
+
+\section{Các số đo}
+
+Một bộ lấy mẫu truy vấn API giám sát của Flink mỗi 2 giây. Từ các mẫu này và các tệp bằng chứng của mỗi lượt chạy, hệ thống tính các số đo sau.
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Thông lượng toàn lượt}: số bản ghi đầu vào chia cho thời gian từ lúc khởi chạy job tới lúc job kết thúc. Số này đã gồm thời gian khởi động và thời gian ghi những kết quả cuối cùng.
+    \item \textbf{Thông lượng trong phút 5--20}: số bản ghi Flink đọc được từ Kafka trong 15 phút, tính từ phút thứ 5 sau khi job khởi chạy, chia cho 900 giây.
+    \item \textbf{Lag của Kafka}: số bản ghi đã nằm trong topic mà Flink chưa đọc. Báo cáo dùng trung vị, phân vị 95 và giá trị lớn nhất trong khoảng đo.
+    \item \textbf{Mức nghẽn}: số mili giây mỗi giây mà một bước xử lý phải chờ bước sau, lấy giá trị lớn nhất trên mọi bước.
+    \item \textbf{Độ trễ xử lý}: cứ 1.000 bản ghi lấy một mẫu, đo từ lúc bản ghi vào Kafka tới lúc Flink đọc và tới lúc bản ghi đi qua bước khử trùng lặp. Số đo này chỉ có ý nghĩa khi dữ liệu được phát trong lúc job chạy. Khi dữ liệu đã nằm sẵn trong Kafka, giá trị đo được chỉ là thời gian bản ghi nằm chờ, không phải độ trễ.
+    \item \textbf{Độ trễ hiển thị cửa sổ}: với một số khoá được lấy mẫu, đo từ lúc bản ghi cuối cùng của cửa sổ vào Kafka tới lúc truy vấn ClickHouse thấy kết quả của cửa sổ đó. Số đo này gồm cả thời gian chờ cửa sổ đóng, nên nó cho biết kết quả \emph{mới} tới mức nào, không phải độ trễ xử lý.
+    \item \textbf{Tài nguyên}: CPU và bộ nhớ của từng container, kích thước state và thời gian checkpoint của Flink.
+    \item \textbf{Hệ số tăng tốc}: thông lượng trung vị của một cấu hình chia cho thông lượng của cấu hình 1 worker.
+\end{itemize}
+
+\section{Kiểm chứng đúng đắn}
+
+\paragraph{Bộ đối chứng.} DuckDB đọc đúng tệp Parquet đầu vào của lượt chạy, tự khử trùng lặp và tính lại mọi cửa sổ trượt bằng SQL, không dùng bất kỳ đoạn mã nào của Flink. Với mỗi khoá và mỗi phần tử, các lần xuất hiện được gộp thành những đoạn ô 15 phút liên tiếp; từ đó suy ra tập cửa sổ chứa phần tử. Cách tính này chạy được trên toàn bộ dữ liệu và đã được kiểm tra chéo với phép liệt kê từng cửa sổ trên dữ liệu nhỏ.
+
+\paragraph{Hai mức so khớp.}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{So khớp từng khoá}: nối đầy đủ hai phía theo khoá giữa kết quả của bộ đối chứng và kết quả trong ClickHouse, rồi làm lại với snapshot Iceberg. Số đếm phải bằng nhau tuyệt đối, số thực được phép lệch tương đối $10^{-8}$. Không được có khoá nào chỉ xuất hiện ở một phía. Ngoài ra, bảng xếp hạng chủ đề nổi lên tại nhiều thời điểm và các đặc trưng dự báo cũng được so khớp.
+    \item \textbf{So khớp tổng}: với mỗi chỉ số và mỗi độ dài cửa sổ, so số khoá và tổng các cột số. Mức này dùng cho các lượt lặp lại, vì đồ thị job giống hệt lượt đã được so khớp từng khoá.
+\end{itemize}
+
+\section{Gây sự cố và đo thời gian phục hồi}
+\label{sec:fault-method}
+
+Mỗi lượt sự cố chạy trên tập lấy mẫu, phát dữ liệu với tốc độ 2.971 bản ghi mỗi giây, ghi vào ClickHouse và chụp checkpoint mỗi 15 giây. Sự cố được gây ra ở giây thứ 120. Năm kiểu sự cố là:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{TaskManager, checkpoint đang chạy}: xoá ngay lập tức một pod TaskManager trong lúc checkpoint $N$ đang được chụp. Job phải phục hồi từ checkpoint $N-1$.
+    \item \textbf{TaskManager, checkpoint vừa xong}: xoá ngay lập tức một pod TaskManager ngay sau khi checkpoint $N$ hoàn tất.
+    \item \textbf{Consumer của sink}: dừng đột ngột tiến trình đọc topic kết quả và ghi vào ClickHouse; một tiến trình thay thế được khởi động sau 10 giây.
+    \item \textbf{Pod ClickHouse}: xoá ngay lập tức pod ClickHouse; Kubernetes tạo lại pod và gắn lại ổ đĩa cũ.
+    \item \textbf{Kafka broker}: xoá ngay lập tức một pod broker. Mỗi partition còn 2 trên 3 bản sao.
+\end{itemize}
+
+Hệ thống ghi lại các mốc thời gian của từng lượt, và thời gian phục hồi được chia thành ba giai đoạn:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Phát hiện}: từ lúc gây sự cố tới lúc Flink ghi nhận lỗi, hoặc tới lúc consumer thay thế khởi động.
+    \item \textbf{Khôi phục}: tới khi job chạy trở lại từ một checkpoint, hoặc tới khi consumer ghi thành công lô đầu tiên.
+    \item \textbf{Bắt kịp}: tới khi lag trở về dưới ngưỡng và giữ ổn định trong 30 giây. Với sự cố phía Flink, lag là số bản ghi trong Kafka mà Flink chưa đọc; với sự cố phía ClickHouse, lag là số kết quả mà consumer chưa ghi.
+\end{itemize}
+Ngưỡng lag bằng $\max(1{,}5\,b,\ L,\ b+\max(1000, 2r))$, trong đó $b$ là lag trung bình trước sự cố, $L$ là lag lớn nhất trước sự cố và $r$ là tốc độ phát dữ liệu. Ngưỡng này cho phép lag dao động như khi hệ thống chạy bình thường.
+
+Ngoài thời gian, mỗi lượt còn đếm:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{số bản ghi xử lý lại}: khoảng lùi của vị trí đọc nguồn sau khi phục hồi;
+    \item \textbf{số kết quả phát trùng}: số message trên topic kết quả trừ số khoá;
+    \item \textbf{số dòng dư}: số dòng trong ClickHouse trừ số khoá, đo trước khi ClickHouse gộp các dòng trùng;
+    \item \textbf{số kết quả ghi lặp}: số message của topic kết quả được ghi vào ClickHouse nhiều hơn một lần.
+\end{itemize}
+Một lượt sự cố chỉ đạt khi kết quả cuối cùng, sau khi gộp theo khoá, khớp bộ đối chứng. Nếu sự cố không được gây ra đúng thời điểm yêu cầu, ví dụ không có checkpoint nào đang chạy, lượt đó được tính là không hợp lệ và được chạy lại.
+
+\section{Tính tái lập}
+\label{sec:provenance}
+
+Mỗi lần chạy thí nghiệm được gắn một mã định danh, là mã băm của bốn thành phần: tập dữ liệu, mã nguồn, mô hình dự báo và tệp cấu hình. Khi một thành phần thay đổi, mã định danh thay đổi theo. Trong ba ngày chạy trên GKE, cấu hình được điều chỉnh bốn lần: chuyển phép so sánh ba cách tính cửa sổ sang tập so sánh 2 ngày, tăng tốc độ phát của nhóm sự cố lên 10\% năng lực, giảm số lượt lặp với 1 worker xuống 1, và sửa lỗi chương trình điều khiển đọc sai số partition của một topic vừa tạo. Tập dữ liệu, image container, mã của job Flink và bộ đối chứng giữ nguyên qua cả năm mã định danh. Các lượt đã đạt trước mỗi lần điều chỉnh được giữ lại kèm mã định danh tương ứng. Toàn bộ 34 lượt trong báo cáo đều đạt.

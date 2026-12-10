@@ -1,0 +1,336 @@
+\chapter{Kết quả thí nghiệm}
+\label{chap:results}
+
+Toàn bộ 34 lượt chạy đều đạt. Với các nhóm có nhiều lượt lặp, số liệu được trình bày là trung vị, và khoảng trong ngoặc là giá trị nhỏ nhất và lớn nhất.
+
+\section{Đúng đắn}
+\label{sec:res-correct}
+
+\paragraph{Lượt chạy trên toàn bộ dữ liệu.} Toàn bộ 89.228.661 bản ghi đi qua đầy đủ đường xử lý: Flink, topic kết quả trên Kafka, rồi ClickHouse và Iceberg. Với 4 worker, Flink xử lý xong sau 51,2 phút; hai kho ghi xong sau 65 phút. Kết quả kiểm chứng:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{ClickHouse và Iceberg}: cả hai kho chứa đúng 123.205.132 khoá kết quả, khớp bộ đối chứng ở từng khoá. Không có khoá thiếu, khoá thừa hay khoá lặp.
+    \item \textbf{Bảng xếp hạng chủ đề nổi lên} lấy từ ClickHouse khớp với cách tính độc lập trên DuckDB tại mọi thời điểm được kiểm tra.
+    \item \textbf{Đặc trưng dự báo}: 12.369 dòng đặc trưng và 3.168 tín hiệu tính trong Flink khớp với cách tính bằng SQL, không có khác biệt.
+    \item \textbf{Số lượng}: số message trên topic kết quả, số dòng trong ClickHouse, số khoá và số message đã ghi đều bằng 123.205.132; không message nào bị ghi hai lần.
+\end{itemize}
+
+\paragraph{Ba cách tính cửa sổ.} Trên tập so sánh gồm 97.920 bản ghi, cả cách đơn giản và cách phân tầng đều cho đúng 1.252.042 khoá kết quả và khớp bộ đối chứng. Cách tăng dần đã được kiểm chứng trên toàn bộ dữ liệu ở lượt trên. Chi phí của ba cách rất khác nhau:
+\begin{itemize}[leftmargin=*]
+    \item Cách đơn giản chỉ đạt 61 bản ghi/s; mỗi checkpoint mất trung vị 354 giây, chậm nhất 1.232 giây; state lớn nhất 1,36~GB.
+    \item Cách phân tầng đạt 372 bản ghi/s; checkpoint trung vị 122 giây; state lớn nhất 0,78~GB.
+    \item Cách tăng dần xử lý toàn bộ dữ liệu, gấp 900 lần tập so sánh, với khoảng 26.000 bản ghi/s và checkpoint trung vị 23 giây.
+\end{itemize}
+Như vậy, với cửa sổ 24 giờ trượt 15 phút, việc chép mỗi phần tử vào 96 cửa sổ là nút thắt chính, và cách tăng dần loại bỏ được nút thắt đó.
+
+\paragraph{Lớp Gold.} Bốn bảng Gold được sinh từ lượt chạy trên toàn bộ dữ liệu và được ghi vào cả Iceberg lẫn ClickHouse. Số dòng ở hai nơi bằng nhau (Bảng~\ref{tab:gold}).
+
+\begin{table}[H]
+\centering
+\caption{Các bảng Gold.}
+\label{tab:gold}
+\small
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{@{}lrrrc@{}}
+\toprule
+\textbf{Bảng} & \textbf{Số dòng} & \textbf{ClickHouse} & \textbf{Iceberg} & \textbf{Kết quả} \\
+\midrule
+\tbl{gold}
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\section{Khả năng mở rộng}
+\label{sec:res-scale}
+
+Ba nhóm cấu hình xử lý cùng 89,2 triệu bản ghi đã nằm sẵn trong Kafka với 1, 2 và 4 worker. Mỗi worker là một TaskManager chạy trên một máy \code{e2-standard-4} riêng, độ song song bằng hai lần số worker. Kết quả chỉ được đếm trong job, để thông lượng đo được là của riêng Flink.
+
+\begin{table}[H]
+\centering
+\caption{Thông lượng theo số worker. CPU là số lõi trung bình mỗi TaskManager sử dụng.}
+\label{tab:scale}
+\small
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{@{}ccclccc@{}}
+\toprule
+\textbf{Worker} & \textbf{Độ song song} & \textbf{Số lượt} & \textbf{Thông lượng (bản ghi/s)} & \textbf{Tăng tốc} & \textbf{Thời gian (phút)} & \textbf{CPU} \\
+\midrule
+\tbl{scale}
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{fig_scale.png}
+    \caption{Trái: thông lượng tính trên toàn lượt chạy theo số worker, thanh lỗi là giá trị nhỏ nhất và lớn nhất. Phải: hệ số tăng tốc so với 1 worker trên cùng một đoạn dữ liệu.}
+    \label{fig:scale}
+\end{figure}
+
+Thông lượng tăng 2,46 lần với 2 worker và 5,28 lần với 4 worker, và thời gian xử lý toàn bộ dữ liệu giảm từ 264 phút xuống 107 và 50 phút (Bảng~\ref{tab:scale}). Ba lượt lặp với cùng cấu hình chênh nhau không quá 3,5\%.
+
+Tốc độ xử lý không đều trên toàn bộ dữ liệu (Hình~\ref{fig:progress}). Ở mọi cấu hình, 10 triệu bản ghi đầu được xử lý nhanh gấp 1,7--2,2 lần đoạn từ 40 đến 60 triệu, vì tỷ lệ giữa giao dịch và bài báo GKG thay đổi theo thời gian, và state lớn dần trong quá trình chạy. Do đó, so sánh thông lượng của hai cấu hình chỉ công bằng khi cả hai cùng xử lý một đoạn dữ liệu. Bảng~\ref{tab:segments} chia dữ liệu thành sáu đoạn theo thứ tự đọc và tính thông lượng của từng cấu hình trên từng đoạn.
+
+\begin{table}[H]
+\centering
+\caption{Thông lượng trung vị (bản ghi/s) trên cùng một đoạn dữ liệu. Lượt thứ ba với 4 worker thiếu số đo vị trí đọc của 8 trên 16 partition nên không được dùng ở bảng này.}
+\label{tab:segments}
+\small
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Đoạn (triệu bản ghi)} & \textbf{1 worker} & \textbf{2 worker} & \textbf{4 worker} & \textbf{Tăng tốc, 2 worker} & \textbf{Tăng tốc, 4 worker} \\
+\midrule
+\tbl{segments}
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{fig_progress.png}
+    \caption{Số bản ghi đã đọc theo thời gian, mỗi cấu hình một lượt đại diện. Độ dốc của đường là thông lượng tại thời điểm đó.}
+    \label{fig:progress}
+\end{figure}
+
+Nhận xét:
+\begin{itemize}[leftmargin=*]
+    \item Trên cùng một đoạn dữ liệu, hệ số tăng tốc là 2,2--2,6 với 2 worker và 4,3--5,8 với 4 worker, tức là cao hơn mức tuyến tính ở mọi đoạn.
+    \item CPU mỗi TaskManager gần như không đổi, 3,2--3,4 lõi trong số 4 lõi của máy, nên mức vượt tuyến tính không đến từ việc dùng nhiều CPU hơn mà từ việc mỗi lõi làm được nhiều việc hơn. Nguyên nhân hợp lý nhất là bộ nhớ dành cho state. Với 1 worker, toàn bộ state, trung vị 3,6~GB và lớn nhất 5,0~GB, dồn vào một TaskManager chỉ có khoảng 4~GB bộ nhớ đệm cho RocksDB, nên nhiều lần đọc state phải xuống đĩa. Với 4 worker, mỗi TaskManager giữ khoảng một phần tư state, nên phần state hay dùng nằm gọn trong bộ nhớ. Hệ số tăng tốc của 4 worker tăng dần từ 4,3 ở đoạn đầu lên 5,3--5,8 ở các đoạn sau, khi state đã lớn, phù hợp với cách giải thích này.
+    \item Kafka không phải nút thắt: các broker chỉ dùng khoảng 0,06 lõi khi phục vụ việc đọc.
+\end{itemize}
+
+\section{Độ trễ theo tốc độ dữ liệu đến}
+\label{sec:res-rate}
+
+Trong nhóm này, toàn bộ 89,2 triệu bản ghi được phát vào Kafka với tốc độ cố định bằng 50\%, 80\% và 100\% thông lượng đo được của 4 worker (29.713 bản ghi/s), trong khi Flink đọc và xử lý song song. Đây là kịch bản gần với vận hành thực tế nhất (Bảng~\ref{tab:rate}, Hình~\ref{fig:rate}).
+
+\begin{table}[H]
+\centering
+\caption{Lag và độ trễ theo tốc độ phát (4 worker, trung vị 2 lượt). Độ trễ tính từ lúc bản ghi vào Kafka tới lúc xử lý xong.}
+\label{tab:rate}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+\textbf{Tốc độ phát} & \textbf{Phát (bản ghi/s)} & \textbf{Xử lý (bản ghi/s)} & \textbf{Lag p95} & \textbf{Lag lớn nhất} & \textbf{p50 (giây)} & \textbf{p95 (giây)} & \textbf{p99 (giây)} & \textbf{Nghẽn (ms/s)} \\
+\midrule
+\tbl{rate}
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{fig_rate.png}
+    \caption{Lag p95 và độ trễ theo tốc độ phát, trục tung theo thang log.}
+    \label{fig:rate}
+\end{figure}
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{50\%}: hệ thống theo kịp hoàn toàn. Lag p95 bằng 0; một nửa số bản ghi được xử lý xong trong 70~ms và 99\% trong 4,0 giây. Mức nghẽn lớn nhất chỉ 74~ms mỗi giây.
+    \item \textbf{80\%}: Flink vẫn xử lý kịp tốc độ phát, nhưng các đoạn có nhiều bài báo GKG tạo ra những đợt lag ngắn, cao nhất khoảng 63 nghìn bản ghi. Độ trễ trung vị vẫn thấp, 0,12 giây, nhưng p99 tăng lên 36,7 giây. Khi job ghi thêm vào ClickHouse, p99 tăng tiếp lên 62,9 giây, vì việc chuyển kết quả thành JSON và ghi vào Kafka dùng thêm CPU của worker.
+    \item \textbf{100\%}: tốc độ phát vượt khả năng xử lý bền vững, khoảng 25.460 bản ghi/s. Flink bị nghẽn gần như liên tục, 766~ms mỗi giây; lag p95 lên 3,05 triệu bản ghi; độ trễ trung vị lên 88 giây và p99 lên 183 giây.
+\end{itemize}
+Như vậy, để 99\% bản ghi được xử lý trong vòng vài giây, cụm 4 worker nên chạy ở khoảng một nửa công suất. Ở mức 80\%, lag không tăng dần theo thời gian nên hệ thống vẫn ổn định, nhưng một phần nhỏ bản ghi phải chờ vài chục giây. Vì GDELT chỉ cập nhật 15 phút một lần, độ trễ này vẫn nhỏ so với nhịp cập nhật của dữ liệu.
+
+\section{Độ dài cửa sổ}
+\label{sec:res-windows}
+
+Bảng~\ref{tab:windows} và Hình~\ref{fig:windows} so sánh các lượt chỉ tính một độ dài cửa sổ với cấu hình tính đủ ba độ dài, trên cùng dữ liệu và cùng 4 worker.
+
+\begin{table}[H]
+\centering
+\caption{Chi phí theo độ dài cửa sổ (4 worker, toàn bộ dữ liệu, kết quả chỉ được đếm trong job).}
+\label{tab:windows}
+\footnotesize
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{Cửa sổ (phút)} & \textbf{Phút 5--20 (bản ghi/s)} & \textbf{Toàn lượt (bản ghi/s)} & \textbf{Thời gian (phút)} & \textbf{State p50 (GB)} & \textbf{State lớn nhất (GB)} & \textbf{Checkpoint p50 (giây)} \\
+\midrule
+\tbl{windows}
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{fig_windows.png}
+    \caption{Thông lượng, kích thước state và thời gian checkpoint theo độ dài cửa sổ.}
+    \label{fig:windows}
+\end{figure}
+
+\begin{itemize}[leftmargin=*]
+    \item Từ 15 lên 60 phút, chi phí gần như không đổi: thông lượng giảm 4\%, state bằng nhau. Với cách tính tăng dần, state phụ thuộc vào số phần tử khác nhau trong cửa sổ chứ không phụ thuộc vào số cửa sổ chồng nhau, và trong một giờ chưa xuất hiện nhiều phần tử mới.
+    \item Cửa sổ 24 giờ làm thông lượng giảm 21\%, state tăng 1,7 lần từ 1,9 lên 3,2~GB, và checkpoint chậm gần gấp đôi từ 16 lên 29 giây. Mỗi phần tử phải được theo dõi qua 96 ô thay vì 4 ô, và số khoá kết quả tăng mạnh: chỉ số thực thể có 72,9 triệu khoá ở cửa sổ 24 giờ, so với 1,8 triệu ở cửa sổ 15 phút.
+    \item Tính đồng thời cả ba độ dài làm thông lượng giảm khoảng một nửa so với chỉ tính cửa sổ 15 phút. Chi phí chủ yếu nằm ở số dòng kết quả, 123 triệu dòng, và ở việc phải cộng dồn riêng cho từng độ dài. State chỉ lớn hơn một chút so với riêng cửa sổ 24 giờ, vì danh sách các ô mà mỗi phần tử xuất hiện được dùng chung cho cả ba độ dài.
+\end{itemize}
+
+\section{Chi phí ghi kết quả}
+\label{sec:res-sinks}
+
+\begin{table}[H]
+\centering
+\caption{Cùng một job với các đích ghi khác nhau (4 worker, toàn bộ dữ liệu). Cột \emph{Xử lý} là thời gian Flink chạy; cột \emph{Tổng} là thời gian tới khi kết quả được ghi xong vào mọi kho.}
+\label{tab:sinks}
+\footnotesize
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{@{}lrrrrc@{}}
+\toprule
+\textbf{Đích ghi} & \textbf{Toàn lượt (bản ghi/s)} & \textbf{Phút 5--20 (bản ghi/s)} & \textbf{Xử lý (phút)} & \textbf{Tổng (phút)} & \textbf{Kết quả} \\
+\midrule
+\tbl{sinks}
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+Thông lượng của Flink gần như không đổi giữa bốn cấu hình; mức chênh dưới 2\% nằm trong dao động giữa các lượt lặp. Lý do là việc ghi vào ClickHouse và Iceberg được tách khỏi job qua topic kết quả trên Kafka. Chi phí của các kho thể hiện ở thời gian tới khi kết quả được ghi đầy đủ. Khi chỉ ghi vào Kafka, thời gian tổng chỉ dài hơn thời gian xử lý khoảng 1 phút, là lúc dừng job và thu thập số liệu. Khi có ClickHouse, consumer cần thêm khoảng 11 phút sau khi Flink xong để ghi hết 123 triệu dòng. Thêm Iceberg hầu như không kéo dài thời gian, vì consumer của Iceberg chạy song song với consumer của ClickHouse. Điều này khẳng định thiết kế ở Mục~\ref{sec:sinks}: một kho ghi chậm không làm chậm Flink, mà chỉ làm consumer của kho đó bị trễ.
+
+\section{Chịu lỗi}
+\label{sec:res-faults}
+
+Bảng~\ref{tab:faults} liệt kê kết quả từng lượt gây sự cố. Hình~\ref{fig:faults} chia thời gian phục hồi thành ba giai đoạn, và Hình~\ref{fig:faultlag} cho thấy diễn biến lag quanh thời điểm xảy ra sự cố.
+
+\begin{table}[H]
+\centering
+\caption{Mười lượt gây sự cố trên tập lấy mẫu, phát 2.971 bản ghi/s, ghi vào ClickHouse. Thời gian tính bằng giây. Cột \emph{Khớp} cho biết kết quả cuối cùng có khớp bộ đối chứng hay không.}
+\label{tab:faults}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{@{}lcrrrrrrrrc@{}}
+\toprule
+\textbf{Sự cố} & \textbf{Lần} & \textbf{Phát hiện} & \textbf{Khôi phục} & \textbf{Bắt kịp} & \textbf{Tổng} & \textbf{Xử lý lại} & \textbf{Phát trùng} & \textbf{Dòng dư} & \textbf{Ghi lặp} & \textbf{Khớp} \\
+\midrule
+\tbl{faults}
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{fig_faults.png}
+    \caption{Thời gian phục hồi theo loại sự cố (trung vị 2 lượt), gồm ba giai đoạn phát hiện, khôi phục và bắt kịp.}
+    \label{fig:faults}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{fig_fault_lag.png}
+    \caption{Lag quanh thời điểm gây sự cố (đường đỏ đứt nét) ở ba lượt đại diện; vùng tô là khoảng thời gian phục hồi.}
+    \label{fig:faultlag}
+\end{figure}
+
+\paragraph{Mất TaskManager.} JobManager phát hiện mất TaskManager sau 0,4--0,6 giây. Kubernetes tạo TaskManager mới trên máy vừa trống, và job chạy lại từ checkpoint gần nhất sau khoảng 18--21 giây. Phần lớn thời gian này dành cho việc tạo pod, khởi động máy ảo Java và tải state từ MinIO. Hai trường hợp cho thấy rõ vai trò của checkpoint:
+\begin{itemize}[leftmargin=*]
+    \item \emph{Checkpoint vừa xong}: job phục hồi từ chính checkpoint vừa hoàn tất, nên vị trí đọc nguồn không lùi và không bản ghi nào phải xử lý lại. Tuy vậy, topic kết quả vẫn có 43--67 nghìn message trùng. Đó là những kết quả được ghi sau checkpoint và trước lúc sự cố xảy ra; sau khi phục hồi, Flink ghi chúng lại lần nữa.
+    \item \emph{Checkpoint đang chạy}: checkpoint dở dang bị huỷ, job phục hồi từ checkpoint trước đó. Vị trí đọc nguồn lùi 59--128 nghìn bản ghi, và số bản ghi này được xử lý lại. Số message trùng tăng lên khoảng 268 nghìn.
+\end{itemize}
+Trong cả hai trường hợp, state của Flink không đếm trùng bản ghi nào, nên kết quả khớp bộ đối chứng. Các message trùng tạo ra tới khoảng 193 nghìn dòng dư trong ClickHouse trước khi được gộp, nhưng truy vấn với \code{FINAL} chỉ thấy một dòng cho mỗi khoá.
+
+\paragraph{Mất consumer của ClickHouse.} Consumer thay thế khởi động sau 10 giây theo cấu hình. Nó cần khoảng 38 giây để tham gia consumer group và ghi lô đầu tiên, rồi thêm 47--57 giây để ghi hết khoảng 817 nghìn message đã dồn lại. Flink không bị ảnh hưởng: vị trí đọc nguồn không lùi và không có message trùng. Ở cả hai lượt, consumer bị dừng sau khi đã lưu vị trí đọc của lô cuối, nên không có message nào bị ghi lặp.
+
+\paragraph{Mất pod ClickHouse.} Đây là sự cố tốn thời gian nhất, tổng cộng 289--313 giây. Trong đó, 141--143 giây là thời gian từ lúc pod bị xoá tới khi consumer ghi được trở lại, gồm việc Kubernetes tạo lại pod, gắn lại ổ đĩa, khởi động ClickHouse và consumer kết nối lại. Thêm 146--172 giây để consumer ghi hết khoảng 2,47 triệu message đã dồn lại (Hình~\ref{fig:faultlag}). Ở lần thứ hai, 60.000 message đã được ClickHouse nhận nhưng consumer chưa kịp lưu vị trí đọc, nên chúng được ghi lại sau khi phục hồi. Kết quả vẫn đúng, vì các dòng ghi lặp có cùng khoá và cùng phiên bản.
+
+\paragraph{Mất một broker Kafka.} Sự cố này gần như không ảnh hưởng tới hệ thống: phục hồi trong 1,3--1,5 giây, không có bản ghi xử lý lại và không có message trùng. Vai trò leader của các partition chuyển sang bản sao còn lại, và vì mỗi lần ghi chỉ cần 2 bản sao xác nhận nên việc ghi vẫn tiếp tục. Job Flink không phải khởi động lại, nên không có giai đoạn phát hiện.
+
+\paragraph{Tổng kết.} Kết quả thực nghiệm khớp với thiết kế ở Mục~\ref{sec:sinks}:
+\begin{enumerate}[leftmargin=*]
+    \item State của Flink được tính đúng một lần: sau khi phục hồi, tới 128 nghìn bản ghi được xử lý lại nhưng không bản ghi nào bị đếm hai lần.
+    \item Topic kết quả có thể chứa bản lặp: tới 268 nghìn message trùng sau khi mất TaskManager.
+    \item Kho dữ liệu có thể nhận bản lặp: 60 nghìn message được ghi lại sau khi mất pod ClickHouse.
+    \item Sau khi gộp theo khoá và phiên bản, kết quả không thiếu và không trùng: cả 10 lượt đều khớp bộ đối chứng trên toàn bộ 14.233.777 khoá của tập lấy mẫu.
+\end{enumerate}
+
+\section{Kết quả phân tích và dashboard}
+\label{sec:res-analytics}
+
+\paragraph{Chủ đề nổi lên.} Bảng~\ref{tab:emerging} liệt kê hai chủ đề đứng đầu theo hàm tra cứu chủ đề nổi lên với cửa sổ 60 phút kết thúc lúc 12:00 UTC mỗi ngày, bắt đầu từ ngày thứ ba, khi đường cơ sở đã có đủ lịch sử. Số cửa sổ lịch sử tăng từ 236 lên 1.004 theo thời gian.
+
+\begin{table}[H]
+\centering
+\caption{Hai chủ đề GKG có mức bùng nổ cao nhất, cửa sổ 60 phút kết thúc lúc 12:00 UTC mỗi ngày. Tỷ trọng và trung bình lịch sử tính theo \%.}
+\label{tab:emerging}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+\textbf{Ngày} & \textbf{Chủ đề} & \textbf{Số bài} & \textbf{Số nguồn} & \textbf{Tỷ trọng} & \textbf{Trung bình lịch sử} & \textbf{Điểm bùng nổ} & \textbf{Hệ số tăng} \\
+\midrule
+\tbl{emerging}
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{itemize}[leftmargin=*]
+    \item Các chủ đề có hệ số tăng cao, từ 50 tới hơn 200 lần, thường là chủ đề hiếm bỗng xuất hiện trong vài chục bài cùng lúc. Ví dụ, ngày 11/06, chủ đề bom ống xuất hiện trong 42 bài từ 41 nguồn, gấp 82 lần mức trung bình.
+    \item Ngày 10/06, chủ đề \code{TAX\_FNCACT\_ASSESSORS} có 56 bài nhưng chỉ từ 3 nguồn, nhiều khả năng là cùng một nội dung được đăng lại nhiều lần. Cột số nguồn giúp người dùng nhận ra những trường hợp như vậy.
+\end{itemize}
+Hàm này cũng trả lời được với cửa sổ 15 phút và 24 giờ.
+
+\paragraph{Dashboard.} Grafana có bốn dashboard, đọc trực tiếp từ ClickHouse và Prometheus:
+\begin{itemize}[leftmargin=*]
+    \item \emph{Tin tức toàn cầu} (Hình~\ref{fig:dash-global}): số sự kiện theo quốc gia, phân bố loại sự kiện, chủ đề và số nguồn, thực thể, mức độ chú ý của truyền thông, phân bố địa lý theo ô 5 độ và bảng mức bùng nổ.
+    \item \emph{Thị trường}: nến giá một phút của ba cặp tiền.
+    \item \emph{Hệ thống} (Hình~\ref{fig:dash-system}): thông lượng từng TaskManager, lag của Kafka, mức nghẽn, checkpoint, số lần khởi động lại, CPU, bộ nhớ và số dòng ClickHouse ghi mỗi giây.
+    \item \emph{Thí nghiệm} (Hình~\ref{fig:dash-bench}): số khoá, số dòng và số message ghi lặp của từng lượt chạy.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{shot_global.png}
+    \caption{Dashboard tin tức toàn cầu với kết quả của lượt chạy trên toàn bộ dữ liệu, cửa sổ 60 phút.}
+    \label{fig:dash-global}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{shot_system_rate80ch.png}
+    \caption{Dashboard hệ thống khi phát dữ liệu ở 80\% năng lực và ghi vào ClickHouse: mỗi TaskManager xử lý khoảng 6.000 bản ghi/s, lag tăng ở hai đoạn dữ liệu nặng, checkpoint mất 10--35 giây, ClickHouse ghi khoảng 65.000 dòng/s.}
+    \label{fig:dash-system}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{shot_benchmark.png}
+    \caption{Dashboard thí nghiệm cho lượt chạy trên toàn bộ dữ liệu: số khoá theo chỉ số và cửa sổ, số dòng bằng số khoá, và 123.205.132 message được ghi đúng một lần.}
+    \label{fig:dash-bench}
+\end{figure}
+
+\section{Dự báo biến động giá từ tin tức}
+\label{sec:res-research}
+
+Phần này kiểm tra xem các đặc trưng tin tức, gồm số bài, mức bùng nổ, sắc thái và mức độ liên quan tới từng đồng tiền, có giúp dự báo lợi suất logarit trong 15 và 60 phút tới của BTC, ETH và SOL hay không.
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Mô hình}: hồi quy Ridge~\cite{hoerl1970ridge} với bốn biến thể: M0 luôn dự báo 0, M1 chỉ dùng đặc trưng thị trường, M2 chỉ dùng đặc trưng tin tức, M3 dùng cả hai.
+    \item \textbf{Chia dữ liệu} theo ngày: huấn luyện từ 01/06 đến 06/06, chọn tham số trên 07--08/06, đánh giá trên 09--11/06. Các mẫu nằm sát ranh giới giữa hai tập, trong phạm vi bằng khoảng dự báo, bị loại bỏ để thông tin của tập sau không lọt vào tập trước~\cite{lopezdeprado2018}.
+    \item \textbf{Tránh dùng thông tin tương lai}: bộ chuẩn hoá chỉ học trên tập huấn luyện; hệ số phạt được chọn trên tập kiểm định. Đặc trưng chỉ dùng tin tức đã có sẵn và nến giá đã đóng.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Sai số tuyệt đối trung bình của lợi suất logarit trên tập đánh giá (đơn vị $10^{-4}$) và tỷ lệ dự báo đúng chiều (\%).}
+\label{tab:research}
+\footnotesize
+\begin{tabular}{@{}llrrrrrrr@{}}
+\toprule
+& & \multicolumn{4}{c}{\textbf{Sai số ($\times 10^{-4}$)}} & \multicolumn{3}{c}{\textbf{Đúng chiều (\%)}} \\
+\cmidrule(lr){3-6}\cmidrule(lr){7-9}
+\textbf{Phút} & \textbf{Đồng tiền} & \textbf{M0} & \textbf{M1} & \textbf{M2} & \textbf{M3} & \textbf{M1} & \textbf{M2} & \textbf{M3} \\
+\midrule
+\tbl{research}
+\bottomrule
+\end{tabular}
+\end{table}
+
+Kết quả là âm tính. M0 có sai số thấp nhất ở năm trên sáu trường hợp; trường hợp còn lại là SOL với khoảng 15 phút, M1 thấp hơn M0 chưa tới 0,2\%. Tỷ lệ dự báo đúng chiều dao động quanh 50\%, và hệ số tương quan hạng Spearman giữa dự báo và lợi suất thực nằm trong khoảng $-0{,}16$ đến $0{,}06$. Không dự báo nào vượt được chi phí giao dịch giả định 0,1\% mỗi chiều, nên mô phỏng giao dịch không mở vị thế nào. Với 11 ngày dữ liệu và tin tức cập nhật 15 phút một lần, kết quả này không bất ngờ: tin tức trong bộ dữ liệu không cho thấy khả năng dự báo biến động giá ngắn hạn. Phần này vẫn có giá trị về mặt hệ thống: đặc trưng tính trực tuyến trong Flink khớp hoàn toàn với cách tính bằng SQL, cho thấy đường xử lý đặc trưng không dùng nhầm thông tin tương lai và cho kết quả tất định.

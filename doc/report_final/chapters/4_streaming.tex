@@ -1,0 +1,79 @@
+\chapter{Thiết kế xử lý luồng}
+\label{chap:stream}
+
+\section{Quy ước về thời gian}
+
+Muốn dùng dữ liệu lịch sử như một luồng thật, mọi thành phần phải thống nhất bản ghi nào \emph{có sẵn} vào lúc nào. FinStream phân biệt bốn mốc thời gian của mỗi bản ghi:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Thời điểm sự kiện}. Với tin tức, đây là mốc của lát 15 phút ghi trong tên tệp GDELT. Trường ngày của bảng Events có thể chỉ một ngày rất cũ, nên không được dùng để sắp thứ tự; giá trị gốc vẫn được giữ lại trong một cột riêng. Với giao dịch, đây là thời điểm khớp lệnh, tính bằng micro giây.
+    \item \textbf{Thời điểm có sẵn}. Với tin tức, giá trị này bằng mốc của tệp cộng 15 phút, vì tệp của một lát chỉ được công bố sau khi lát đó kết thúc. Đây là giả định thận trọng của nhóm, không phải độ trễ công bố đo được. Với giao dịch, giá trị này bằng thời điểm khớp lệnh.
+    \item \textbf{Thời điểm vào Kafka}, do Kafka gán khi bản ghi được ghi vào topic.
+    \item \textbf{Thời điểm Flink đọc} và \textbf{thời điểm xử lý xong}.
+\end{itemize}
+
+Bộ phát lại sắp xếp các bản ghi theo thời điểm có sẵn, rồi theo loại và mã bản ghi, nên thứ tự phát luôn cố định. Bản ghi được chia vào partition theo mã băm SHA-256 của cặp loại và mã bản ghi, nên mọi bản lặp của cùng một bản ghi luôn rơi vào cùng một partition.
+
+Flink~\cite{carbone2015flink} tính toán theo thời điểm sự kiện, dựa trên mô hình watermark~\cite{akidau2015dataflow}. Watermark được sinh riêng cho từng partition của Kafka và cho phép bản ghi đến lệch thứ tự tối đa 20 phút. Một partition không có dữ liệu mới quá 60 giây sẽ được tạm bỏ qua khi tính watermark chung, để không chặn tiến độ của cả job. Bản ghi đến sau khi cửa sổ của nó đã đóng được ghi sang một topic riêng và được đếm, không bị bỏ đi mà không ai biết. Khi đọc hết dữ liệu, Flink phát watermark cuối cùng để đóng mọi cửa sổ, nhưng không tạo những cửa sổ kết thúc sau mốc cuối của dữ liệu, vì các cửa sổ đó chưa có đủ dữ liệu.
+
+\section{Các bước xử lý trong Flink}
+
+Job Flink gồm các bước sau.
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Đọc nguồn}: đọc từng partition của Kafka từ offset bắt đầu tới offset dừng đã tính trước.
+    \item \textbf{Khử trùng lặp}: gom theo cặp loại và mã bản ghi, ghi nhớ trong state những bản ghi đã gặp. Mỗi mục được giữ 49 giờ theo thời điểm sự kiện, dài hơn cửa sổ lớn nhất là 24 giờ cộng độ lệch cho phép.
+    \item \textbf{Tách chỉ số}: mỗi bản ghi tin tức được tách thành các bộ ba gồm tên chỉ số, giá trị chiều và phần tử cần đếm:
+    \begin{itemize}
+        \item Events: theo quốc gia, theo loại sự kiện CAMEO, theo ô lưới địa lý 5 độ và theo tên bên tham gia; phần tử cần đếm là mã sự kiện.
+        \item Mentions: số lần nhắc và số nguồn nhắc tới mỗi sự kiện; phần tử cần đếm là lần nhắc hoặc bài báo.
+        \item GKG: số bài báo, số bài theo chủ đề và theo thực thể; phần tử cần đếm là đường dẫn bài báo.
+    \end{itemize}
+    Ngoài ra, nguồn tin của mỗi bài cũng được đếm để biết mỗi chỉ số được bao nhiêu nguồn khác nhau đưa tin.
+    \item \textbf{Tính cửa sổ} 15 phút, 60 phút và 24 giờ, trượt mỗi 15 phút (Mục~\ref{sec:windows}). Các chỉ số về nguồn tin chỉ dùng cửa sổ 15 và 60 phút để giới hạn kích thước kết quả.
+    \item \textbf{Nến giá một phút} cho từng cặp tiền, gồm giá mở cửa, cao nhất, thấp nhất, đóng cửa và khối lượng. Giá mở và giá đóng được chọn theo thời điểm khớp lệnh rồi theo mã giao dịch, nên kết quả không đổi kể cả khi nhiều giao dịch có cùng thời điểm.
+    \item \textbf{Đặc trưng dự báo}: mỗi 15 phút, job tạo một dòng đặc trưng cho mỗi cặp tiền và áp dụng một mô hình hồi quy đã huấn luyện từ trước (Mục~\ref{sec:res-research}).
+    \item \textbf{Ghi kết quả}: kết quả được chuyển thành JSON và ghi vào topic kết quả trên Kafka. Riêng khi đo thông lượng thuần của Flink, kết quả chỉ được đếm ngay trong job mà không ghi ra ngoài.
+\end{enumerate}
+
+\section{Cửa sổ trượt chính xác}
+\label{sec:windows}
+
+Mọi chỉ số tin tức đều là \emph{số phần tử khác nhau}: số sự kiện khác nhau theo quốc gia, số bài báo khác nhau theo chủ đề, số nguồn khác nhau, v.v. Cửa sổ 24 giờ trượt mỗi 15 phút nghĩa là tại mỗi thời điểm có 96 cửa sổ chồng lên nhau. Nếu mỗi cửa sổ giữ riêng tập phần tử của mình thì mỗi phần tử bị chép vào 96 tập. Nhóm cài đặt ba cách tính cho cùng một kết quả để so sánh:
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Cách đơn giản}: dùng cửa sổ trượt có sẵn của Flink, mỗi cửa sổ giữ tập mã phần tử và tập nguồn. Kích thước state tỷ lệ với số phần tử nhân số cửa sổ chồng nhau.
+    \item \textbf{Cách phân tầng}: trước hết tính tập phần tử của từng ô 15 phút, sau đó hợp 4 ô thành cửa sổ 60 phút và 96 ô thành cửa sổ 24 giờ.
+    \item \textbf{Cách tăng dần}, được dùng mặc định. Đánh số các ô 15 phút liên tiếp. Một phần tử xuất hiện ở ô $i$ sẽ thuộc mọi cửa sổ có ô kết thúc $e$ thoả $i+1 \le e \le i+S$, với $S$ là số ô của cửa sổ. Bước thứ nhất ghi nhớ, cho mỗi bộ ba chỉ số, giá trị chiều và phần tử, các ô mà phần tử đã xuất hiện. Khi phần tử xuất hiện ở một ô mới, bước này chỉ phát ra đoạn các cửa sổ \emph{chưa} chứa phần tử đó, dưới dạng một cặp $+1$ ở đầu đoạn và $-1$ sau cuối đoạn. Bước thứ hai cộng dồn các giá trị này theo thứ tự ô và phát ra kết quả của một cửa sổ khi watermark vượt qua điểm kết thúc của cửa sổ đó.
+\end{itemize}
+
+Với cách tăng dần, state chỉ tỷ lệ với số phần tử khác nhau trong cửa sổ lớn nhất, không bị nhân lên theo 96 cửa sổ chồng nhau. Kết quả trùng khớp với cách đơn giản, và một cửa sổ đã đóng không bao giờ bị sửa lại. Cả ba cách đều được kiểm tra với phép liệt kê vét cạn trên dữ liệu nhỏ và được so khớp với bộ đối chứng trên dữ liệu thật (Mục~\ref{sec:res-correct}). Hệ thống không dùng cấu trúc đếm xấp xỉ, nên mọi số đếm trong báo cáo đều là số chính xác.
+
+\section{Các phép phân tích}
+\label{sec:analytics}
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Số sự kiện theo quốc gia và thời gian}: số sự kiện khác nhau theo mã quốc gia trong từng cửa sổ.
+    \item \textbf{Phân bố loại sự kiện}: số sự kiện khác nhau theo 20 nhóm gốc của bộ mã CAMEO.
+    \item \textbf{Chủ đề và thực thể nổi bật}: số bài báo khác nhau theo chủ đề và theo tổ chức hoặc nhân vật, kèm số nguồn khác nhau.
+    \item \textbf{Mức độ chú ý của truyền thông}: số lần nhắc, số bài báo và số nguồn nhắc tới mỗi sự kiện theo thời gian.
+    \item \textbf{Mức tập trung địa lý}: số sự kiện theo ô lưới 5 độ, số sự kiện thiếu toạ độ, và chỉ số Herfindahl--Hirschman theo quốc gia $\mathrm{HHI}_t=\sum_c (n_{c,t}/N_t)^2$, trong đó $n_{c,t}$ là số sự kiện của quốc gia $c$ và $N_t$ là tổng số sự kiện trong cửa sổ $t$. Chỉ số càng gần 1 thì tin tức càng dồn vào ít quốc gia.
+    \item \textbf{Mức bùng nổ so với lịch sử}. Với chủ đề $c$ ở cửa sổ $t$, gọi $N(c,t)$ là số bài báo khác nhau nhắc tới chủ đề và $N_{\text{all}}(t)$ là tổng số bài báo trong cửa sổ. Đặt
+    \[
+        q(c,t)=\frac{N(c,t)}{\max(1,N_{\text{all}}(t))},\qquad
+        B(c,t)=\frac{q(c,t)-\mu(c,t)}{\sigma(c,t)+\varepsilon},
+    \]
+    trong đó $\mu$ và $\sigma$ là trung bình và độ lệch chuẩn của $q$ trên mọi cửa sổ cùng độ dài đã kết thúc trước $t$, tính từ đầu dữ liệu; cửa sổ không có chủ đề được tính là $q=0$; $\varepsilon$ là một hằng số nhỏ tránh chia cho 0. Đường cơ sở này chỉ dùng dữ liệu quá khứ và được tích luỹ dần theo thời gian. Một chủ đề chỉ được xếp hạng khi đã có ít nhất 8 cửa sổ lịch sử và cửa sổ hiện tại có ít nhất 10 bài báo từ ít nhất 3 nguồn; nếu chưa đủ, hệ thống báo rằng đường cơ sở chưa sẵn sàng. Bên cạnh điểm $B$, hệ thống trả về số bài thô và hệ số tăng $q/\mu$, vì một chủ đề rất hiếm có thể đạt điểm cao chỉ với vài bài báo.
+    \item \textbf{Hàm tra cứu chủ đề nổi lên}: \code{top\_emerging\_topics(window\_size, as\_of, k)}, cung cấp qua API. Hàm chọn cửa sổ đã kết thúc gần nhất trước thời điểm \code{as\_of}, lọc theo các điều kiện trên, sắp xếp giảm dần theo $B$ và trả về $k$ chủ đề đứng đầu kèm số bài, số nguồn, tỷ trọng, trung bình lịch sử, điểm bùng nổ và hệ số tăng.
+\end{itemize}
+
+\section{Ghi kết quả vào hai kho}
+\label{sec:sinks}
+
+Flink chụp checkpoint theo cơ chế căn chỉnh, đảm bảo xử lý đúng một lần~\cite{flinkdocs}: state của job luôn nhất quán với vị trí đọc trên Kafka, nên sau khi phục hồi, mỗi bản ghi nguồn được tính vào state đúng một lần. Khi kết quả đi ra khỏi job, đảm bảo này không còn giữ nguyên, và hệ thống được thiết kế để xử lý điều đó:
+\begin{itemize}[leftmargin=*]
+    \item Flink ghi vào topic kết quả theo chế độ \emph{ít nhất một lần}. Sau khi phục hồi từ một checkpoint, những kết quả đã ghi trong khoảng từ checkpoint đó tới lúc xảy ra lỗi sẽ được ghi lại lần nữa, nên topic kết quả có thể chứa bản lặp.
+    \item Mỗi dòng kết quả mang một khoá gồm tên chỉ số, giá trị chiều, độ dài cửa sổ và thời điểm kết thúc cửa sổ, cùng một số phiên bản. Consumer của mỗi kho chỉ lưu vị trí đọc trên Kafka \emph{sau khi} kho đã xác nhận ghi thành công. Vì vậy, nếu consumer bị dừng đột ngột, một số dòng có thể bị ghi lại, nhưng không dòng nào bị bỏ sót.
+    \item Bảng ClickHouse dùng ReplacingMergeTree, sắp xếp theo khoá kết quả và chia phân vùng theo ngày. Khi truy vấn với từ khoá \code{FINAL}, mỗi khoá chỉ còn đúng một dòng mang phiên bản mới nhất. Bảng Iceberg được ghi theo lô, mỗi lô tạo một snapshot.
+    \item Không có giao dịch nào bao trùm cả ClickHouse lẫn Iceberg. Hai kho cuối cùng chứa cùng một tập khoá, nhưng không cập nhật cùng một lúc. Đổi lại, kết quả mới hiển thị ngay trên ClickHouse mà không phải chờ Iceberg.
+\end{itemize}
+
+Tóm lại, hệ thống đảm bảo ba điều: state của Flink được tính đúng một lần; topic kết quả và các kho có thể nhận bản lặp; sau khi gộp theo khoá và phiên bản, mỗi kho chứa đủ mọi khoá và mỗi khoá đúng một lần. Mục~\ref{sec:res-faults} kiểm chứng cả ba điều này khi hệ thống gặp sự cố.
