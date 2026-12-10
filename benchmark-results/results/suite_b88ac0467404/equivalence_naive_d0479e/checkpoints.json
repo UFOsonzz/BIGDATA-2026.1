@@ -1,0 +1,162 @@
+{
+  "counts": {
+    "restored": 0,
+    "total": 3,
+    "in_progress": 0,
+    "completed": 3,
+    "failed": 0
+  },
+  "summary": {
+    "checkpointed_size": {
+      "min": 1762016,
+      "max": 1357787031,
+      "avg": 665224452,
+      "p50": 636124311.0,
+      "p90": 1357787031.0,
+      "p95": 1357787031.0,
+      "p99": 1357787031.0,
+      "p999": 1357787031.0
+    },
+    "state_size": {
+      "min": 405679506,
+      "max": 1357787031,
+      "avg": 814041616,
+      "p50": 678658311.0,
+      "p90": 1357787031.0,
+      "p95": 1357787031.0,
+      "p99": 1357787031.0,
+      "p999": 1357787031.0
+    },
+    "end_to_end_duration": {
+      "min": 449,
+      "max": 1231849,
+      "avg": 528653,
+      "p50": 353662.0,
+      "p90": 1231849.0,
+      "p95": 1231849.0,
+      "p99": 1231849.0,
+      "p999": 1231849.0
+    },
+    "alignment_buffered": {
+      "min": 0,
+      "max": 0,
+      "avg": 0,
+      "p50": 0.0,
+      "p90": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "p999": 0.0
+    },
+    "processed_data": {
+      "min": 0,
+      "max": 56921891,
+      "avg": 27675224,
+      "p50": 26103782.0,
+      "p90": 56921891.0,
+      "p95": 56921891.0,
+      "p99": 56921891.0,
+      "p999": 56921891.0
+    },
+    "persisted_data": {
+      "min": 0,
+      "max": 0,
+      "avg": 0,
+      "p50": 0.0,
+      "p90": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "p999": 0.0
+    }
+  },
+  "latest": {
+    "completed": {
+      "className": "completed",
+      "id": 3,
+      "status": "COMPLETED",
+      "is_savepoint": false,
+      "savepointFormat": null,
+      "trigger_timestamp": 1796767802654,
+      "latest_ack_timestamp": 1796767803103,
+      "checkpointed_size": 1762016,
+      "state_size": 405679506,
+      "end_to_end_duration": 449,
+      "alignment_buffered": 0,
+      "processed_data": 0,
+      "persisted_data": 0,
+      "num_subtasks": 72,
+      "num_acknowledged_subtasks": 72,
+      "checkpoint_type": "CHECKPOINT",
+      "tasks": {},
+      "external_path": "s3://finstream/checkpoints/a2f5416a1dd35d2b5228e1d5c0e963da/chk-3",
+      "discarded": true
+    },
+    "savepoint": null,
+    "failed": null,
+    "restored": null
+  },
+  "history": [
+    {
+      "className": "completed",
+      "id": 3,
+      "status": "COMPLETED",
+      "is_savepoint": false,
+      "savepointFormat": null,
+      "trigger_timestamp": 1796767802654,
+      "latest_ack_timestamp": 1796767803103,
+      "checkpointed_size": 1762016,
+      "state_size": 405679506,
+      "end_to_end_duration": 449,
+      "alignment_buffered": 0,
+      "processed_data": 0,
+      "persisted_data": 0,
+      "num_subtasks": 72,
+      "num_acknowledged_subtasks": 72,
+      "checkpoint_type": "CHECKPOINT",
+      "tasks": {},
+      "external_path": "s3://finstream/checkpoints/a2f5416a1dd35d2b5228e1d5c0e963da/chk-3",
+      "discarded": true
+    },
+    {
+      "className": "completed",
+      "id": 2,
+      "status": "COMPLETED",
+      "is_savepoint": false,
+      "savepointFormat": null,
+      "trigger_timestamp": 1796767448947,
+      "latest_ack_timestamp": 1796767802609,
+      "checkpointed_size": 636124311,
+      "state_size": 678658311,
+      "end_to_end_duration": 353662,
+      "alignment_buffered": 0,
+      "processed_data": 26103782,
+      "persisted_data": 0,
+      "num_subtasks": 72,
+      "num_acknowledged_subtasks": 72,
+      "checkpoint_type": "CHECKPOINT",
+      "tasks": {},
+      "external_path": "s3://finstream/checkpoints/a2f5416a1dd35d2b5228e1d5c0e963da/chk-2",
+      "discarded": true
+    },
+    {
+      "className": "completed",
+      "id": 1,
+      "status": "COMPLETED",
+      "is_savepoint": false,
+      "savepointFormat": null,
+      "trigger_timestamp": 1796766216059,
+      "latest_ack_timestamp": 1796767447908,
+      "checkpointed_size": 1357787031,
+      "state_size": 1357787031,
+      "end_to_end_duration": 1231849,
+      "alignment_buffered": 0,
+      "processed_data": 56921891,
+      "persisted_data": 0,
+      "num_subtasks": 72,
+      "num_acknowledged_subtasks": 72,
+      "checkpoint_type": "CHECKPOINT",
+      "tasks": {},
+      "external_path": "s3://finstream/checkpoints/a2f5416a1dd35d2b5228e1d5c0e963da/chk-1",
+      "discarded": true
+    }
+  ]
+}

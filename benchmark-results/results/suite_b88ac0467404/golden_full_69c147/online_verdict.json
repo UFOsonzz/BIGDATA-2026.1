@@ -1,0 +1,8 @@
+{
+  "status": "PASS",
+  "differences": [],
+  "difference_count": 0,
+  "signals": 3168,
+  "output_records": 12369,
+  "scope": "Independent SQL availability features/outcomes and exported Ridge coefficient evaluation"
+}

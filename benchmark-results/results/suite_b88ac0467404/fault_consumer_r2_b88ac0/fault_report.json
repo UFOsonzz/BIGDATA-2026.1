@@ -1,0 +1,42 @@
+{
+  "fault": "hot-sink-consumer",
+  "victim": 408293,
+  "kill_ms": 1796865442156,
+  "trigger": null,
+  "restart": {
+    "event": "restart",
+    "wall_ms": 1796865452157,
+    "target": "hot-sink-consumer",
+    "attempt": 2
+  },
+  "lag_metric": "sink_lag",
+  "detection_s": 10.001,
+  "detection_basis": "replacement consumer started by the controller",
+  "restore_s": 37.762,
+  "lag_baseline_records": 45517.0,
+  "catchup_threshold_records": 78204,
+  "catchup_s": 56.655,
+  "total_recovery_s": 104.418,
+  "peak_lag_records": 816645,
+  "status": "MEASURED",
+  "logical_result_equals_oracle": true,
+  "semantics": {
+    "output_topic_messages": 14233777,
+    "physical_rows": 14233777,
+    "logical_keys": 14233777,
+    "distinct_payloads": 14233777,
+    "offset_inserts": 14233777,
+    "distinct_offsets": 14233777,
+    "consumer_attempts": 2,
+    "redelivered_offsets": 0,
+    "logical_output_keys": 14233777,
+    "duplicate_output_emissions": 0
+  },
+  "recomputed": {
+    "detection_s": 10.001,
+    "restore_s": 37.762,
+    "catchup_s": 688.637,
+    "total_recovery_s": 736.4,
+    "reprocessed_source_records": null
+  }
+}

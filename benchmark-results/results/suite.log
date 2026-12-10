@@ -1,0 +1,53 @@
+RUN rate/rate_80_r2 slice=full rows=89228661
+{"run_id": "rate_80_r2_b88ac0", "status": "PASS", "bounded_records_per_s": 23140.771030006686, "steady_records_per_s": 23654.011345228442, "error": null}
+RUN rate/rate_50_r2 slice=full rows=89228661
+{"run_id": "rate_50_r2_b88ac0", "status": "PASS", "bounded_records_per_s": 14592.841828098552, "steady_records_per_s": 14973.888338288734, "error": null}
+RUN rate/rate_80_clickhouse_r1 slice=full rows=89228661
+{"run_id": "rate_80_clickhouse_r1_b88ac0", "status": "PASS", "bounded_records_per_s": 23179.002880079137, "steady_records_per_s": 23652.277235996327, "error": null}
+RUN rate/rate_100_r1 slice=full rows=89228661
+{"run_id": "rate_100_r1_b88ac0", "status": "PASS", "bounded_records_per_s": 28166.750739928888, "steady_records_per_s": 25699.23001043555, "error": null}
+RUN rate/rate_50_r1 slice=full rows=89228661
+{"run_id": "rate_50_r1_b88ac0", "status": "PASS", "bounded_records_per_s": 14622.574591735949, "steady_records_per_s": 14925.381357902275, "error": null}
+RUN rate/rate_100_r2 slice=full rows=89228661
+{"run_id": "rate_100_r2_b88ac0", "status": "PASS", "bounded_records_per_s": 27808.34393731295, "steady_records_per_s": 25221.024624401518, "error": null}
+RUN rate/rate_80_r1 slice=full rows=89228661
+{"run_id": "rate_80_r1_b88ac0", "status": "PASS", "bounded_records_per_s": 23211.840947987577, "steady_records_per_s": 23672.18666666667, "error": null}
+RUN windows/windows_60 slice=full rows=89228661
+{"run_id": "windows_60_b88ac0", "status": "PASS", "bounded_records_per_s": 51444.75328287371, "steady_records_per_s": 48232.92444444444, "error": null}
+RUN windows/windows_1440 slice=full rows=89228661
+{"run_id": "windows_1440_b88ac0", "status": "PASS", "bounded_records_per_s": 43232.17621046338, "steady_records_per_s": 39508.37637647578, "error": null}
+RUN windows/windows_15 slice=full rows=89228661
+{"run_id": "windows_15_b88ac0", "status": "PASS", "bounded_records_per_s": 54432.87873297536, "steady_records_per_s": 50215.62778766898, "error": null}
+RUN sinks/sink_clickhouse slice=full rows=89228661
+{"run_id": "sink_clickhouse_b88ac0", "status": "PASS", "bounded_records_per_s": 30287.918085956793, "steady_records_per_s": 26837.263927904165, "error": null}
+RUN sinks/sink_full slice=full rows=89228661
+{"run_id": "sink_full_b88ac0", "status": "PASS", "bounded_records_per_s": 29816.045637312083, "steady_records_per_s": 26654.14222222222, "error": null}
+RUN sinks/sink_kafka slice=full rows=89228661
+{"run_id": "sink_kafka_b88ac0", "status": "PASS", "bounded_records_per_s": 29738.901987133722, "steady_records_per_s": 26293.753333333334, "error": null}
+RUN faults/fault_tm_completed_r1 slice=sample rows=2534309
+{"run_id": "fault_tm_completed_r1_b88ac0", "status": "PASS", "bounded_records_per_s": 2940.9718877832256, "steady_records_per_s": 2975.601975621913, "error": null}
+RUN faults/fault_consumer_r2 slice=sample rows=2534309
+{"run_id": "fault_consumer_r2_b88ac0", "status": "PASS", "bounded_records_per_s": 2944.7650807852524, "steady_records_per_s": 2978.597263085558, "error": null}
+RUN faults/fault_clickhouse_r2 slice=sample rows=2534309
+{"run_id": "fault_clickhouse_r2_b88ac0", "status": "PASS", "bounded_records_per_s": 2948.4308558597863, "steady_records_per_s": 2982.8317910075134, "error": null}
+RUN faults/fault_kafka_broker_r2 slice=sample rows=2534309
+%6|1796867225.697|FAIL|rdkafka#producer-4756| [thrd:kafka-0.kafka-headless.finstream.svc.cluster.local:9092/0]: kafka-0.kafka-headless.finstream.svc.cluster.local:9092/0: Disconnected: connection closed by peer: receive 0 after POLLIN (after 122286ms in state UP)
+%6|1796867225.697|FAIL|rdkafka#consumer-1| [thrd:kafka-0.kafka-headless.finstream.svc.cluster.local:9092/0]: kafka-0.kafka-headless.finstream.svc.cluster.local:9092/0: Disconnected: connection closed by peer: receive 0 after POLLIN (after 122619ms in state UP)
+%6|1796867225.697|FAIL|rdkafka#consumer-4758| [thrd:kafka-0.kafka-headless.finstream.svc.cluster.local:9092/0]: kafka-0.kafka-headless.finstream.svc.cluster.local:9092/0: Disconnected: connection closed by peer: receive 0 after POLLIN (after 122591ms in state UP)
+{"run_id": "fault_kafka_broker_r2_b88ac0", "status": "PASS", "bounded_records_per_s": 2944.3305891893274, "steady_records_per_s": 2980.9221014558543, "error": null}
+RUN faults/fault_clickhouse_r1 slice=sample rows=2534309
+%4|1796867994.946|GETPID|rdkafka#producer-4850| [thrd:main]: Failed to acquire idempotence PID from broker kafka-0.kafka-headless.finstream.svc.cluster.local:9092/0: Broker: Coordinator load in progress: retrying
+{"run_id": "fault_clickhouse_r1_b88ac0", "status": "PASS", "bounded_records_per_s": 2946.124122024882, "steady_records_per_s": 2983.8300455455837, "error": null}
+RUN faults/fault_tm_in_progress_r2 slice=sample rows=2534309
+{"run_id": "fault_tm_in_progress_r2_b88ac0", "status": "PASS", "bounded_records_per_s": 2946.92233004064, "steady_records_per_s": 2985.0632289971545, "error": null}
+RUN faults/fault_consumer_r1 slice=sample rows=2534309
+{"run_id": "fault_consumer_r1_b88ac0", "status": "PASS", "bounded_records_per_s": 2943.1338347122028, "steady_records_per_s": 2979.1486720910484, "error": null}
+RUN faults/fault_tm_in_progress_r1 slice=sample rows=2534309
+{"run_id": "fault_tm_in_progress_r1_b88ac0", "status": "PASS", "bounded_records_per_s": 2946.9668779913764, "steady_records_per_s": 2985.079240397693, "error": null}
+RUN faults/fault_kafka_broker_r1 slice=sample rows=2534309
+%6|1796871681.835|FAIL|rdkafka#consumer-1| [thrd:kafka-0.kafka-headless.finstream.svc.cluster.local:9092/0]: kafka-0.kafka-headless.finstream.svc.cluster.local:9092/0: Disconnected: connection closed by peer: receive 0 after POLLIN (after 119428ms in state UP)
+%6|1796871681.835|FAIL|rdkafka#producer-5226| [thrd:kafka-0.kafka-headless.finstream.svc.cluster.local:9092/0]: kafka-0.kafka-headless.finstream.svc.cluster.local:9092/0: Disconnected: connection closed by peer: receive 0 after POLLIN (after 122201ms in state UP)
+%6|1796871681.836|FAIL|rdkafka#consumer-5228| [thrd:kafka-0.kafka-headless.finstream.svc.cluster.local:9092/0]: kafka-0.kafka-headless.finstream.svc.cluster.local:9092/0: Disconnected: connection closed by peer: receive 0 after POLLIN (after 122555ms in state UP)
+{"run_id": "fault_kafka_broker_r1_b88ac0", "status": "PASS", "bounded_records_per_s": 2948.842540070396, "steady_records_per_s": 2955.5941505758, "error": null}
+RUN faults/fault_tm_completed_r2 slice=sample rows=2534309
+{"run_id": "fault_tm_completed_r2_b88ac0", "status": "PASS", "bounded_records_per_s": 2952.535678918856, "steady_records_per_s": 2994.0950123096563, "error": null}

@@ -1,0 +1,87 @@
+{
+  "records": 97920,
+  "processing_s": 262.974,
+  "bounded_records_per_s": 372.35620251431703,
+  "position_basis": "kafka currentOffset",
+  "steady_state": {
+    "status": "TOO_SHORT",
+    "warmup_s": 300,
+    "required_measure_s": 120,
+    "available_s": 0
+  },
+  "bounded_kafka_payload_GBps": 0.000157786199396138,
+  "bounded_raw_equivalent_GBps": 0.00021976863111942627,
+  "kafka_lag_records": {
+    "p50": 0.0,
+    "p95": 0.0,
+    "max": 0.0,
+    "n": 125,
+    "source": "Flink KafkaSource pendingRecords (log end - current offset)"
+  },
+  "operators": {
+    "Source: bounded-kafka": {
+      "busyTimeMsPerSecond_max": 990.4,
+      "busyTimeMsPerSecond_avg": 988.96,
+      "backPressuredTimeMsPerSecond_max": 0.36,
+      "backPressuredTimeMsPerSecond_avg": 0.045,
+      "idleTimeMsPerSecond_avg": 10.995
+    },
+    "dedup -> (Filter -> global-atoms, Filter, Filter -> gkg-per-asset)": {
+      "busyTimeMsPerSecond_max": 26.0,
+      "busyTimeMsPerSecond_avg": 8.835,
+      "backPressuredTimeMsPerSecond_max": 0.0,
+      "backPressuredTimeMsPerSecond_avg": 0.0,
+      "idleTimeMsPerSecond_avg": 991.165
+    },
+    "exact-panes -> (Filter, Filter, Filter)": {
+      "busyTimeMsPerSecond_max": 62.48,
+      "busyTimeMsPerSecond_avg": 26.229,
+      "backPressuredTimeMsPerSecond_max": 932.712,
+      "backPressuredTimeMsPerSecond_avg": 695.186,
+      "idleTimeMsPerSecond_avg": 278.585
+    },
+    "cascade-15": {
+      "busyTimeMsPerSecond_max": 16.024,
+      "busyTimeMsPerSecond_avg": 8.04,
+      "backPressuredTimeMsPerSecond_max": 0.6,
+      "backPressuredTimeMsPerSecond_avg": 0.15,
+      "idleTimeMsPerSecond_avg": 991.9
+    },
+    "cascade-60": {
+      "busyTimeMsPerSecond_max": 45.536,
+      "busyTimeMsPerSecond_avg": 20.097,
+      "backPressuredTimeMsPerSecond_max": 0.4,
+      "backPressuredTimeMsPerSecond_avg": 0.05,
+      "idleTimeMsPerSecond_avg": 979.853
+    },
+    "cascade-1440": {
+      "busyTimeMsPerSecond_max": 962.04,
+      "busyTimeMsPerSecond_avg": 807.7,
+      "backPressuredTimeMsPerSecond_max": 0.0,
+      "backPressuredTimeMsPerSecond_avg": 0.0,
+      "idleTimeMsPerSecond_avg": 192.3
+    },
+    "availability-features-ridge-outcomes -> research-output: Writer -> research-output: Committer": {
+      "busyTimeMsPerSecond_max": 85.48,
+      "busyTimeMsPerSecond_avg": 28.945,
+      "backPressuredTimeMsPerSecond_max": 0.0,
+      "backPressuredTimeMsPerSecond_avg": 0.0,
+      "idleTimeMsPerSecond_avg": 971.055
+    },
+    "serialize -> versioned-output: Writer -> versioned-output: Committer": {
+      "busyTimeMsPerSecond_max": 19.496,
+      "busyTimeMsPerSecond_avg": 9.423,
+      "backPressuredTimeMsPerSecond_max": 0.0,
+      "backPressuredTimeMsPerSecond_avg": 0.0,
+      "idleTimeMsPerSecond_avg": 990.577
+    },
+    "market-bars -> bar-records": {
+      "busyTimeMsPerSecond_max": 14.64,
+      "busyTimeMsPerSecond_avg": 6.655,
+      "backPressuredTimeMsPerSecond_max": 0.0,
+      "backPressuredTimeMsPerSecond_avg": 0.0,
+      "idleTimeMsPerSecond_avg": 993.345
+    }
+  },
+  "max_operator_backpressure_ms_per_s": 932.712
+}

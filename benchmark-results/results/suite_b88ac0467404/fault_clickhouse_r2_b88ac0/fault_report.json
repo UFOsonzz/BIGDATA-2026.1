@@ -1,0 +1,35 @@
+{
+  "fault": "clickhouse",
+  "victim": "clickhouse-0",
+  "kill_ms": 1796866332038,
+  "trigger": null,
+  "restart": null,
+  "lag_metric": "sink_lag",
+  "restore_s": 140.804,
+  "lag_baseline_records": 49638.0,
+  "catchup_threshold_records": 79699,
+  "catchup_s": 172.142,
+  "total_recovery_s": 312.946,
+  "peak_lag_records": 2464768,
+  "status": "MEASURED",
+  "logical_result_equals_oracle": true,
+  "semantics": {
+    "output_topic_messages": 14233777,
+    "physical_rows": 14233777,
+    "logical_keys": 14233777,
+    "distinct_payloads": 14233777,
+    "offset_inserts": 14293777,
+    "distinct_offsets": 14233777,
+    "consumer_attempts": 1,
+    "redelivered_offsets": 60000,
+    "logical_output_keys": 14233777,
+    "duplicate_output_emissions": 0
+  },
+  "recomputed": {
+    "detection_s": null,
+    "restore_s": 140.804,
+    "catchup_s": 585.102,
+    "total_recovery_s": 725.906,
+    "reprocessed_source_records": null
+  }
+}

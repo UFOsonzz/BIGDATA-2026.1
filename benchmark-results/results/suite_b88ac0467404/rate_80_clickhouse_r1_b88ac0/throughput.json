@@ -1,0 +1,85 @@
+{
+  "records": 89228661,
+  "processing_s": 3849.547,
+  "bounded_records_per_s": 23179.002880079137,
+  "position_basis": "kafka currentOffset",
+  "steady_state": {
+    "status": "MEASURED",
+    "warmup_s": 300,
+    "measure_s": 900.0,
+    "records_per_s": 23652.277235996327,
+    "interval_rate_p10": 0.0,
+    "interval_rate_p50": 0.0,
+    "interval_rate_p90": 115759.25670647832,
+    "kafka_payload_GBps": 0.00963454825641533,
+    "raw_equivalent_GBps": 0.006509838274148562
+  },
+  "bounded_kafka_payload_GBps": 0.009441764087047125,
+  "bounded_raw_equivalent_GBps": 0.006379578532746839,
+  "kafka_lag_records": {
+    "p50": 0.0,
+    "p95": 151751.0,
+    "max": 232480.0,
+    "n": 428,
+    "source": "Flink KafkaSource pendingRecords (log end - current offset)"
+  },
+  "kafka_committed_lag_records": {
+    "p50": 1206760.5,
+    "max": 2297988,
+    "n": 86,
+    "source": "producer acknowledged - group offsets committed on checkpoint"
+  },
+  "operators": {
+    "Source: bounded-kafka": {
+      "busyTimeMsPerSecond_max": 66.16355140186916,
+      "busyTimeMsPerSecond_avg": 58.31542056074766,
+      "backPressuredTimeMsPerSecond_max": 452.2172897196262,
+      "backPressuredTimeMsPerSecond_avg": 442.45327102803736,
+      "idleTimeMsPerSecond_avg": 499.23130841121497
+    },
+    "dedup -> (Filter -> latency-sample -> latency-output: Writer -> latency-output: Committer, Filter -> global-atoms -> member-presence, Filter, Filter -> gkg-per-asset)": {
+      "busyTimeMsPerSecond_max": 359.6892523364486,
+      "busyTimeMsPerSecond_avg": 315.22371495327104,
+      "backPressuredTimeMsPerSecond_max": 370.71495327102804,
+      "backPressuredTimeMsPerSecond_avg": 336.3942757009346,
+      "idleTimeMsPerSecond_avg": 348.3820093457944
+    },
+    "interval-deltas": {
+      "busyTimeMsPerSecond_max": 502.85981308411215,
+      "busyTimeMsPerSecond_avg": 450.17231308411215,
+      "backPressuredTimeMsPerSecond_max": 292.1682242990654,
+      "backPressuredTimeMsPerSecond_avg": 248.94509345794393,
+      "idleTimeMsPerSecond_avg": 300.8825934579439
+    },
+    "incremental-windows": {
+      "busyTimeMsPerSecond_max": 783.623831775701,
+      "busyTimeMsPerSecond_avg": 697.799941588785,
+      "backPressuredTimeMsPerSecond_max": 0.0,
+      "backPressuredTimeMsPerSecond_avg": 0.0,
+      "idleTimeMsPerSecond_avg": 302.20005841121497
+    },
+    "market-bars -> bar-records": {
+      "busyTimeMsPerSecond_max": 174.30607476635515,
+      "busyTimeMsPerSecond_avg": 141.1977219626168,
+      "backPressuredTimeMsPerSecond_max": 0.0,
+      "backPressuredTimeMsPerSecond_avg": 0.0,
+      "idleTimeMsPerSecond_avg": 858.8022780373832
+    },
+    "availability-features-ridge-outcomes -> research-output: Writer -> research-output: Committer": {
+      "busyTimeMsPerSecond_max": 319.64719626168227,
+      "busyTimeMsPerSecond_avg": 110.21933411214954,
+      "backPressuredTimeMsPerSecond_max": 0.0,
+      "backPressuredTimeMsPerSecond_avg": 0.0,
+      "idleTimeMsPerSecond_avg": 889.7806658878504
+    },
+    "serialize -> versioned-output: Writer -> versioned-output: Committer": {
+      "busyTimeMsPerSecond_max": 62.651869158878505,
+      "busyTimeMsPerSecond_avg": 55.6232476635514,
+      "backPressuredTimeMsPerSecond_max": 0.0,
+      "backPressuredTimeMsPerSecond_avg": 0.0,
+      "idleTimeMsPerSecond_avg": 944.3767523364486
+    }
+  },
+  "max_operator_backpressure_ms_per_s": 452.2172897196262,
+  "offered_records_per_s": 23770.464667341388
+}

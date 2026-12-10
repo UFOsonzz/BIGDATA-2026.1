@@ -1,0 +1,9 @@
+{
+  "mode": "kafka",
+  "attempt": 1,
+  "pid": 39111,
+  "started_ms": 1796767827248,
+  "batches": 17,
+  "rows": 1252042,
+  "finished_ms": 1796768098356
+}

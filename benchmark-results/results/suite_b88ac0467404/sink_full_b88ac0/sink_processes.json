@@ -1,0 +1,16 @@
+[
+  {
+    "event": "start",
+    "mode": "hot",
+    "attempt": 1,
+    "pid": 378425,
+    "wall_ms": 1796857440345
+  },
+  {
+    "event": "start",
+    "mode": "cold",
+    "attempt": 1,
+    "pid": 378426,
+    "wall_ms": 1796857440345
+  }
+]

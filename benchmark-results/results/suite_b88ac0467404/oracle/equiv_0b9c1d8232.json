@@ -1,0 +1,28 @@
+{
+  "records_by_kind": {
+    "mentions": 3618,
+    "gkg": 3840,
+    "trades": 86400,
+    "export": 3840
+  },
+  "seconds": 0.9766652490034176,
+  "key": {
+    "cutoff": 1748908800000000,
+    "metric_windows": {
+      "media": [
+        15,
+        60
+      ],
+      "media_article": [
+        15,
+        60
+      ]
+    },
+    "slice": "f358da2de9f477bf170aa16025f49702599092d47b27b284a8a375af2fa50d87",
+    "windows": [
+      15,
+      60,
+      1440
+    ]
+  }
+}

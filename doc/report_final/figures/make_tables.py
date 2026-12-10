@@ -7,6 +7,7 @@ Numbers use Vietnamese notation: '.' groups thousands, ',' is the decimal mark.
 """
 import csv
 import datetime as dt
+import gzip
 import json
 import statistics as st
 import sys
@@ -14,6 +15,17 @@ from pathlib import Path
 
 ROOT = Path(sys.argv[1] if len(sys.argv) > 1 else 'remote-results')
 SUITE = ROOT / 'results' / 'suite_b88ac0467404'
+
+
+def src(path):
+    """The file itself, or its gzip-compressed copy (the committed results compress large samples)."""
+    path = Path(path)
+    return path if path.exists() else path.with_name(path.name + '.gz')
+
+
+def topen(path):
+    p = src(path)
+    return gzip.open(p, 'rt') if p.suffix == '.gz' else open(p)
 OUT = Path(__file__).resolve().parent.parent / 'tables'
 OUT.mkdir(exist_ok=True)
 rows = list(csv.DictReader(open(SUITE / 'summary.csv')))
@@ -67,7 +79,7 @@ def tm_cpu(g):
     out = []
     for r in runs(g):
         act = []
-        for line in open(SUITE / r['run_id'] / 'resources.jsonl'):
+        for line in topen(SUITE / r['run_id'] / 'resources.jsonl'):
             x = json.loads(line)
             tm = [p for p in x.get('platform', {}).get('rows', []) if p['container'] == 'taskmanager']
             s = sum(p['cpu_cores'] for p in tm)
@@ -99,7 +111,7 @@ SEGMENTS = [(1, 10), (10, 20), (20, 40), (40, 60), (60, 80), (80, 88)]
 
 
 def segment_rates(run):
-    xs = [json.loads(l) for l in open(SUITE / run / 'metrics.jsonl')]
+    xs = [json.loads(l) for l in topen(SUITE / run / 'metrics.jsonl')]
     if not any(x.get('position_partitions') == 16 for x in xs):
         return None
     xs = [x for x in xs if x.get('position') is not None and x.get('position_partitions') == 16]
@@ -191,5 +203,58 @@ gold = json.loads((ROOT / 'results' / 'gold.log').read_text().split('\n', 2)[2])
 lines = [f"\\texttt{{{k.replace('_', chr(92) + '_')}}} & {vn(v['rows'])} & {vn(v['clickhouse_rows'])} & {vn(v['iceberg_rows'])} & {'Đạt' if v['status'] == 'PASS' else 'Không đạt'} \\\\"
          for k, v in gold['tables'].items()]
 write('gold', lines)
+
+# Resource use under the rate-limited producer (means over samples while the job is active)
+def res_use(g):
+    per = []
+    for r in runs(g):
+        acc = {'tm': [], 'tm_mem': [], 'kafka': [], 'kafka_mem': [], 'ch': [], 'runner': []}
+        for line in topen(SUITE / r['run_id'] / 'resources.jsonl'):
+            rows = json.loads(line).get('platform', {}).get('rows', [])
+            tm = [p for p in rows if p['container'] == 'taskmanager']
+            if not tm or sum(p['cpu_cores'] for p in tm) <= 0.5:
+                continue
+            pick = lambda c: [p for p in rows if p['container'] == c]
+            acc['tm'].append(sum(p['cpu_cores'] for p in tm))
+            acc['tm_mem'].append(st.mean(p['memory_bytes'] for p in tm) / 2**30)
+            acc['kafka'].append(sum(p['cpu_cores'] for p in pick('kafka')))
+            acc['kafka_mem'].append(sum(p['memory_bytes'] for p in pick('kafka')) / 2**30)
+            acc['ch'].append(sum(p['cpu_cores'] for p in pick('clickhouse')))
+            acc['runner'].append(sum(p['cpu_cores'] for p in pick('runner')))
+        per.append({k: st.mean(v) for k, v in acc.items()})
+    return {k: st.median(x[k] for x in per) for k in per[0]}
+
+
+lines = []
+for g, label in (('rate_50', '50\\%'), ('rate_80', '80\\%'), ('rate_100', '100\\%'), ('rate_80_clickhouse', '80\\% + ClickHouse')):
+    u = res_use(g)
+    lines.append(f"{label} & {vn(u['tm'], 1)} & {vn(u['tm_mem'], 1)} & {vn(u['kafka'], 2)} & {vn(u['kafka_mem'], 1)} & "
+                 f"{vn(u['ch'], 2)} & {vn(u['runner'], 2)} \\\\")
+write('rate_res', lines)
+
+# End-to-end visibility latency of final windows in ClickHouse, by window length
+import pandas as pd
+
+
+def vis_frame(run, prefault):
+    d = pd.read_csv(src(SUITE / run / 'final_latency_a1.csv'))
+    if prefault:
+        kill = next(e for e in jload(run, 'fault_timeline.json') if e['event'] == 'kill')
+        d = d[d.query_visible_ms < kill.get('kill_ms', kill['wall_ms'])]
+    return d.assign(flink=d.emit_ms - d.max_producer_ms, sink=d.inserted_ms - d.emit_ms, vis=d.visible_latency_ms)
+
+
+low = pd.concat([vis_frame(r['run_id'], True) for g in ('fault_kafka_broker', 'fault_tm_completed', 'fault_tm_in_progress',
+                                                         'fault_consumer', 'fault_clickhouse') for r in runs(g)])
+high = pd.concat([vis_frame(r['run_id'], False) for r in runs('rate_80_clickhouse')])
+lines = []
+for name, d in (('10\\%', low), ('80\\%', high)):
+    for i, (w, x) in enumerate(d.groupby('window_minutes')):
+        label = {1: 'Nến 1 phút', 15: '15 phút', 60: '60 phút', 1440: '24 giờ'}[w]
+        lines.append(f"{name if i == 0 else ''} & {label} & {vn(len(x))} & {vn(x.flink.median() / 1000, 1)} & "
+                     f"{vn(x.sink.median() / 1000, 1)} & {vn(x.vis.median() / 1000, 1)} & {vn(x.vis.quantile(.95) / 1000, 1)} & "
+                     f"{vn(x.vis.quantile(.99) / 1000, 1)} \\\\")
+    lines.append('\\addlinespace[2pt]')
+write('visibility', lines[:-1])
 
 print('tables ->', OUT)

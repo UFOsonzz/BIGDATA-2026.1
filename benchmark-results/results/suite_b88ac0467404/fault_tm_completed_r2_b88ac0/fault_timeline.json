@@ -1,0 +1,44 @@
+[
+  {
+    "event": "armed",
+    "wall_ms": 1796872568705,
+    "fault": "tm_completed",
+    "after_s": 120
+  },
+  {
+    "event": "trigger",
+    "wall_ms": 1796872574805,
+    "checkpoint_id": 9,
+    "checkpoint_status": "COMPLETED"
+  },
+  {
+    "event": "kill",
+    "wall_ms": 1796872575187,
+    "platform": "kubernetes",
+    "target": "taskmanager",
+    "victim": "flink-taskmanager-7f7f667f6-jtmsr",
+    "kill_ms": 1796872574805,
+    "method": "pod force-delete"
+  },
+  {
+    "event": "detected_by_poll",
+    "wall_ms": 1796872578171,
+    "state": "RESTARTING"
+  },
+  {
+    "event": "running_restored",
+    "wall_ms": 1796872596235,
+    "restored": {
+      "id": 9,
+      "restore_timestamp": 1796872590406,
+      "is_savepoint": false,
+      "external_path": "s3://finstream/checkpoints/a71f2e5282ce987cfe0fa103328008dd/chk-9"
+    }
+  },
+  {
+    "event": "jobmanager_failure_timestamp",
+    "wall_ms": 1796872596237,
+    "failure_ms": 1796872575245,
+    "exception": "org.apache.flink.util.FlinkExpectedException"
+  }
+]

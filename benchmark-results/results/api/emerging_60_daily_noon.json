@@ -1,0 +1,578 @@
+{
+ "1748952000000000": {
+  "status": "ok",
+  "window_minutes": 60,
+  "window_end": 1748952000000000,
+  "history_windows": 236,
+  "min_history_windows": 8,
+  "min_count": 10,
+  "min_sources": 3,
+  "baseline_start_us": 1748736000000000,
+  "baseline": "cumulative causal: all complete prior windows of the same length since the replay start",
+  "rows": [
+   {
+    "topic": "MANMADE_DISASTER_POWER_FAILURES",
+    "count": 11,
+    "sources": 11,
+    "share": 0.002186878727634195,
+    "historical_mean": 4.342852201018483e-05,
+    "historical_std": 0.00012071253941895368,
+    "score": 17.61075905454505,
+    "lift": 49.222405533384006
+   },
+   {
+    "topic": "ECON_PAY_CUTS",
+    "count": 36,
+    "sources": 36,
+    "share": 0.007157057654075547,
+    "historical_mean": 0.00021562995228054034,
+    "historical_std": 0.0005404406795030018,
+    "score": 12.82029216601654,
+    "lift": 33.038172139774126
+   },
+   {
+    "topic": "TAX_FNCACT_BARONESS",
+    "count": 16,
+    "sources": 16,
+    "share": 0.0031809145129224653,
+    "historical_mean": 0.00019151984453065436,
+    "historical_std": 0.00026395349709688876,
+    "score": 11.282714518384493,
+    "lift": 16.522527953818173
+   },
+   {
+    "topic": "TAX_DISEASE_SEXUALLY_TRANSMITTED_INFECTION",
+    "count": 36,
+    "sources": 35,
+    "share": 0.007157057654075547,
+    "historical_mean": 0.00011265012755555663,
+    "historical_std": 0.0007342607822734883,
+    "score": 9.580828593547569,
+    "lift": 62.974479730142825
+   },
+   {
+    "topic": "TAX_DISEASE_CHLAMYDIA",
+    "count": 36,
+    "sources": 35,
+    "share": 0.007157057654075547,
+    "historical_mean": 0.00012019245467029884,
+    "historical_std": 0.0007449250777527065,
+    "score": 9.433742622792138,
+    "lift": 59.05530730890921
+   }
+  ],
+  "time_basis": "observation windows; GDELT publication availability = file timestamp + 15m"
+ },
+ "1749038400000000": {
+  "status": "ok",
+  "window_minutes": 60,
+  "window_end": 1749038400000000,
+  "history_windows": 332,
+  "min_history_windows": 8,
+  "min_count": 10,
+  "min_sources": 3,
+  "baseline_start_us": 1748736000000000,
+  "baseline": "cumulative causal: all complete prior windows of the same length since the replay start",
+  "rows": [
+   {
+    "topic": "TAX_DISEASE_POISONED",
+    "count": 50,
+    "sources": 50,
+    "share": 0.008841732979664015,
+    "historical_mean": 0.0005936214587086496,
+    "historical_std": 0.000800832081425203,
+    "score": 10.286582081244363,
+    "lift": 14.869515471012042
+   },
+   {
+    "topic": "TAX_DISEASE_AORTIC_STENOSIS",
+    "count": 38,
+    "sources": 38,
+    "share": 0.006719717064544651,
+    "historical_mean": 9.313024965114486e-05,
+    "historical_std": 0.0006482234488809239,
+    "score": 10.206943119993358,
+    "lift": 71.38743485169246
+   },
+   {
+    "topic": "TAX_DISEASE_AORTIC_VALVE",
+    "count": 38,
+    "sources": 38,
+    "share": 0.006719717064544651,
+    "historical_mean": 0.00011502847462593995,
+    "historical_std": 0.0006516061052009692,
+    "score": 10.12048238176504,
+    "lift": 57.91437908847899
+   },
+   {
+    "topic": "TAX_DISEASE_STENOSIS",
+    "count": 38,
+    "sources": 38,
+    "share": 0.006719717064544651,
+    "historical_mean": 0.0001178367990926896,
+    "historical_std": 0.0006538351458299904,
+    "score": 10.08174394348399,
+    "lift": 56.54575952776587
+   },
+   {
+    "topic": "TAX_DISEASE_BORDERLINE_PERSONALITY_DISORDER",
+    "count": 11,
+    "sources": 11,
+    "share": 0.0019451812555260832,
+    "historical_mean": 8.648844657735965e-05,
+    "historical_std": 0.0001991074433321574,
+    "score": 9.288474121692156,
+    "lift": 22.233578622362455
+   }
+  ],
+  "time_basis": "observation windows; GDELT publication availability = file timestamp + 15m"
+ },
+ "1749124800000000": {
+  "status": "ok",
+  "window_minutes": 60,
+  "window_end": 1749124800000000,
+  "history_windows": 428,
+  "min_history_windows": 8,
+  "min_count": 10,
+  "min_sources": 3,
+  "baseline_start_us": 1748736000000000,
+  "baseline": "cumulative causal: all complete prior windows of the same length since the replay start",
+  "rows": [
+   {
+    "topic": "TAX_WORLDLANGUAGES_CORSI",
+    "count": 37,
+    "sources": 37,
+    "share": 0.0062070122462674045,
+    "historical_mean": 5.6031875327176274e-05,
+    "historical_std": 0.000278682414851596,
+    "score": 21.992731914175003,
+    "lift": 108.8340898955097
+   },
+   {
+    "topic": "TAX_DISEASE_MENINGITIS",
+    "count": 47,
+    "sources": 47,
+    "share": 0.007884583123636974,
+    "historical_mean": 0.0001794024467785927,
+    "historical_std": 0.0004313126661901605,
+    "score": 17.82316660939358,
+    "lift": 43.705522094795626
+   },
+   {
+    "topic": "TAX_FNCACT_INFANTRYMAN",
+    "count": 20,
+    "sources": 20,
+    "share": 0.003355141754739138,
+    "historical_mean": 7.465583767055001e-05,
+    "historical_std": 0.0002654760254280413,
+    "score": 12.310623110649944,
+    "lift": 44.34742721836479
+   },
+   {
+    "topic": "ECON_DEVELOPMENTORGS_WORLD_HEALTH_ORGANISATION",
+    "count": 54,
+    "sources": 50,
+    "share": 0.009058882737795673,
+    "historical_mean": 0.0006979961523265272,
+    "historical_std": 0.0007129098390160258,
+    "score": 11.711404057678859,
+    "lift": 12.95984635629858
+   },
+   {
+    "topic": "ACT_HARMTHREATEN",
+    "count": 27,
+    "sources": 27,
+    "share": 0.004529441368897836,
+    "historical_mean": 0.0004702608601453268,
+    "historical_std": 0.00040606334468558803,
+    "score": 9.97186448189724,
+    "lift": 9.611325174556303
+   }
+  ],
+  "time_basis": "observation windows; GDELT publication availability = file timestamp + 15m"
+ },
+ "1749211200000000": {
+  "status": "ok",
+  "window_minutes": 60,
+  "window_end": 1749211200000000,
+  "history_windows": 524,
+  "min_history_windows": 8,
+  "min_count": 10,
+  "min_sources": 3,
+  "baseline_start_us": 1748736000000000,
+  "baseline": "cumulative causal: all complete prior windows of the same length since the replay start",
+  "rows": [
+   {
+    "topic": "WB_1252_MOBILE_BANKING",
+    "count": 46,
+    "sources": 41,
+    "share": 0.00872865275142315,
+    "historical_mean": 0.0002923601131090112,
+    "historical_std": 0.0005102852603278365,
+    "score": 16.500167896302703,
+    "lift": 29.754054356324925
+   },
+   {
+    "topic": "TAX_WORLDFISH_ATLANTIC_SALMON",
+    "count": 10,
+    "sources": 10,
+    "share": 0.0018975332068311196,
+    "historical_mean": 4.7596026122148176e-05,
+    "historical_std": 0.00011644134282995299,
+    "score": 15.752009778937506,
+    "lift": 39.04708590907391
+   },
+   {
+    "topic": "WB_371_BRANCHLESS_BANKING",
+    "count": 49,
+    "sources": 43,
+    "share": 0.009297912713472486,
+    "historical_mean": 0.0005086952789306894,
+    "historical_std": 0.0005780223428372599,
+    "score": 15.179409815990635,
+    "lift": 18.242100913665432
+   },
+   {
+    "topic": "TAX_RELIGION_PAGAN",
+    "count": 11,
+    "sources": 7,
+    "share": 0.0020872865275142313,
+    "historical_mean": 0.00011896807789140553,
+    "historical_std": 0.00016387044512617676,
+    "score": 11.938576669192921,
+    "lift": 17.398682751286824
+   },
+   {
+    "topic": "TAX_ETHNICITY_ROMANIANS",
+    "count": 14,
+    "sources": 3,
+    "share": 0.0026565464895635673,
+    "historical_mean": 0.00011512556871355374,
+    "historical_std": 0.0002504629472206085,
+    "score": 10.106542331345636,
+    "lift": 22.8764992842916
+   }
+  ],
+  "time_basis": "observation windows; GDELT publication availability = file timestamp + 15m"
+ },
+ "1749297600000000": {
+  "status": "ok",
+  "window_minutes": 60,
+  "window_end": 1749297600000000,
+  "history_windows": 620,
+  "min_history_windows": 8,
+  "min_count": 10,
+  "min_sources": 3,
+  "baseline_start_us": 1748736000000000,
+  "baseline": "cumulative causal: all complete prior windows of the same length since the replay start",
+  "rows": [
+   {
+    "topic": "TAX_WORLDMAMMALS_SUNI",
+    "count": 28,
+    "sources": 28,
+    "share": 0.009715475364330326,
+    "historical_mean": 0.00010045821468466244,
+    "historical_std": 0.0005170683920301463,
+    "score": 18.559358759501713,
+    "lift": 95.7583907279124
+   },
+   {
+    "topic": "TAX_RELIGION_METHODIST",
+    "count": 44,
+    "sources": 44,
+    "share": 0.015267175572519083,
+    "historical_mean": 0.0009763546454713125,
+    "historical_std": 0.0008135621802757091,
+    "score": 17.544174371329987,
+    "lift": 15.62091677085829
+   },
+   {
+    "topic": "TAX_WORLDLANGUAGES_ANDHAS",
+    "count": 23,
+    "sources": 23,
+    "share": 0.007980569049271339,
+    "historical_mean": 3.992576821167284e-05,
+    "historical_std": 0.000451766830018447,
+    "score": 17.53804111651938,
+    "lift": 195.0010811768983
+   },
+   {
+    "topic": "TAX_FNCACT_STREET_SWEEPER",
+    "count": 23,
+    "sources": 23,
+    "share": 0.007980569049271339,
+    "historical_mean": 5.6411885339126994e-05,
+    "historical_std": 0.0004539624487119147,
+    "score": 17.417167474737766,
+    "lift": 139.0055212806689
+   },
+   {
+    "topic": "TAX_WORLDFISH_SWEEPER",
+    "count": 23,
+    "sources": 23,
+    "share": 0.007980569049271339,
+    "historical_mean": 0.000112735856722713,
+    "historical_std": 0.0004649443825420099,
+    "score": 16.88577754629171,
+    "lift": 70.16757317551925
+   }
+  ],
+  "time_basis": "observation windows; GDELT publication availability = file timestamp + 15m"
+ },
+ "1749384000000000": {
+  "status": "ok",
+  "window_minutes": 60,
+  "window_end": 1749384000000000,
+  "history_windows": 716,
+  "min_history_windows": 8,
+  "min_count": 10,
+  "min_sources": 3,
+  "baseline_start_us": 1748736000000000,
+  "baseline": "cumulative causal: all complete prior windows of the same length since the replay start",
+  "rows": [
+   {
+    "topic": "TAX_WORLDFISH_HAMLETS",
+    "count": 19,
+    "sources": 19,
+    "share": 0.007293666026871401,
+    "historical_mean": 0.00015351612147614005,
+    "historical_std": 0.00023080768927723363,
+    "score": 30.802040810889146,
+    "lift": 47.203268870540924
+   },
+   {
+    "topic": "TAX_WORLDFISH_PACIFIC_SALMON",
+    "count": 21,
+    "sources": 21,
+    "share": 0.008061420345489444,
+    "historical_mean": 3.771530660040065e-05,
+    "historical_std": 0.00031907392519212594,
+    "score": 25.068287065473314,
+    "lift": 208.22307901872642
+   },
+   {
+    "topic": "TAX_FNCACT_PASTORS",
+    "count": 22,
+    "sources": 22,
+    "share": 0.008445297504798464,
+    "historical_mean": 0.0003472446442571808,
+    "historical_std": 0.0003787846919103326,
+    "score": 21.32274689589974,
+    "lift": 24.251047773649493
+   },
+   {
+    "topic": "TAX_ETHNICITY_LAO",
+    "count": 22,
+    "sources": 22,
+    "share": 0.008445297504798464,
+    "historical_mean": 0.0002487532086624448,
+    "historical_std": 0.000389599393338108,
+    "score": 20.984528998080094,
+    "lift": 33.81457059161449
+   },
+   {
+    "topic": "TAX_WORLDFISH_SEA_BASS",
+    "count": 21,
+    "sources": 21,
+    "share": 0.008061420345489444,
+    "historical_mean": 9.400332135362434e-05,
+    "historical_std": 0.00037869059172780835,
+    "score": 20.98397273390298,
+    "lift": 84.854089632119
+   }
+  ],
+  "time_basis": "observation windows; GDELT publication availability = file timestamp + 15m"
+ },
+ "1749470400000000": {
+  "status": "ok",
+  "window_minutes": 60,
+  "window_end": 1749470400000000,
+  "history_windows": 812,
+  "min_history_windows": 8,
+  "min_count": 10,
+  "min_sources": 3,
+  "baseline_start_us": 1748736000000000,
+  "baseline": "cumulative causal: all complete prior windows of the same length since the replay start",
+  "rows": [
+   {
+    "topic": "TAX_FNCACT_TAXMAN",
+    "count": 15,
+    "sources": 14,
+    "share": 0.0033083370092633437,
+    "historical_mean": 6.42035803122454e-05,
+    "historical_std": 0.00014248012497644047,
+    "score": 22.610333169724985,
+    "lift": 50.73857897711224
+   },
+   {
+    "topic": "TAX_FNCACT_POSTMASTER",
+    "count": 37,
+    "sources": 37,
+    "share": 0.008160564622849581,
+    "historical_mean": 0.00014515737820811514,
+    "historical_std": 0.00036239129845153,
+    "score": 22.057234938746284,
+    "lift": 55.834092831288075
+   },
+   {
+    "topic": "TAX_WORLDLANGUAGES_SERRA",
+    "count": 33,
+    "sources": 33,
+    "share": 0.007278341420379356,
+    "historical_mean": 0.00011573993978166554,
+    "historical_std": 0.00045644039143624536,
+    "score": 15.65799963162186,
+    "lift": 62.346626475838285
+   },
+   {
+    "topic": "TAX_FNCACT_SPORTSCASTER",
+    "count": 10,
+    "sources": 10,
+    "share": 0.0022055580061755625,
+    "historical_mean": 3.571239778384588e-05,
+    "historical_std": 0.00017530916117792077,
+    "score": 12.307049695517732,
+    "lift": 60.07665364603475
+   },
+   {
+    "topic": "TAX_WORLDLANGUAGES_GALLEGO",
+    "count": 10,
+    "sources": 9,
+    "share": 0.0022055580061755625,
+    "historical_mean": 8.708623035157382e-05,
+    "historical_std": 0.00017236598033878428,
+    "score": 12.21965100467902,
+    "lift": 25.03862405477721
+   }
+  ],
+  "time_basis": "observation windows; GDELT publication availability = file timestamp + 15m"
+ },
+ "1749556800000000": {
+  "status": "ok",
+  "window_minutes": 60,
+  "window_end": 1749556800000000,
+  "history_windows": 908,
+  "min_history_windows": 8,
+  "min_count": 10,
+  "min_sources": 3,
+  "baseline_start_us": 1748736000000000,
+  "baseline": "cumulative causal: all complete prior windows of the same length since the replay start",
+  "rows": [
+   {
+    "topic": "TAX_FNCACT_ASSESSORS",
+    "count": 56,
+    "sources": 3,
+    "share": 0.009967960128159488,
+    "historical_mean": 0.00014539388435657726,
+    "historical_std": 0.00038352573069593297,
+    "score": 25.544626691237443,
+    "lift": 68.0900037045273
+   },
+   {
+    "topic": "SOC_QUARANTINE",
+    "count": 57,
+    "sources": 4,
+    "share": 0.010145959416162335,
+    "historical_mean": 0.0007264292204196749,
+    "historical_std": 0.0006879361155615639,
+    "score": 13.672574253223226,
+    "lift": 13.947692959472866
+   },
+   {
+    "topic": "TAX_ETHNICITY_AUSTRIAN",
+    "count": 82,
+    "sources": 76,
+    "share": 0.014595941616233536,
+    "historical_mean": 0.0009664501856117363,
+    "historical_std": 0.0012033620432015872,
+    "score": 11.316772649518384,
+    "lift": 15.087021361212782
+   },
+   {
+    "topic": "TAX_FNCACT_LITERARY_AGENT",
+    "count": 17,
+    "sources": 17,
+    "share": 0.003025987896048416,
+    "historical_mean": 9.772606254458105e-05,
+    "historical_std": 0.0003422545909728106,
+    "score": 8.530874489412973,
+    "lift": 30.65034518804993
+   },
+   {
+    "topic": "LITERACY",
+    "count": 66,
+    "sources": 10,
+    "share": 0.011747953008187968,
+    "historical_mean": 0.0024638211108997084,
+    "historical_std": 0.001159110596386357,
+    "score": 8.002798979862366,
+    "lift": 4.7662497518530795
+   }
+  ],
+  "time_basis": "observation windows; GDELT publication availability = file timestamp + 15m"
+ },
+ "1749643200000000": {
+  "status": "ok",
+  "window_minutes": 60,
+  "window_end": 1749643200000000,
+  "history_windows": 1004,
+  "min_history_windows": 8,
+  "min_count": 10,
+  "min_sources": 3,
+  "baseline_start_us": 1748736000000000,
+  "baseline": "cumulative causal: all complete prior windows of the same length since the replay start",
+  "rows": [
+   {
+    "topic": "TAX_WEAPONS_PIPE_BOMB",
+    "count": 42,
+    "sources": 41,
+    "share": 0.007498660953401178,
+    "historical_mean": 9.081815078314832e-05,
+    "historical_std": 0.0004432174266731684,
+    "score": 16.676164323621474,
+    "lift": 81.66861224542797
+   },
+   {
+    "topic": "TAX_FNCACT_SECURITY_DIRECTOR",
+    "count": 37,
+    "sources": 37,
+    "share": 0.006605963220853419,
+    "historical_mean": 0.00016322571179694874,
+    "historical_std": 0.0004203128334222459,
+    "score": 15.292051411591974,
+    "lift": 40.22490235281267
+   },
+   {
+    "topic": "TAX_POLITICAL_PARTY_ALLIANCE_PARTY",
+    "count": 35,
+    "sources": 35,
+    "share": 0.006248884127834315,
+    "historical_mean": 9.867801761160997e-05,
+    "historical_std": 0.0004467189359480681,
+    "score": 13.736756738240977,
+    "lift": 62.690694273061844
+   },
+   {
+    "topic": "TAX_DISEASE_CARDIOVASCULAR_DISEASES",
+    "count": 17,
+    "sources": 17,
+    "share": 0.003035172290662382,
+    "historical_mean": 0.000213379961379476,
+    "historical_std": 0.00026287827329076933,
+    "score": 10.6935379487403,
+    "lift": 14.157910427503971
+   },
+   {
+    "topic": "TAX_WEAPONS_SHOTGUN",
+    "count": 44,
+    "sources": 43,
+    "share": 0.007855740046420282,
+    "historical_mean": 0.000743292326985084,
+    "historical_std": 0.00074801903851805,
+    "score": 9.495683492247842,
+    "lift": 10.554643332468098
+   }
+  ],
+  "time_basis": "observation windows; GDELT publication availability = file timestamp + 15m"
+ }
+}

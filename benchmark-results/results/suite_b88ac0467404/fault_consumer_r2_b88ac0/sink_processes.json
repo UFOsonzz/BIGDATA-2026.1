@@ -1,0 +1,24 @@
+[
+  {
+    "event": "start",
+    "mode": "hot",
+    "attempt": 1,
+    "pid": 408293,
+    "wall_ms": 1796865321611
+  },
+  {
+    "event": "kill",
+    "mode": "hot",
+    "attempt": 1,
+    "pid": 408293,
+    "signal": "SIGKILL",
+    "wall_ms": 1796865442156
+  },
+  {
+    "event": "start",
+    "mode": "hot",
+    "attempt": 2,
+    "pid": 408893,
+    "wall_ms": 1796865452157
+  }
+]

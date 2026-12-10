@@ -1,0 +1,10 @@
+{
+  "status": "PASS",
+  "method": "full key/value outer join",
+  "differences": {},
+  "differences_by_metric": [],
+  "duplicate_logical_keys": 0,
+  "relative_float_tolerance": 1e-08,
+  "expected_rows": 1252042,
+  "observed_rows": 1252042
+}

@@ -1,0 +1,23 @@
+[
+  {
+    "event": "armed",
+    "wall_ms": 1796869898040,
+    "fault": "consumer",
+    "after_s": 120
+  },
+  {
+    "event": "kill",
+    "wall_ms": 1796869898063,
+    "target": "hot-sink-consumer",
+    "mode": "hot",
+    "attempt": 1,
+    "pid": 428614,
+    "signal": "SIGKILL"
+  },
+  {
+    "event": "restart",
+    "wall_ms": 1796869908064,
+    "target": "hot-sink-consumer",
+    "attempt": 2
+  }
+]

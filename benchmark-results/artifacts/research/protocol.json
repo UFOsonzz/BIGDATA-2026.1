@@ -1,0 +1,13 @@
+{
+  "dataset_sha256": "59d5e8a1704fa6e98cfc089fd0e04a50500c988bb5c7bcb408976c90fb052570",
+  "train_end_exclusive": "2025-06-07",
+  "validation_end_exclusive": "2025-06-09",
+  "split": "chronological whole UTC days 60/20/20; target horizon purged at both boundaries",
+  "available_days": 11,
+  "feature_warmup_minutes": 1440,
+  "burst_baseline": "cumulative causal baseline from the start of the data (finstream.burst); baseline_not_ready below the minimum history",
+  "features_clock": "GDELT file timestamp + 15 minutes availability; closed bars at or before decision",
+  "normalization": "StandardScaler fit on train only; alpha selected on validation; test never fit",
+  "models_hash": "159f826d1319b4f5139aff70feda4d47a559e9038f5d9d3853a164adcf102144",
+  "causality": "association only; no causal impact claim"
+}

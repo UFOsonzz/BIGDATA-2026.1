@@ -1,0 +1,114 @@
+{
+  "workers": 4,
+  "slots_per_worker": 2,
+  "oversubscribed": false,
+  "ready_seconds": 11.553207421995467,
+  "pods": [
+    {
+      "name": "flink-taskmanager-7f7f667f6-59qng",
+      "node": "gke-finstream-flink-0851a606-lmtl",
+      "phase": "Running",
+      "deleting": false
+    },
+    {
+      "name": "flink-taskmanager-7f7f667f6-jtmsr",
+      "node": "gke-finstream-flink-0851a606-089j",
+      "phase": "Running",
+      "deleting": false
+    },
+    {
+      "name": "flink-taskmanager-7f7f667f6-kgtwc",
+      "node": "gke-finstream-flink-0851a606-1q2k",
+      "phase": "Running",
+      "deleting": false
+    },
+    {
+      "name": "flink-taskmanager-7f7f667f6-lhx2q",
+      "node": "gke-finstream-flink-0851a606-b0q0",
+      "phase": "Running",
+      "deleting": false
+    }
+  ],
+  "taskmanagers": [
+    {
+      "id": "10.16.3.4:6122-936261",
+      "slotsNumber": 2,
+      "freeSlots": 2,
+      "hardware": {
+        "cpuCores": 4,
+        "physicalMemory": 11811160064,
+        "freeMemory": 4095737856,
+        "managedMemory": 4227858319
+      }
+    },
+    {
+      "id": "10.16.2.6:6122-37356d",
+      "slotsNumber": 2,
+      "freeSlots": 2,
+      "hardware": {
+        "cpuCores": 4,
+        "physicalMemory": 11811160064,
+        "freeMemory": 4095737856,
+        "managedMemory": 4227858319
+      }
+    },
+    {
+      "id": "10.16.1.8:6122-b006a5",
+      "slotsNumber": 2,
+      "freeSlots": 2,
+      "hardware": {
+        "cpuCores": 4,
+        "physicalMemory": 11811160064,
+        "freeMemory": 4095737856,
+        "managedMemory": 4227858319
+      }
+    },
+    {
+      "id": "10.16.4.9:6122-cb3797",
+      "slotsNumber": 2,
+      "freeSlots": 2,
+      "hardware": {
+        "cpuCores": 4,
+        "physicalMemory": 11811160064,
+        "freeMemory": 4095737856,
+        "managedMemory": 4227858319
+      }
+    }
+  ],
+  "budget": {
+    "platform": "kubernetes",
+    "worker_cpu": 3.0,
+    "worker_memory": 11811160064.0,
+    "worker_nodes": [
+      {
+        "name": "gke-finstream-flink-0851a606-089j",
+        "cpu": 3.92,
+        "memory": 13917884416.0,
+        "instance_type": "e2-standard-4"
+      },
+      {
+        "name": "gke-finstream-flink-0851a606-1q2k",
+        "cpu": 3.92,
+        "memory": 13917880320.0,
+        "instance_type": "e2-standard-4"
+      },
+      {
+        "name": "gke-finstream-flink-0851a606-b0q0",
+        "cpu": 3.92,
+        "memory": 13917884416.0,
+        "instance_type": "e2-standard-4"
+      },
+      {
+        "name": "gke-finstream-flink-0851a606-lmtl",
+        "cpu": 3.92,
+        "memory": 13917888512.0,
+        "instance_type": "e2-standard-4"
+      }
+    ],
+    "workers_per_node": 1,
+    "autoscale_max_nodes": 4,
+    "max_dedicated_workers": 4,
+    "one_worker_per_node": true
+  },
+  "scope": "dedicated pods/nodes"
+}

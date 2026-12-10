@@ -1,0 +1,118 @@
+{
+ "path": "/api/top-emerging-topics/golden_full_69c147?window_size=15&k=10",
+ "status": 200,
+ "body": {
+  "status": "ok",
+  "window_minutes": 15,
+  "window_end": 1749686400000000,
+  "history_windows": 1055,
+  "min_history_windows": 8,
+  "min_count": 10,
+  "min_sources": 3,
+  "baseline_start_us": 1748736000000000,
+  "baseline": "cumulative causal: all complete prior windows of the same length since the replay start",
+  "rows": [
+   {
+    "topic": "TAX_FNCACT_MEDICAL_WORKERS",
+    "count": 13,
+    "sources": 13,
+    "share": 0.005960568546538285,
+    "historical_mean": 0.00010418758425031035,
+    "historical_std": 0.00042794415624591425,
+    "score": 13.653014913508938,
+    "lift": 56.66608458612547
+   },
+   {
+    "topic": "TAX_FNCACT_MESSENGERS",
+    "count": 12,
+    "sources": 7,
+    "share": 0.005502063273727648,
+    "historical_mean": 0.0002012724604924443,
+    "historical_std": 0.0005040544338726335,
+    "score": 10.495484165122637,
+    "lift": 27.201247566438596
+   },
+   {
+    "topic": "TAX_DISEASE_CARDIOVASCULAR_DISEASES",
+    "count": 13,
+    "sources": 13,
+    "share": 0.005960568546538285,
+    "historical_mean": 0.00024455566170663646,
+    "historical_std": 0.00059476501494484,
+    "score": 9.59440843528027,
+    "lift": 24.273798067255857
+   },
+   {
+    "topic": "WB_512_GAS_FIRED_POWER",
+    "count": 10,
+    "sources": 10,
+    "share": 0.004585052728106373,
+    "historical_mean": 0.00019244184536258197,
+    "historical_std": 0.0005411400176145654,
+    "score": 8.102355000598239,
+    "lift": 23.702486499300495
+   },
+   {
+    "topic": "WB_1792_ENVIRONMENTAL_HEALTH",
+    "count": 19,
+    "sources": 15,
+    "share": 0.00871160018340211,
+    "historical_mean": 0.0006804751133229527,
+    "historical_std": 0.0009902880549588957,
+    "score": 8.101706693532357,
+    "lift": 12.783445812016998
+   },
+   {
+    "topic": "TAX_FNCACT_SOCIAL_WORKER",
+    "count": 13,
+    "sources": 13,
+    "share": 0.005960568546538285,
+    "historical_mean": 0.0006301573332539253,
+    "historical_std": 0.0008147711504076603,
+    "score": 6.534199218274177,
+    "lift": 9.443871175208619
+   },
+   {
+    "topic": "TAX_DISEASE_DEMENTIA",
+    "count": 37,
+    "sources": 8,
+    "share": 0.016964695093993582,
+    "historical_mean": 0.0022798721232569533,
+    "historical_std": 0.0025969653144941626,
+    "score": 5.652432266439185,
+    "lift": 7.437810704516385
+   },
+   {
+    "topic": "TAX_FNCACT_THERAPIST",
+    "count": 32,
+    "sources": 9,
+    "share": 0.014672168729940394,
+    "historical_mean": 0.0018951936183761306,
+    "historical_std": 0.0022855071518461697,
+    "score": 5.58798825590722,
+    "lift": 7.737695448266196
+   },
+   {
+    "topic": "TAX_FNCACT_BOARD_MEMBER",
+    "count": 24,
+    "sources": 20,
+    "share": 0.011004126547455296,
+    "historical_mean": 0.0024135871434080736,
+    "historical_std": 0.001714339865794901,
+    "score": 5.008068415681754,
+    "lift": 4.557353242560341
+   },
+   {
+    "topic": "TAX_FNCACT_PRACTITIONER",
+    "count": 14,
+    "sources": 14,
+    "share": 0.006419073819348923,
+    "historical_mean": 0.0010787068992651834,
+    "historical_std": 0.001206059017019481,
+    "score": 4.424279877607302,
+    "lift": 5.9452003351257225
+   }
+  ],
+  "time_basis": "observation windows; GDELT publication availability = file timestamp + 15m"
+ }
+}

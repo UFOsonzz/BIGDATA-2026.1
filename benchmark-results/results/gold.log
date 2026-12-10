@@ -1,0 +1,37 @@
+/app/.venv/lib/python3.12/site-packages/pyiceberg/table/__init__.py:715: UserWarning: Delete operation did not match any records
+  warnings.warn("Delete operation did not match any records")
+{
+  "run_id": "golden_full_69c147",
+  "baseline_start_us": 1748736000000000,
+  "tables": {
+    "topic_bursts": {
+      "rows": 14922102,
+      "clickhouse_rows": 14922102,
+      "iceberg_rows": 14922102,
+      "status": "PASS",
+      "seconds": 29.25068447800004
+    },
+    "country_concentration": {
+      "rows": 3168,
+      "clickhouse_rows": 3168,
+      "iceberg_rows": 3168,
+      "status": "PASS",
+      "seconds": 0.29490241600433365
+    },
+    "news_activity": {
+      "rows": 29568,
+      "clickhouse_rows": 29568,
+      "iceberg_rows": 29568,
+      "status": "PASS",
+      "seconds": 0.6696279980096733
+    },
+    "market_bars": {
+      "rows": 47520,
+      "clickhouse_rows": 47520,
+      "iceberg_rows": 47520,
+      "status": "PASS",
+      "seconds": 0.4055676970019704
+    }
+  },
+  "status": "PASS"
+}

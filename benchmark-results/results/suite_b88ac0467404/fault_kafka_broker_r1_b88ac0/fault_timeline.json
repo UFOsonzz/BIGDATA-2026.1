@@ -1,0 +1,22 @@
+[
+  {
+    "event": "armed",
+    "wall_ms": 1796871679525,
+    "fault": "kafka",
+    "after_s": 120
+  },
+  {
+    "event": "kill",
+    "wall_ms": 1796871679627,
+    "platform": "kubernetes",
+    "target": "kafka",
+    "victim": "kafka-0",
+    "kill_ms": 1796871679525,
+    "method": "pod force-delete"
+  },
+  {
+    "event": "running_restored",
+    "wall_ms": 1796871679632,
+    "restored": null
+  }
+]

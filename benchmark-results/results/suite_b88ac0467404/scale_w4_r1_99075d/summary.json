@@ -1,0 +1,37 @@
+{
+  "run_id": "scale_w4_r1_99075d",
+  "name": "scale_w4_r1",
+  "group": "scale_w4",
+  "phase": "scale",
+  "slice": "full",
+  "sink": "blackhole",
+  "window": "incremental",
+  "windows": "15,60,1440",
+  "workers": 4,
+  "parallelism": 8,
+  "protocol": "drain",
+  "speed": 0,
+  "rate": 0,
+  "fault": "none",
+  "verify": "digest",
+  "oversubscribed": false,
+  "oracle": "results/suite_99075d4d43fd/oracle/full_a59904e4ec.parquet",
+  "input_rows": 89228661,
+  "verification": {
+    "blackhole": "PASS"
+  },
+  "semantics": {
+    "output_topic_messages": 0
+  },
+  "processing_s": 2939.697,
+  "bounded_records_per_s": 30353.012912555274,
+  "steady_records_per_s": 26902.94091309131,
+  "steady_status": "MEASURED",
+  "steady_raw_GBps": 0.007404521463018517,
+  "kafka_lag_p95": 75247161.0,
+  "kafka_lag_max": 76260161.0,
+  "max_backpressure_ms_per_s": 948.3063063063063,
+  "offered_records_per_s": null,
+  "status": "PASS",
+  "total_s": 2954.171841681
+}

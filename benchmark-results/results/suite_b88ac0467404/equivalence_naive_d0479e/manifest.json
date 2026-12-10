@@ -1,0 +1,65 @@
+{
+  "config": {
+    "slice": "equiv",
+    "workers": 4,
+    "slots_per_worker": 2,
+    "parallelism": 8,
+    "sink": "kafka",
+    "verify": "full",
+    "window": "naive",
+    "windows": [
+      15,
+      60,
+      1440
+    ],
+    "metric_windows": {
+      "media": [
+        15,
+        60
+      ],
+      "media_article": [
+        15,
+        60
+      ]
+    },
+    "latency_every": 0,
+    "checkpoint_ms": 60000,
+    "checkpoint_timeout_ms": 3600000,
+    "warmup_s": 300,
+    "measure_s": 900,
+    "min_measure_s": 120,
+    "timeout_s": 21600,
+    "settle_timeout_s": 7200,
+    "name": "equivalence_naive",
+    "verify_online": false,
+    "group": "equivalence_naive",
+    "phase": "golden",
+    "partitions": 16,
+    "data": "data"
+  },
+  "slice_name": "equiv",
+  "slice": {
+    "dataset_hash": "59d5e8a1704fa6e98cfc089fd0e04a50500c988bb5c7bcb408976c90fb052570",
+    "start_us": 1748736000000000,
+    "cutoff_us": 1748908800000000,
+    "minutes": 2880,
+    "sampled": true,
+    "trades_per_symbol_minute": 10,
+    "news_per_kind_slot": 20,
+    "input_rows": 97920,
+    "rows_by_kind": {
+      "trades": 86400,
+      "export": 3840,
+      "gkg": 3840,
+      "mentions": 3840
+    },
+    "raw_bytes_estimate": 57793436,
+    "input_sha256": "f358da2de9f477bf170aa16025f49702599092d47b27b284a8a375af2fa50d87",
+    "protocol": "deterministic real-data sample",
+    "path": "results/slices/equiv_9af28bc93991/input.parquet"
+  },
+  "run_id": "equivalence_naive_d0479e",
+  "platform": "k8s",
+  "namespace": "finstream",
+  "protocol": "drain"
+}

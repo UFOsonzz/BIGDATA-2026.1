@@ -1,0 +1,39 @@
+{
+  "fault": "kafka",
+  "victim": "kafka-0",
+  "kill_ms": 1796867223325,
+  "trigger": null,
+  "restart": null,
+  "lag_metric": "pending_records",
+  "restored_checkpoint": null,
+  "restore_s": 0.114,
+  "source_position_before_kill": 325063.0,
+  "source_position_after_restore": 354863.0,
+  "reprocessed_source_records": 0,
+  "lag_baseline_records": 0.0,
+  "catchup_threshold_records": 5942.688,
+  "catchup_s": 1.184,
+  "total_recovery_s": 1.298,
+  "peak_lag_records": 0.0,
+  "status": "MEASURED",
+  "logical_result_equals_oracle": true,
+  "semantics": {
+    "output_topic_messages": 14233777,
+    "physical_rows": 14233777,
+    "logical_keys": 14233777,
+    "distinct_payloads": 14233777,
+    "offset_inserts": 14233777,
+    "distinct_offsets": 14233777,
+    "consumer_attempts": 1,
+    "redelivered_offsets": 0,
+    "logical_output_keys": 14233777,
+    "duplicate_output_emissions": 0
+  },
+  "recomputed": {
+    "detection_s": null,
+    "restore_s": 0.114,
+    "catchup_s": 712.78,
+    "total_recovery_s": 712.894,
+    "reprocessed_source_records": 0
+  }
+}

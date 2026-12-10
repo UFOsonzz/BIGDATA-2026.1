@@ -1,0 +1,235 @@
+{
+  "status": "PASS",
+  "checks": [
+    {
+      "window": 15,
+      "as_of": 1748973600000000,
+      "status": "ok",
+      "history_windows": 263,
+      "topics": [
+        "TAX_FNCACT_CHIEF_CONSTABLES",
+        "TAX_TERROR_GROUP_AL_QAEDA",
+        "TAX_WORLDLANGUAGES_TIMBUKTU",
+        "TAX_FNCACT_MERCENARY",
+        "TAX_WORLDFISH_CODLING",
+        "TAX_FNCACT_CONSTABLES",
+        "WB_1017_CONSUMER_PROTECTION_LAW",
+        "TAX_WORLDMAMMALS_JAGUAR",
+        "MIL_MERCENARIES",
+        "WB_2447_MERCENARIES"
+      ],
+      "problems": []
+    },
+    {
+      "window": 15,
+      "as_of": 1749211200000000,
+      "status": "ok",
+      "history_windows": 527,
+      "topics": [
+        "WB_1252_MOBILE_BANKING",
+        "WB_371_BRANCHLESS_BANKING",
+        "TAX_CHRONICDISEASE_ALZHEIMER",
+        "TAX_DISEASE_DEMENTIA",
+        "TAX_DISEASE_ALZHEIMER",
+        "TAX_DISEASE_PLAQUE",
+        "WB_363_FINANCIAL_INCLUSION",
+        "TAX_DISEASE_ALZHEIMER_DISEASE",
+        "TAX_WORLDLANGUAGES_ARIANA",
+        "TAX_FNCACT_EXECUTIVES"
+      ],
+      "problems": []
+    },
+    {
+      "window": 15,
+      "as_of": 1749448800000000,
+      "status": "ok",
+      "history_windows": 791,
+      "topics": [
+        "TAX_FNCACT_DAY_LABOURERS",
+        "TAX_FNCACT_MEDIC",
+        "TAX_FNCACT_LABOURERS",
+        "TAX_FNCACT_PLOWRIGHT",
+        "TAX_FNCACT_STAGE_MANAGER",
+        "TAX_FNCACT_COMPOSER",
+        "TAX_FNCACT_PIANIST",
+        "TAX_FNCACT_NOMINEES",
+        "TAX_FNCACT_PLAYWRIGHT",
+        "WB_642_CHILD_HEALTH"
+      ],
+      "problems": []
+    },
+    {
+      "window": 15,
+      "as_of": 1749686400000000,
+      "status": "ok",
+      "history_windows": 1055,
+      "topics": [
+        "TAX_FNCACT_MEDICAL_WORKERS",
+        "TAX_FNCACT_MESSENGERS",
+        "TAX_DISEASE_CARDIOVASCULAR_DISEASES",
+        "WB_512_GAS_FIRED_POWER",
+        "WB_1792_ENVIRONMENTAL_HEALTH",
+        "TAX_FNCACT_SOCIAL_WORKER",
+        "TAX_DISEASE_DEMENTIA",
+        "TAX_FNCACT_THERAPIST",
+        "TAX_FNCACT_BOARD_MEMBER",
+        "TAX_FNCACT_PRACTITIONER"
+      ],
+      "problems": []
+    },
+    {
+      "window": 60,
+      "as_of": 1748973600000000,
+      "status": "ok",
+      "history_windows": 260,
+      "topics": [
+        "TAX_FNCACT_CHIEF_CONSTABLES",
+        "TAX_TERROR_GROUP_AL_QAEDA",
+        "TAX_WORLDLANGUAGES_TIMBUKTU",
+        "TAX_FNCACT_MERCENARY",
+        "TAX_FNCACT_HYDROLOGIST",
+        "MIL_MERCENARIES",
+        "WB_2447_MERCENARIES",
+        "TAX_FNCACT_CONSTABLES",
+        "WB_2464_INSURGENCY",
+        "TAX_ETHNICITY_MALI"
+      ],
+      "problems": []
+    },
+    {
+      "window": 60,
+      "as_of": 1749211200000000,
+      "status": "ok",
+      "history_windows": 524,
+      "topics": [
+        "WB_1252_MOBILE_BANKING",
+        "TAX_WORLDFISH_ATLANTIC_SALMON",
+        "WB_371_BRANCHLESS_BANKING",
+        "TAX_RELIGION_PAGAN",
+        "TAX_ETHNICITY_ROMANIANS",
+        "TAX_WORLDLANGUAGES_ROMANIANS",
+        "TAX_FNCACT_DECORATOR",
+        "TAX_WORLDLANGUAGES_SNOHOMISH",
+        "TAX_FNCACT_INSTALLER",
+        "SLFID_POLITICAL_BOUNDARIES"
+      ],
+      "problems": []
+    },
+    {
+      "window": 60,
+      "as_of": 1749448800000000,
+      "status": "ok",
+      "history_windows": 788,
+      "topics": [
+        "TAX_WEAPONS_RUBBER_BULLET",
+        "TAX_FNCACT_PLOWRIGHT",
+        "TAX_FNCACT_STAGE_MANAGER",
+        "TAX_FNCACT_COMPOSER",
+        "TAX_FNCACT_PIANIST",
+        "TAX_FNCACT_DAY_LABOURERS",
+        "ECON_DEFLATION",
+        "TAX_FNCACT_MEDIC",
+        "TAX_ETHNICITY_TAMA",
+        "TAX_FNCACT_NOMINEES"
+      ],
+      "problems": []
+    },
+    {
+      "window": 60,
+      "as_of": 1749686400000000,
+      "status": "ok",
+      "history_windows": 1052,
+      "topics": [
+        "TAX_TERROR_GROUP_AL_QAEDA_IN_THE_ARABIAN",
+        "TAX_TERROR_GROUP_AL_QAEDA_IN_THE",
+        "TAX_DISEASE_LUNG_DISEASES",
+        "TAX_FNCACT_GYNECOLOGIST",
+        "TAX_FNCACT_BIOSTATISTICIAN",
+        "TAX_ETHNICITY_NICARAGUANS",
+        "WB_2957_EMINENT_DOMAIN",
+        "TAX_WORLDLANGUAGES_KASSEM",
+        "WB_454_DEBT_RESTRUCTURING",
+        "TAX_FNCACT_FLIGHT_ATTENDANT"
+      ],
+      "problems": []
+    },
+    {
+      "window": 1440,
+      "as_of": 1748973600000000,
+      "status": "ok",
+      "history_windows": 168,
+      "topics": [
+        "TAX_FNCACT_CHIEF_CONSTABLES",
+        "TAX_FNCACT_SALES_MANAGERS",
+        "WB_2419_SENSORIZATION",
+        "TAX_DISEASE_PREMATURE_BIRTH",
+        "TAX_FNCACT_TYPISTS",
+        "TAX_FNCACT_CONSTABLES",
+        "TAX_DISEASE_SPASMS",
+        "TAX_DISEASE_PSYCHOLOGICAL_TRAUMA",
+        "TAX_FNCACT_HYDROLOGIST",
+        "TAX_DISEASE_BRAIN_DAMAGE"
+      ],
+      "problems": []
+    },
+    {
+      "window": 1440,
+      "as_of": 1749211200000000,
+      "status": "ok",
+      "history_windows": 432,
+      "topics": [
+        "SLFID_POLITICAL_BOUNDARIES",
+        "TAX_DISEASE_LICHEN",
+        "MANMADE_DISASTER_STRICKEN_VESSEL",
+        "WB_1252_MOBILE_BANKING",
+        "TAX_WEAPONS_AIR_DEFENCE_SYSTEMS",
+        "WB_371_BRANCHLESS_BANKING",
+        "TAX_FNCACT_DECORATOR",
+        "TAX_WORLDFISH_ATLANTIC_SALMON",
+        "WB_995_IRRIGATION_AND_DRAINAGE_OPERATION_AND_MAINTENANCE",
+        "TAX_DISEASE_VERTIGO"
+      ],
+      "problems": []
+    },
+    {
+      "window": 1440,
+      "as_of": 1749448800000000,
+      "status": "ok",
+      "history_windows": 696,
+      "topics": [
+        "TAX_FNCACT_PLOWRIGHT",
+        "TAX_FNCACT_STAGE_MANAGER",
+        "TAX_WEAPONS_RUBBER_BULLET",
+        "TAX_WORLDFISH_GROUPERS",
+        "TAX_ETHNICITY_TAMA",
+        "TAX_FNCACT_ACOLYTE",
+        "TAX_WEAPONS_RUBBER_BULLETS",
+        "TAX_FNCACT_MILLWRIGHT",
+        "NATURAL_DISASTER_HEAVY_SNOWFALL",
+        "NATURAL_DISASTER_HEAVY_SNOW"
+      ],
+      "problems": []
+    },
+    {
+      "window": 1440,
+      "as_of": 1749686400000000,
+      "status": "ok",
+      "history_windows": 960,
+      "topics": [
+        "TAX_FNCACT_BIOSTATISTICIAN",
+        "TAX_TERROR_GROUP_AL_QAEDA_IN_THE_ARABIAN",
+        "TAX_TERROR_GROUP_AL_QAEDA_IN_THE",
+        "TAX_WORLDLANGUAGES_TIRON",
+        "TAX_WORLDBIRDS_ROOKS",
+        "TAX_FNCACT_FLIGHT_ATTENDANT",
+        "TAX_WORLDBIRDS_BROLGA",
+        "TAX_WORLDBIRDS_ROOK",
+        "TAX_ETHNICITY_NICARAGUANS",
+        "TAX_DISEASE_LEAD_POISONING"
+      ],
+      "problems": []
+    }
+  ],
+  "failed_checks": 0,
+  "ready_checks": 12
+}

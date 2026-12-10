@@ -1,0 +1,118 @@
+{
+ "path": "/api/top-emerging-topics/golden_full_69c147?window_size=60&k=10",
+ "status": 200,
+ "body": {
+  "status": "ok",
+  "window_minutes": 60,
+  "window_end": 1749686400000000,
+  "history_windows": 1052,
+  "min_history_windows": 8,
+  "min_count": 10,
+  "min_sources": 3,
+  "baseline_start_us": 1748736000000000,
+  "baseline": "cumulative causal: all complete prior windows of the same length since the replay start",
+  "rows": [
+   {
+    "topic": "TAX_TERROR_GROUP_AL_QAEDA_IN_THE_ARABIAN",
+    "count": 21,
+    "sources": 21,
+    "share": 0.00276789244760775,
+    "historical_mean": 1.3736551535345156e-05,
+    "historical_std": 0.00014183216360926412,
+    "score": 19.282462902450703,
+    "lift": 187.8249766215011
+   },
+   {
+    "topic": "TAX_TERROR_GROUP_AL_QAEDA_IN_THE",
+    "count": 21,
+    "sources": 21,
+    "share": 0.00276789244760775,
+    "historical_mean": 1.5476613392238528e-05,
+    "historical_std": 0.00014263337601588775,
+    "score": 19.162787303078208,
+    "lift": 167.98916025495828
+   },
+   {
+    "topic": "TAX_DISEASE_LUNG_DISEASES",
+    "count": 22,
+    "sources": 22,
+    "share": 0.0028996968498747858,
+    "historical_mean": 8.63846788203956e-05,
+    "historical_std": 0.00018710937222864545,
+    "score": 14.955725691513296,
+    "lift": 33.18312648187014
+   },
+   {
+    "topic": "TAX_FNCACT_GYNECOLOGIST",
+    "count": 19,
+    "sources": 19,
+    "share": 0.0025042836430736785,
+    "historical_mean": 6.904442596041683e-05,
+    "historical_std": 0.0001632870881932916,
+    "score": 14.82307127050719,
+    "lift": 35.75278987208615
+   },
+   {
+    "topic": "TAX_FNCACT_BIOSTATISTICIAN",
+    "count": 34,
+    "sources": 33,
+    "share": 0.004481349677079215,
+    "historical_mean": 2.8649706371877748e-05,
+    "historical_std": 0.00030936326532562356,
+    "score": 14.346736447806414,
+    "lift": 151.1431385145082
+   },
+   {
+    "topic": "TAX_ETHNICITY_NICARAGUANS",
+    "count": 25,
+    "sources": 25,
+    "share": 0.003295110056675893,
+    "historical_mean": 6.67674931469835e-05,
+    "historical_std": 0.00022750696605129217,
+    "score": 14.127983139053427,
+    "lift": 48.62375607622084
+   },
+   {
+    "topic": "WB_2957_EMINENT_DOMAIN",
+    "count": 28,
+    "sources": 26,
+    "share": 0.003690523263477,
+    "historical_mean": 0.0001634184979166546,
+    "historical_std": 0.0002590699850204404,
+    "score": 13.56213699663623,
+    "lift": 22.445912778912284
+   },
+   {
+    "topic": "TAX_WORLDLANGUAGES_KASSEM",
+    "count": 15,
+    "sources": 15,
+    "share": 0.0019770660340055358,
+    "historical_mean": 2.2188858669319504e-05,
+    "historical_std": 0.00015867595997009367,
+    "score": 12.24277703232442,
+    "lift": 85.25930759245747
+   },
+   {
+    "topic": "WB_454_DEBT_RESTRUCTURING",
+    "count": 20,
+    "sources": 20,
+    "share": 0.0026360880453407142,
+    "historical_mean": 0.00014423880449699442,
+    "historical_std": 0.0002108366702956231,
+    "score": 11.76306839305152,
+    "lift": 18.150025776308738
+   },
+   {
+    "topic": "TAX_FNCACT_FLIGHT_ATTENDANT",
+    "count": 124,
+    "sources": 3,
+    "share": 0.01634374588111243,
+    "historical_mean": 0.00043683953934972386,
+    "historical_std": 0.0013725635703713249,
+    "score": 11.580757297940337,
+    "lift": 37.32816343034264
+   }
+  ],
+  "time_basis": "observation windows; GDELT publication availability = file timestamp + 15m"
+ }
+}

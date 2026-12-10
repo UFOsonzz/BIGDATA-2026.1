@@ -1,0 +1,914 @@
+[
+  {
+    "group": "equivalence_cascading",
+    "phase": "golden",
+    "workers": 4,
+    "sink": "kafka",
+    "window": "cascading",
+    "windows": "15,60,1440",
+    "protocol": "drain",
+    "fault": "none",
+    "runs": 1,
+    "pass": 1,
+    "failed_or_invalid": 0,
+    "bounded_records_per_s": {
+      "median": 372.35620251431703,
+      "min": 372.35620251431703,
+      "max": 372.35620251431703,
+      "n": 1
+    },
+    "steady_records_per_s": {
+      "median": null,
+      "min": null,
+      "max": null,
+      "n": 0
+    },
+    "kafka_lag_p95": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 1
+    },
+    "source_latency_p99_ms": {
+      "median": null,
+      "min": null,
+      "max": null,
+      "n": 0
+    },
+    "total_recovery_s": {
+      "median": null,
+      "min": null,
+      "max": null,
+      "n": 0
+    }
+  },
+  {
+    "group": "equivalence_naive",
+    "phase": "golden",
+    "workers": 4,
+    "sink": "kafka",
+    "window": "naive",
+    "windows": "15,60,1440",
+    "protocol": "drain",
+    "fault": "none",
+    "runs": 1,
+    "pass": 1,
+    "failed_or_invalid": 0,
+    "bounded_records_per_s": {
+      "median": 61.261069628786196,
+      "min": 61.261069628786196,
+      "max": 61.261069628786196,
+      "n": 1
+    },
+    "steady_records_per_s": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 1
+    },
+    "kafka_lag_p95": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 1
+    },
+    "source_latency_p99_ms": {
+      "median": null,
+      "min": null,
+      "max": null,
+      "n": 0
+    },
+    "total_recovery_s": {
+      "median": null,
+      "min": null,
+      "max": null,
+      "n": 0
+    }
+  },
+  {
+    "group": "fault_clickhouse",
+    "phase": "faults",
+    "workers": 4,
+    "sink": "clickhouse",
+    "window": "incremental",
+    "windows": "15,60,1440",
+    "protocol": "paced",
+    "fault": "clickhouse",
+    "runs": 2,
+    "pass": 2,
+    "failed_or_invalid": 0,
+    "bounded_records_per_s": {
+      "median": 2947.2774889423345,
+      "min": 2946.124122024882,
+      "max": 2948.4308558597863,
+      "n": 2
+    },
+    "steady_records_per_s": {
+      "median": 2983.330918276549,
+      "min": 2982.8317910075134,
+      "max": 2983.8300455455837,
+      "n": 2
+    },
+    "kafka_lag_p95": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 2
+    },
+    "source_latency_p99_ms": {
+      "median": null,
+      "min": null,
+      "max": null,
+      "n": 0
+    },
+    "total_recovery_s": {
+      "median": 300.985,
+      "min": 289.024,
+      "max": 312.946,
+      "n": 2
+    }
+  },
+  {
+    "group": "fault_consumer",
+    "phase": "faults",
+    "workers": 4,
+    "sink": "clickhouse",
+    "window": "incremental",
+    "windows": "15,60,1440",
+    "protocol": "paced",
+    "fault": "consumer",
+    "runs": 2,
+    "pass": 2,
+    "failed_or_invalid": 0,
+    "bounded_records_per_s": {
+      "median": 2943.9494577487276,
+      "min": 2943.1338347122028,
+      "max": 2944.7650807852524,
+      "n": 2
+    },
+    "steady_records_per_s": {
+      "median": 2978.8729675883033,
+      "min": 2978.597263085558,
+      "max": 2979.1486720910484,
+      "n": 2
+    },
+    "kafka_lag_p95": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 2
+    },
+    "source_latency_p99_ms": {
+      "median": null,
+      "min": null,
+      "max": null,
+      "n": 0
+    },
+    "total_recovery_s": {
+      "median": 99.417,
+      "min": 94.416,
+      "max": 104.418,
+      "n": 2
+    }
+  },
+  {
+    "group": "fault_kafka_broker",
+    "phase": "faults",
+    "workers": 4,
+    "sink": "clickhouse",
+    "window": "incremental",
+    "windows": "15,60,1440",
+    "protocol": "paced",
+    "fault": "kafka",
+    "runs": 2,
+    "pass": 2,
+    "failed_or_invalid": 0,
+    "bounded_records_per_s": {
+      "median": 2946.5865646298616,
+      "min": 2944.3305891893274,
+      "max": 2948.842540070396,
+      "n": 2
+    },
+    "steady_records_per_s": {
+      "median": 2968.258126015827,
+      "min": 2955.5941505758,
+      "max": 2980.9221014558543,
+      "n": 2
+    },
+    "kafka_lag_p95": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 2
+    },
+    "source_latency_p99_ms": {
+      "median": null,
+      "min": null,
+      "max": null,
+      "n": 0
+    },
+    "total_recovery_s": {
+      "median": 1.4045,
+      "min": 1.298,
+      "max": 1.511,
+      "n": 2
+    }
+  },
+  {
+    "group": "fault_tm_completed",
+    "phase": "faults",
+    "workers": 4,
+    "sink": "clickhouse",
+    "window": "incremental",
+    "windows": "15,60,1440",
+    "protocol": "paced",
+    "fault": "tm_completed",
+    "runs": 2,
+    "pass": 2,
+    "failed_or_invalid": 0,
+    "bounded_records_per_s": {
+      "median": 2946.7537833510405,
+      "min": 2940.9718877832256,
+      "max": 2952.535678918856,
+      "n": 2
+    },
+    "steady_records_per_s": {
+      "median": 2984.8484939657847,
+      "min": 2975.601975621913,
+      "max": 2994.0950123096563,
+      "n": 2
+    },
+    "kafka_lag_p95": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 2
+    },
+    "source_latency_p99_ms": {
+      "median": null,
+      "min": null,
+      "max": null,
+      "n": 0
+    },
+    "total_recovery_s": {
+      "median": 20.0165,
+      "min": 18.303,
+      "max": 21.73,
+      "n": 2
+    }
+  },
+  {
+    "group": "fault_tm_in_progress",
+    "phase": "faults",
+    "workers": 4,
+    "sink": "clickhouse",
+    "window": "incremental",
+    "windows": "15,60,1440",
+    "protocol": "paced",
+    "fault": "tm_in_progress",
+    "runs": 2,
+    "pass": 2,
+    "failed_or_invalid": 0,
+    "bounded_records_per_s": {
+      "median": 2946.9446040160083,
+      "min": 2946.92233004064,
+      "max": 2946.9668779913764,
+      "n": 2
+    },
+    "steady_records_per_s": {
+      "median": 2985.0712346974237,
+      "min": 2985.0632289971545,
+      "max": 2985.079240397693,
+      "n": 2
+    },
+    "kafka_lag_p95": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 2
+    },
+    "source_latency_p99_ms": {
+      "median": null,
+      "min": null,
+      "max": null,
+      "n": 0
+    },
+    "total_recovery_s": {
+      "median": 26.174500000000002,
+      "min": 22.785,
+      "max": 29.564,
+      "n": 2
+    }
+  },
+  {
+    "group": "golden_full",
+    "phase": "golden",
+    "workers": 4,
+    "sink": "full",
+    "window": "incremental",
+    "windows": "15,60,1440",
+    "protocol": "drain",
+    "fault": "none",
+    "runs": 1,
+    "pass": 1,
+    "failed_or_invalid": 0,
+    "bounded_records_per_s": {
+      "median": 29067.153200496978,
+      "min": 29067.153200496978,
+      "max": 29067.153200496978,
+      "n": 1
+    },
+    "steady_records_per_s": {
+      "median": 25878.45888888889,
+      "min": 25878.45888888889,
+      "max": 25878.45888888889,
+      "n": 1
+    },
+    "kafka_lag_p95": {
+      "median": 75679661.0,
+      "min": 75679661.0,
+      "max": 75679661.0,
+      "n": 1
+    },
+    "source_latency_p99_ms": {
+      "median": 7599182.75,
+      "min": 7599182.75,
+      "max": 7599182.75,
+      "n": 1
+    },
+    "total_recovery_s": {
+      "median": null,
+      "min": null,
+      "max": null,
+      "n": 0
+    }
+  },
+  {
+    "group": "rate_100",
+    "phase": "rate",
+    "workers": 4,
+    "sink": "blackhole",
+    "window": "incremental",
+    "windows": "15,60,1440",
+    "protocol": "paced",
+    "fault": "none",
+    "runs": 2,
+    "pass": 2,
+    "failed_or_invalid": 0,
+    "bounded_records_per_s": {
+      "median": 27987.54733862092,
+      "min": 27808.34393731295,
+      "max": 28166.750739928888,
+      "n": 2
+    },
+    "steady_records_per_s": {
+      "median": 25460.127317418533,
+      "min": 25221.024624401518,
+      "max": 25699.23001043555,
+      "n": 2
+    },
+    "kafka_lag_p95": {
+      "median": 3050022.0,
+      "min": 2931988.0,
+      "max": 3168056.0,
+      "n": 2
+    },
+    "source_latency_p99_ms": {
+      "median": 183411.72500000003,
+      "min": 172813.75000000003,
+      "max": 194009.7,
+      "n": 2
+    },
+    "total_recovery_s": {
+      "median": null,
+      "min": null,
+      "max": null,
+      "n": 0
+    }
+  },
+  {
+    "group": "rate_50",
+    "phase": "rate",
+    "workers": 4,
+    "sink": "blackhole",
+    "window": "incremental",
+    "windows": "15,60,1440",
+    "protocol": "paced",
+    "fault": "none",
+    "runs": 2,
+    "pass": 2,
+    "failed_or_invalid": 0,
+    "bounded_records_per_s": {
+      "median": 14607.708209917251,
+      "min": 14592.841828098552,
+      "max": 14622.574591735949,
+      "n": 2
+    },
+    "steady_records_per_s": {
+      "median": 14949.634848095506,
+      "min": 14925.381357902275,
+      "max": 14973.888338288734,
+      "n": 2
+    },
+    "kafka_lag_p95": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 2
+    },
+    "source_latency_p99_ms": {
+      "median": 4033.675000000003,
+      "min": 3943.0,
+      "max": 4124.350000000006,
+      "n": 2
+    },
+    "total_recovery_s": {
+      "median": null,
+      "min": null,
+      "max": null,
+      "n": 0
+    }
+  },
+  {
+    "group": "rate_80_clickhouse",
+    "phase": "rate",
+    "workers": 4,
+    "sink": "clickhouse",
+    "window": "incremental",
+    "windows": "15,60,1440",
+    "protocol": "paced",
+    "fault": "none",
+    "runs": 2,
+    "pass": 2,
+    "failed_or_invalid": 0,
+    "bounded_records_per_s": {
+      "median": 23147.42052743341,
+      "min": 23115.838174787685,
+      "max": 23179.002880079137,
+      "n": 2
+    },
+    "steady_records_per_s": {
+      "median": 23636.196951331498,
+      "min": 23620.116666666665,
+      "max": 23652.277235996327,
+      "n": 2
+    },
+    "kafka_lag_p95": {
+      "median": 91541.0,
+      "min": 31331.0,
+      "max": 151751.0,
+      "n": 2
+    },
+    "source_latency_p99_ms": {
+      "median": 62894.80000000005,
+      "min": 51809.20000000007,
+      "max": 73980.40000000002,
+      "n": 2
+    },
+    "total_recovery_s": {
+      "median": null,
+      "min": null,
+      "max": null,
+      "n": 0
+    }
+  },
+  {
+    "group": "rate_80",
+    "phase": "rate",
+    "workers": 4,
+    "sink": "blackhole",
+    "window": "incremental",
+    "windows": "15,60,1440",
+    "protocol": "paced",
+    "fault": "none",
+    "runs": 2,
+    "pass": 2,
+    "failed_or_invalid": 0,
+    "bounded_records_per_s": {
+      "median": 23176.305988997134,
+      "min": 23140.771030006686,
+      "max": 23211.840947987577,
+      "n": 2
+    },
+    "steady_records_per_s": {
+      "median": 23663.099005947555,
+      "min": 23654.011345228442,
+      "max": 23672.18666666667,
+      "n": 2
+    },
+    "kafka_lag_p95": {
+      "median": 25636.5,
+      "min": 23280.0,
+      "max": 27993.0,
+      "n": 2
+    },
+    "source_latency_p99_ms": {
+      "median": 36663.02500000001,
+      "min": 33580.05000000002,
+      "max": 39746.0,
+      "n": 2
+    },
+    "total_recovery_s": {
+      "median": null,
+      "min": null,
+      "max": null,
+      "n": 0
+    }
+  },
+  {
+    "group": "scale_w1",
+    "phase": "scale",
+    "workers": 1,
+    "sink": "blackhole",
+    "window": "incremental",
+    "windows": "15,60,1440",
+    "protocol": "drain",
+    "fault": "none",
+    "runs": 1,
+    "pass": 1,
+    "failed_or_invalid": 0,
+    "bounded_records_per_s": {
+      "median": 5628.8657081869715,
+      "min": 5628.8657081869715,
+      "max": 5628.8657081869715,
+      "n": 1
+    },
+    "steady_records_per_s": {
+      "median": 9453.917777777779,
+      "min": 9453.917777777779,
+      "max": 9453.917777777779,
+      "n": 1
+    },
+    "kafka_lag_p95": {
+      "median": 84578661.0,
+      "min": 84578661.0,
+      "max": 84578661.0,
+      "n": 1
+    },
+    "source_latency_p99_ms": {
+      "median": null,
+      "min": null,
+      "max": null,
+      "n": 0
+    },
+    "total_recovery_s": {
+      "median": null,
+      "min": null,
+      "max": null,
+      "n": 0
+    },
+    "speedup": 1.0,
+    "efficiency": 1.0,
+    "speedup_basis": "steady_records_per_s"
+  },
+  {
+    "group": "scale_w2",
+    "phase": "scale",
+    "workers": 2,
+    "sink": "blackhole",
+    "window": "incremental",
+    "windows": "15,60,1440",
+    "protocol": "drain",
+    "fault": "none",
+    "runs": 3,
+    "pass": 3,
+    "failed_or_invalid": 0,
+    "bounded_records_per_s": {
+      "median": 13863.782217113538,
+      "min": 13852.351403241124,
+      "max": 14302.809102320558,
+      "n": 3
+    },
+    "steady_records_per_s": {
+      "median": 15606.55,
+      "min": 15537.335555555555,
+      "max": 15838.66888888889,
+      "n": 3
+    },
+    "kafka_lag_p95": {
+      "median": 81129161.0,
+      "min": 80892161.0,
+      "max": 81382661.0,
+      "n": 3
+    },
+    "source_latency_p99_ms": {
+      "median": null,
+      "min": null,
+      "max": null,
+      "n": 0
+    },
+    "total_recovery_s": {
+      "median": null,
+      "min": null,
+      "max": null,
+      "n": 0
+    },
+    "speedup": 1.6508023833975471,
+    "efficiency": 0.8254011916987736,
+    "speedup_basis": "steady_records_per_s"
+  },
+  {
+    "group": "scale_w4",
+    "phase": "scale",
+    "workers": 4,
+    "sink": "blackhole",
+    "window": "incremental",
+    "windows": "15,60,1440",
+    "protocol": "drain",
+    "fault": "none",
+    "runs": 3,
+    "pass": 3,
+    "failed_or_invalid": 0,
+    "bounded_records_per_s": {
+      "median": 29713.44097998883,
+      "min": 29328.572038995786,
+      "max": 30353.012912555274,
+      "n": 3
+    },
+    "steady_records_per_s": {
+      "median": 26583.12888888889,
+      "min": 12853.055555555555,
+      "max": 26902.94091309131,
+      "n": 3
+    },
+    "kafka_lag_p95": {
+      "median": 75247161.0,
+      "min": 74753161.0,
+      "max": 75296661.0,
+      "n": 3
+    },
+    "source_latency_p99_ms": {
+      "median": null,
+      "min": null,
+      "max": null,
+      "n": 0
+    },
+    "total_recovery_s": {
+      "median": null,
+      "min": null,
+      "max": null,
+      "n": 0
+    },
+    "speedup": 2.811863770528526,
+    "efficiency": 0.7029659426321315,
+    "speedup_basis": "steady_records_per_s"
+  },
+  {
+    "group": "sink_clickhouse",
+    "phase": "sinks",
+    "workers": 4,
+    "sink": "clickhouse",
+    "window": "incremental",
+    "windows": "15,60,1440",
+    "protocol": "drain",
+    "fault": "none",
+    "runs": 1,
+    "pass": 1,
+    "failed_or_invalid": 0,
+    "bounded_records_per_s": {
+      "median": 30287.918085956793,
+      "min": 30287.918085956793,
+      "max": 30287.918085956793,
+      "n": 1
+    },
+    "steady_records_per_s": {
+      "median": 26837.263927904165,
+      "min": 26837.263927904165,
+      "max": 26837.263927904165,
+      "n": 1
+    },
+    "kafka_lag_p95": {
+      "median": 74760161.0,
+      "min": 74760161.0,
+      "max": 74760161.0,
+      "n": 1
+    },
+    "source_latency_p99_ms": {
+      "median": null,
+      "min": null,
+      "max": null,
+      "n": 0
+    },
+    "total_recovery_s": {
+      "median": null,
+      "min": null,
+      "max": null,
+      "n": 0
+    }
+  },
+  {
+    "group": "sink_full",
+    "phase": "sinks",
+    "workers": 4,
+    "sink": "full",
+    "window": "incremental",
+    "windows": "15,60,1440",
+    "protocol": "drain",
+    "fault": "none",
+    "runs": 1,
+    "pass": 1,
+    "failed_or_invalid": 0,
+    "bounded_records_per_s": {
+      "median": 29816.045637312083,
+      "min": 29816.045637312083,
+      "max": 29816.045637312083,
+      "n": 1
+    },
+    "steady_records_per_s": {
+      "median": 26654.14222222222,
+      "min": 26654.14222222222,
+      "max": 26654.14222222222,
+      "n": 1
+    },
+    "kafka_lag_p95": {
+      "median": 74486161.0,
+      "min": 74486161.0,
+      "max": 74486161.0,
+      "n": 1
+    },
+    "source_latency_p99_ms": {
+      "median": null,
+      "min": null,
+      "max": null,
+      "n": 0
+    },
+    "total_recovery_s": {
+      "median": null,
+      "min": null,
+      "max": null,
+      "n": 0
+    }
+  },
+  {
+    "group": "sink_kafka",
+    "phase": "sinks",
+    "workers": 4,
+    "sink": "kafka",
+    "window": "incremental",
+    "windows": "15,60,1440",
+    "protocol": "drain",
+    "fault": "none",
+    "runs": 1,
+    "pass": 1,
+    "failed_or_invalid": 0,
+    "bounded_records_per_s": {
+      "median": 29738.901987133722,
+      "min": 29738.901987133722,
+      "max": 29738.901987133722,
+      "n": 1
+    },
+    "steady_records_per_s": {
+      "median": 26293.753333333334,
+      "min": 26293.753333333334,
+      "max": 26293.753333333334,
+      "n": 1
+    },
+    "kafka_lag_p95": {
+      "median": 74726661.0,
+      "min": 74726661.0,
+      "max": 74726661.0,
+      "n": 1
+    },
+    "source_latency_p99_ms": {
+      "median": null,
+      "min": null,
+      "max": null,
+      "n": 0
+    },
+    "total_recovery_s": {
+      "median": null,
+      "min": null,
+      "max": null,
+      "n": 0
+    }
+  },
+  {
+    "group": "windows_1440",
+    "phase": "windows",
+    "workers": 4,
+    "sink": "blackhole",
+    "window": "incremental",
+    "windows": "1440",
+    "protocol": "drain",
+    "fault": "none",
+    "runs": 1,
+    "pass": 1,
+    "failed_or_invalid": 0,
+    "bounded_records_per_s": {
+      "median": 43232.17621046338,
+      "min": 43232.17621046338,
+      "max": 43232.17621046338,
+      "n": 1
+    },
+    "steady_records_per_s": {
+      "median": 39508.37637647578,
+      "min": 39508.37637647578,
+      "max": 39508.37637647578,
+      "n": 1
+    },
+    "kafka_lag_p95": {
+      "median": 68672635.99999999,
+      "min": 68672635.99999999,
+      "max": 68672635.99999999,
+      "n": 1
+    },
+    "source_latency_p99_ms": {
+      "median": null,
+      "min": null,
+      "max": null,
+      "n": 0
+    },
+    "total_recovery_s": {
+      "median": null,
+      "min": null,
+      "max": null,
+      "n": 0
+    }
+  },
+  {
+    "group": "windows_15",
+    "phase": "windows",
+    "workers": 4,
+    "sink": "blackhole",
+    "window": "incremental",
+    "windows": "15",
+    "protocol": "drain",
+    "fault": "none",
+    "runs": 1,
+    "pass": 1,
+    "failed_or_invalid": 0,
+    "bounded_records_per_s": {
+      "median": 54432.87873297536,
+      "min": 54432.87873297536,
+      "max": 54432.87873297536,
+      "n": 1
+    },
+    "steady_records_per_s": {
+      "median": 50215.62778766898,
+      "min": 50215.62778766898,
+      "max": 50215.62778766898,
+      "n": 1
+    },
+    "kafka_lag_p95": {
+      "median": 67081661.0,
+      "min": 67081661.0,
+      "max": 67081661.0,
+      "n": 1
+    },
+    "source_latency_p99_ms": {
+      "median": null,
+      "min": null,
+      "max": null,
+      "n": 0
+    },
+    "total_recovery_s": {
+      "median": null,
+      "min": null,
+      "max": null,
+      "n": 0
+    }
+  },
+  {
+    "group": "windows_60",
+    "phase": "windows",
+    "workers": 4,
+    "sink": "blackhole",
+    "window": "incremental",
+    "windows": "60",
+    "protocol": "drain",
+    "fault": "none",
+    "runs": 1,
+    "pass": 1,
+    "failed_or_invalid": 0,
+    "bounded_records_per_s": {
+      "median": 51444.75328287371,
+      "min": 51444.75328287371,
+      "max": 51444.75328287371,
+      "n": 1
+    },
+    "steady_records_per_s": {
+      "median": 48232.92444444444,
+      "min": 48232.92444444444,
+      "max": 48232.92444444444,
+      "n": 1
+    },
+    "kafka_lag_p95": {
+      "median": 67549661.0,
+      "min": 67549661.0,
+      "max": 67549661.0,
+      "n": 1
+    },
+    "source_latency_p99_ms": {
+      "median": null,
+      "min": null,
+      "max": null,
+      "n": 0
+    },
+    "total_recovery_s": {
+      "median": null,
+      "min": null,
+      "max": null,
+      "n": 0
+    }
+  }
+]

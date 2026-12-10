@@ -1,0 +1,39 @@
+{
+  "run_id": "rate_100_r2_b88ac0",
+  "name": "rate_100_r2",
+  "group": "rate_100",
+  "phase": "rate",
+  "slice": "full",
+  "sink": "blackhole",
+  "window": "incremental",
+  "windows": "15,60,1440",
+  "workers": 4,
+  "parallelism": 8,
+  "protocol": "paced",
+  "speed": 0,
+  "rate": 29713.441,
+  "fault": "none",
+  "verify": "digest",
+  "oversubscribed": false,
+  "oracle": "results/suite_b88ac0467404/oracle/full_a59904e4ec.parquet",
+  "input_rows": 89228661,
+  "verification": {
+    "blackhole": "PASS"
+  },
+  "semantics": {
+    "output_topic_messages": 0
+  },
+  "processing_s": 3208.701,
+  "bounded_records_per_s": 27808.34393731295,
+  "steady_records_per_s": 25221.024624401518,
+  "steady_status": "MEASURED",
+  "steady_raw_GBps": 0.00694160607771416,
+  "kafka_lag_p95": 3168056.0,
+  "kafka_lag_max": 3699645.0,
+  "max_backpressure_ms_per_s": 745.0382882882883,
+  "offered_records_per_s": 29713.163047993545,
+  "source_latency_p50_ms": 96579.0,
+  "source_latency_p99_ms": 194009.7,
+  "status": "PASS",
+  "total_s": 3225.6547848810005
+}

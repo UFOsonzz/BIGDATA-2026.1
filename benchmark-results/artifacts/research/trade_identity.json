@@ -1,0 +1,266 @@
+[
+  {
+    "file": "data/silver/trades/BTCUSDT-trades-2025-06-01.parquet",
+    "symbol": "BTCUSDT",
+    "rows": 1939359,
+    "distinct_ids": 1939359,
+    "min_id": 4974237218,
+    "max_id": 4976176576
+  },
+  {
+    "file": "data/silver/trades/BTCUSDT-trades-2025-06-02.parquet",
+    "symbol": "BTCUSDT",
+    "rows": 2997656,
+    "distinct_ids": 2997656,
+    "min_id": 4976176577,
+    "max_id": 4979174232
+  },
+  {
+    "file": "data/silver/trades/BTCUSDT-trades-2025-06-03.parquet",
+    "symbol": "BTCUSDT",
+    "rows": 2470698,
+    "distinct_ids": 2470698,
+    "min_id": 4979174233,
+    "max_id": 4981644930
+  },
+  {
+    "file": "data/silver/trades/BTCUSDT-trades-2025-06-04.parquet",
+    "symbol": "BTCUSDT",
+    "rows": 2274464,
+    "distinct_ids": 2274464,
+    "min_id": 4981644931,
+    "max_id": 4983919394
+  },
+  {
+    "file": "data/silver/trades/BTCUSDT-trades-2025-06-05.parquet",
+    "symbol": "BTCUSDT",
+    "rows": 3963295,
+    "distinct_ids": 3963295,
+    "min_id": 4983919395,
+    "max_id": 4987882689
+  },
+  {
+    "file": "data/silver/trades/BTCUSDT-trades-2025-06-06.parquet",
+    "symbol": "BTCUSDT",
+    "rows": 2709327,
+    "distinct_ids": 2709327,
+    "min_id": 4987882690,
+    "max_id": 4990592016
+  },
+  {
+    "file": "data/silver/trades/BTCUSDT-trades-2025-06-07.parquet",
+    "symbol": "BTCUSDT",
+    "rows": 1402494,
+    "distinct_ids": 1402494,
+    "min_id": 4990592017,
+    "max_id": 4991994510
+  },
+  {
+    "file": "data/silver/trades/BTCUSDT-trades-2025-06-08.parquet",
+    "symbol": "BTCUSDT",
+    "rows": 1295154,
+    "distinct_ids": 1295154,
+    "min_id": 4991994511,
+    "max_id": 4993289664
+  },
+  {
+    "file": "data/silver/trades/BTCUSDT-trades-2025-06-09.parquet",
+    "symbol": "BTCUSDT",
+    "rows": 2839846,
+    "distinct_ids": 2839846,
+    "min_id": 4993289665,
+    "max_id": 4996129510
+  },
+  {
+    "file": "data/silver/trades/BTCUSDT-trades-2025-06-10.parquet",
+    "symbol": "BTCUSDT",
+    "rows": 3003420,
+    "distinct_ids": 3003420,
+    "min_id": 4996129511,
+    "max_id": 4999132930
+  },
+  {
+    "file": "data/silver/trades/BTCUSDT-trades-2025-06-11.parquet",
+    "symbol": "BTCUSDT",
+    "rows": 2667014,
+    "distinct_ids": 2667014,
+    "min_id": 4999132931,
+    "max_id": 5001799944
+  },
+  {
+    "file": "data/silver/trades/ETHUSDT-trades-2025-06-01.parquet",
+    "symbol": "ETHUSDT",
+    "rows": 2210246,
+    "distinct_ids": 2210246,
+    "min_id": 2486085229,
+    "max_id": 2488295474
+  },
+  {
+    "file": "data/silver/trades/ETHUSDT-trades-2025-06-02.parquet",
+    "symbol": "ETHUSDT",
+    "rows": 3239230,
+    "distinct_ids": 3239230,
+    "min_id": 2488295475,
+    "max_id": 2491534704
+  },
+  {
+    "file": "data/silver/trades/ETHUSDT-trades-2025-06-03.parquet",
+    "symbol": "ETHUSDT",
+    "rows": 3098351,
+    "distinct_ids": 3098351,
+    "min_id": 2491534705,
+    "max_id": 2494633055
+  },
+  {
+    "file": "data/silver/trades/ETHUSDT-trades-2025-06-04.parquet",
+    "symbol": "ETHUSDT",
+    "rows": 2754319,
+    "distinct_ids": 2754319,
+    "min_id": 2494633056,
+    "max_id": 2497387374
+  },
+  {
+    "file": "data/silver/trades/ETHUSDT-trades-2025-06-05.parquet",
+    "symbol": "ETHUSDT",
+    "rows": 4181206,
+    "distinct_ids": 4181206,
+    "min_id": 2497387375,
+    "max_id": 2501568580
+  },
+  {
+    "file": "data/silver/trades/ETHUSDT-trades-2025-06-06.parquet",
+    "symbol": "ETHUSDT",
+    "rows": 3246760,
+    "distinct_ids": 3246760,
+    "min_id": 2501568581,
+    "max_id": 2504815340
+  },
+  {
+    "file": "data/silver/trades/ETHUSDT-trades-2025-06-07.parquet",
+    "symbol": "ETHUSDT",
+    "rows": 1587509,
+    "distinct_ids": 1587509,
+    "min_id": 2504815341,
+    "max_id": 2506402849
+  },
+  {
+    "file": "data/silver/trades/ETHUSDT-trades-2025-06-08.parquet",
+    "symbol": "ETHUSDT",
+    "rows": 1401175,
+    "distinct_ids": 1401175,
+    "min_id": 2506402850,
+    "max_id": 2507804024
+  },
+  {
+    "file": "data/silver/trades/ETHUSDT-trades-2025-06-09.parquet",
+    "symbol": "ETHUSDT",
+    "rows": 2896758,
+    "distinct_ids": 2896758,
+    "min_id": 2507804025,
+    "max_id": 2510700782
+  },
+  {
+    "file": "data/silver/trades/ETHUSDT-trades-2025-06-10.parquet",
+    "symbol": "ETHUSDT",
+    "rows": 5277581,
+    "distinct_ids": 5277581,
+    "min_id": 2510700783,
+    "max_id": 2515978363
+  },
+  {
+    "file": "data/silver/trades/ETHUSDT-trades-2025-06-11.parquet",
+    "symbol": "ETHUSDT",
+    "rows": 4906906,
+    "distinct_ids": 4906906,
+    "min_id": 2515978364,
+    "max_id": 2520885269
+  },
+  {
+    "file": "data/silver/trades/SOLUSDT-trades-2025-06-01.parquet",
+    "symbol": "SOLUSDT",
+    "rows": 1648590,
+    "distinct_ids": 1648590,
+    "min_id": 1311014567,
+    "max_id": 1312663156
+  },
+  {
+    "file": "data/silver/trades/SOLUSDT-trades-2025-06-02.parquet",
+    "symbol": "SOLUSDT",
+    "rows": 1950497,
+    "distinct_ids": 1950497,
+    "min_id": 1312663157,
+    "max_id": 1314613653
+  },
+  {
+    "file": "data/silver/trades/SOLUSDT-trades-2025-06-03.parquet",
+    "symbol": "SOLUSDT",
+    "rows": 2057700,
+    "distinct_ids": 2057700,
+    "min_id": 1314613654,
+    "max_id": 1316671353
+  },
+  {
+    "file": "data/silver/trades/SOLUSDT-trades-2025-06-04.parquet",
+    "symbol": "SOLUSDT",
+    "rows": 1613483,
+    "distinct_ids": 1613483,
+    "min_id": 1316671354,
+    "max_id": 1318284836
+  },
+  {
+    "file": "data/silver/trades/SOLUSDT-trades-2025-06-05.parquet",
+    "symbol": "SOLUSDT",
+    "rows": 2600389,
+    "distinct_ids": 2600389,
+    "min_id": 1318284837,
+    "max_id": 1320885225
+  },
+  {
+    "file": "data/silver/trades/SOLUSDT-trades-2025-06-06.parquet",
+    "symbol": "SOLUSDT",
+    "rows": 1517934,
+    "distinct_ids": 1517934,
+    "min_id": 1320885226,
+    "max_id": 1322403159
+  },
+  {
+    "file": "data/silver/trades/SOLUSDT-trades-2025-06-07.parquet",
+    "symbol": "SOLUSDT",
+    "rows": 1041436,
+    "distinct_ids": 1041436,
+    "min_id": 1322403160,
+    "max_id": 1323444595
+  },
+  {
+    "file": "data/silver/trades/SOLUSDT-trades-2025-06-08.parquet",
+    "symbol": "SOLUSDT",
+    "rows": 1073644,
+    "distinct_ids": 1073644,
+    "min_id": 1323444596,
+    "max_id": 1324518239
+  },
+  {
+    "file": "data/silver/trades/SOLUSDT-trades-2025-06-09.parquet",
+    "symbol": "SOLUSDT",
+    "rows": 1853346,
+    "distinct_ids": 1853346,
+    "min_id": 1324518240,
+    "max_id": 1326371585
+  },
+  {
+    "file": "data/silver/trades/SOLUSDT-trades-2025-06-10.parquet",
+    "symbol": "SOLUSDT",
+    "rows": 2626493,
+    "distinct_ids": 2626493,
+    "min_id": 1326371586,
+    "max_id": 1328998078
+  },
+  {
+    "file": "data/silver/trades/SOLUSDT-trades-2025-06-11.parquet",
+    "symbol": "SOLUSDT",
+    "rows": 2696532,
+    "distinct_ids": 2696532,
+    "min_id": 1328998079,
+    "max_id": 1331694610
+  }
+]

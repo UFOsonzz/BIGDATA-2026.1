@@ -1,0 +1,70 @@
+{
+  "config": {
+    "slice": "full",
+    "workers": 4,
+    "slots_per_worker": 2,
+    "parallelism": 8,
+    "sink": "blackhole",
+    "verify": "digest",
+    "window": "incremental",
+    "windows": [
+      15,
+      60,
+      1440
+    ],
+    "metric_windows": {
+      "media": [
+        15,
+        60
+      ],
+      "media_article": [
+        15,
+        60
+      ]
+    },
+    "latency_every": 1000,
+    "checkpoint_ms": 60000,
+    "checkpoint_timeout_ms": 900000,
+    "warmup_s": 300,
+    "measure_s": 900,
+    "min_measure_s": 120,
+    "timeout_s": 21600,
+    "settle_timeout_s": 7200,
+    "name": "rate_80_r2",
+    "rate": 23770.753,
+    "group": "rate_80",
+    "phase": "rate",
+    "partitions": 16,
+    "data": "data",
+    "rate_reference": {
+      "group": "scale_w4",
+      "fraction": 0.8,
+      "median_capacity": 29713.44097998883
+    }
+  },
+  "slice_name": "full",
+  "slice": {
+    "dataset_hash": "59d5e8a1704fa6e98cfc089fd0e04a50500c988bb5c7bcb408976c90fb052570",
+    "start_us": 1748736000000000,
+    "cutoff_us": 1749686400000000,
+    "minutes": 15840,
+    "sampled": false,
+    "trades_per_symbol_minute": null,
+    "news_per_kind_slot": null,
+    "input_rows": 89228661,
+    "rows_by_kind": {
+      "mentions": 3543400,
+      "trades": 83042812,
+      "gkg": 1335467,
+      "export": 1306982
+    },
+    "raw_bytes_estimate": 24558487402,
+    "input_sha256": "d52d46045d9b07de9b1c42cf1bbe6482223d4e24fb3b8e54b6ac8f05919dcbfb",
+    "protocol": "complete real data in range",
+    "path": "results/slices/full_eb3e4a7a5934/input.parquet"
+  },
+  "run_id": "rate_80_r2_b88ac0",
+  "platform": "k8s",
+  "namespace": "finstream",
+  "protocol": "paced"
+}

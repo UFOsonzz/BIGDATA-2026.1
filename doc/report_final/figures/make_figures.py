@@ -5,6 +5,7 @@ Usage (from the repository root):
 Writes PNGs into doc/report_final/images/.
 """
 import csv
+import gzip
 import json
 import statistics as st
 import sys
@@ -16,6 +17,17 @@ import matplotlib.pyplot as plt
 
 ROOT = Path(sys.argv[1] if len(sys.argv) > 1 else 'remote-results')
 SUITE = ROOT / 'results' / 'suite_b88ac0467404'
+
+
+def src(path):
+    """The file itself, or its gzip-compressed copy (the committed results compress large samples)."""
+    path = Path(path)
+    return path if path.exists() else path.with_name(path.name + '.gz')
+
+
+def topen(path):
+    p = src(path)
+    return gzip.open(p, 'rt') if p.suffix == '.gz' else open(p)
 OUT = Path(__file__).resolve().parent.parent / 'images'
 OUT.mkdir(exist_ok=True)
 
@@ -87,7 +99,7 @@ SEGMENTS = [(1, 10), (10, 20), (20, 40), (40, 60), (60, 80), (80, 88)]
 
 
 def segment_rates(run):
-    xs = [json.loads(l) for l in open(SUITE / run / 'metrics.jsonl')]
+    xs = [json.loads(l) for l in topen(SUITE / run / 'metrics.jsonl')]
     xs = [x for x in xs if x.get('position') is not None and x.get('position_partitions') == 16]
     out = []
     for a, b in SEGMENTS:
@@ -97,7 +109,7 @@ def segment_rates(run):
 
 
 def full_coverage(run):
-    return any(json.loads(l).get('position_partitions') == 16 for l in open(SUITE / run / 'metrics.jsonl'))
+    return any(json.loads(l).get('position_partitions') == 16 for l in topen(SUITE / run / 'metrics.jsonl'))
 
 
 seg = {w: [st.median(v) for v in zip(*[segment_rates(r['run_id']) for r in runs(groups[w]) if full_coverage(r['run_id'])])] for w in W}
@@ -126,7 +138,7 @@ fig.tight_layout(); fig.savefig(OUT / 'fig_scale.png'); plt.close(fig)
 
 # 3. Progress curves (records processed vs elapsed time) -----------------------------------------------------------
 def progress(run):
-    xs = [json.loads(l) for l in open(SUITE / run / 'metrics.jsonl')]
+    xs = [json.loads(l) for l in topen(SUITE / run / 'metrics.jsonl')]
     xs = [x for x in xs if x.get('position') is not None]
     t0 = xs[0]['wall_ms']
     return [(x['wall_ms'] - t0) / 60000 for x in xs], [x['position'] / 1e6 for x in xs]
@@ -220,7 +232,7 @@ fig.tight_layout(); fig.savefig(OUT / 'fig_faults.png'); plt.close(fig)
 def around(run, field):
     rep = json.loads((SUITE / run / 'fault_report.json').read_text())
     kill = rep['kill_ms']
-    xs = [json.loads(l) for l in open(SUITE / run / 'metrics.jsonl')]
+    xs = [json.loads(l) for l in topen(SUITE / run / 'metrics.jsonl')]
     pts = [((x['wall_ms'] - kill) / 1000, x.get(field)) for x in xs if x.get(field) is not None]
     return [p for p in pts if -60 <= p[0] <= 360], rep
 

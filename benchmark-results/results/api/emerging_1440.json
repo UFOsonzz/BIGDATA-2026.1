@@ -1,0 +1,118 @@
+{
+ "path": "/api/top-emerging-topics/golden_full_69c147?window_size=1440&k=10",
+ "status": 200,
+ "body": {
+  "status": "ok",
+  "window_minutes": 1440,
+  "window_end": 1749686400000000,
+  "history_windows": 960,
+  "min_history_windows": 8,
+  "min_count": 10,
+  "min_sources": 3,
+  "baseline_start_us": 1748736000000000,
+  "baseline": "cumulative causal: all complete prior windows of the same length since the replay start",
+  "rows": [
+   {
+    "topic": "TAX_FNCACT_BIOSTATISTICIAN",
+    "count": 69,
+    "sources": 68,
+    "share": 0.0004578116602639384,
+    "historical_mean": 7.562267684732341e-06,
+    "historical_std": 2.181506433162225e-05,
+    "score": 19.734741311035844,
+    "lift": 53.46850590530792
+   },
+   {
+    "topic": "TAX_TERROR_GROUP_AL_QAEDA_IN_THE_ARABIAN",
+    "count": 37,
+    "sources": 37,
+    "share": 0.0002454932091270394,
+    "historical_mean": 3.0906477398424634e-06,
+    "historical_std": 1.173662268274036e-05,
+    "score": 19.0319339298385,
+    "lift": 60.01328511765076
+   },
+   {
+    "topic": "TAX_TERROR_GROUP_AL_QAEDA_IN_THE",
+    "count": 38,
+    "sources": 38,
+    "share": 0.0002521281607250675,
+    "historical_mean": 4.707721759854039e-06,
+    "historical_std": 1.258311616271244e-05,
+    "score": 18.2152928680988,
+    "lift": 44.17316949442802
+   },
+   {
+    "topic": "TAX_WORLDLANGUAGES_TIRON",
+    "count": 311,
+    "sources": 18,
+    "share": 0.002063469946986737,
+    "historical_mean": 1.7493041597085267e-05,
+    "historical_std": 0.00011392406373860267,
+    "score": 17.802859025619487,
+    "lift": 111.58088495901968
+   },
+   {
+    "topic": "TAX_WORLDBIRDS_ROOKS",
+    "count": 168,
+    "sources": 132,
+    "share": 0.0011146718684687195,
+    "historical_mean": 2.2683867610857455e-05,
+    "historical_std": 8.072531484690358e-05,
+    "score": 13.36168606879629,
+    "lift": 47.06460476741213
+   },
+   {
+    "topic": "TAX_FNCACT_FLIGHT_ATTENDANT",
+    "count": 339,
+    "sources": 40,
+    "share": 0.0022492485917315233,
+    "historical_mean": 0.0003254145685539016,
+    "historical_std": 0.00014677487611472812,
+    "score": 13.018681346645236,
+    "lift": 6.890772681183497
+   },
+   {
+    "topic": "TAX_WORLDBIRDS_BROLGA",
+    "count": 53,
+    "sources": 53,
+    "share": 0.0003516524346954889,
+    "historical_mean": 4.249205071318795e-06,
+    "historical_std": 2.6675397029574264e-05,
+    "score": 12.552782142671008,
+    "lift": 66.99155965860194
+   },
+   {
+    "topic": "TAX_WORLDBIRDS_ROOK",
+    "count": 154,
+    "sources": 121,
+    "share": 0.0010217825460963263,
+    "historical_mean": 6.210704839058708e-05,
+    "historical_std": 7.759887422023936e-05,
+    "score": 12.209786809626099,
+    "lift": 16.1912586970037
+   },
+   {
+    "topic": "TAX_ETHNICITY_NICARAGUANS",
+    "count": 63,
+    "sources": 63,
+    "share": 0.0004180019506757698,
+    "historical_mean": 4.264758472091313e-05,
+    "historical_std": 2.9757231797982315e-05,
+    "score": 12.203775958130278,
+    "lift": 9.576748710117975
+   },
+   {
+    "topic": "TAX_DISEASE_LEAD_POISONING",
+    "count": 74,
+    "sources": 66,
+    "share": 0.0004909864182540788,
+    "historical_mean": 6.279465554828926e-05,
+    "historical_std": 4.134861908643558e-05,
+    "score": 10.11111511881484,
+    "lift": 7.696356599690824
+   }
+  ],
+  "time_basis": "observation windows; GDELT publication availability = file timestamp + 15m"
+ }
+}

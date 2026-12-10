@@ -1,0 +1,39 @@
+{
+  "run_id": "equivalence_cascading_d0479e",
+  "name": "equivalence_cascading",
+  "group": "equivalence_cascading",
+  "phase": "golden",
+  "slice": "equiv",
+  "sink": "kafka",
+  "window": "cascading",
+  "windows": "15,60,1440",
+  "workers": 4,
+  "parallelism": 8,
+  "protocol": "drain",
+  "speed": 0,
+  "rate": 0,
+  "fault": "none",
+  "verify": "full",
+  "oversubscribed": false,
+  "oracle": "results/suite_d0479e48ed16/oracle/equiv_0b9c1d8232.parquet",
+  "input_rows": 97920,
+  "verification": {
+    "kafka": "PASS"
+  },
+  "semantics": {
+    "output_topic_messages": 1252042,
+    "logical_output_keys": 1252042,
+    "duplicate_output_emissions": 0
+  },
+  "processing_s": 262.974,
+  "bounded_records_per_s": 372.35620251431703,
+  "steady_records_per_s": null,
+  "steady_status": "TOO_SHORT",
+  "steady_raw_GBps": null,
+  "kafka_lag_p95": 0.0,
+  "kafka_lag_max": 0.0,
+  "max_backpressure_ms_per_s": 932.712,
+  "offered_records_per_s": null,
+  "status": "PASS",
+  "total_s": 284.9234516809993
+}

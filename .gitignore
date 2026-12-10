@@ -30,3 +30,8 @@ remote-results/
 deploy/k8s/overlays/single/sizes.yaml
 configs/single.yaml
 .DS_Store
+
+# committed benchmark evidence (final suite, Parquet excluded, large samples gzipped)
+!benchmark-results/results/
+!benchmark-results/artifacts/
+!benchmark-results/**/*.log

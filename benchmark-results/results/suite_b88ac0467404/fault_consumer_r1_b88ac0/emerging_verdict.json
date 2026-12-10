@@ -1,0 +1,235 @@
+{
+  "status": "PASS",
+  "checks": [
+    {
+      "window": 15,
+      "as_of": 1748973600000000,
+      "status": "ok",
+      "history_windows": 263,
+      "topics": [
+        "TRIAL",
+        "WB_2024_ANTI_CORRUPTION_AUTHORITIES",
+        "WB_832_ANTI_CORRUPTION",
+        "TAX_MILITARY_TITLE",
+        "WB_831_GOVERNANCE",
+        "TAX_FNCACT_POLICE",
+        "CRISISLEX_T02_INJURED",
+        "TAX_FNCACT",
+        "EPU_POLICY",
+        "SECURITY_SERVICES"
+      ],
+      "problems": []
+    },
+    {
+      "window": 15,
+      "as_of": 1749211200000000,
+      "status": "ok",
+      "history_windows": 527,
+      "topics": [
+        "WB_2670_JOBS",
+        "WB_698_TRADE",
+        "CRISISLEX_C03_WELLBEING_HEALTH",
+        "TAX_ECON_PRICE",
+        "MEDICAL",
+        "SOC_POINTSOFINTEREST",
+        "WB_621_HEALTH_NUTRITION_AND_POPULATION",
+        "GENERAL_HEALTH",
+        "UNGP_FORESTS_RIVERS_OCEANS",
+        "EPU_ECONOMY_HISTORIC"
+      ],
+      "problems": []
+    },
+    {
+      "window": 15,
+      "as_of": 1749448800000000,
+      "status": "ok",
+      "history_windows": 791,
+      "topics": [
+        "NATURAL_DISASTER",
+        "WB_2670_JOBS",
+        "EPU_POLICY",
+        "TAX_ETHNICITY",
+        "ARMEDCONFLICT",
+        "TAX_WORLDLANGUAGES",
+        "UNGP_FORESTS_RIVERS_OCEANS",
+        "SECURITY_SERVICES",
+        "CRISISLEX_CRISISLEXREC",
+        "EPU_ECONOMY_HISTORIC"
+      ],
+      "problems": []
+    },
+    {
+      "window": 15,
+      "as_of": 1749686400000000,
+      "status": "ok",
+      "history_windows": 1055,
+      "topics": [
+        "ARREST",
+        "UNGP_CRIME_VIOLENCE",
+        "SECURITY_SERVICES",
+        "TAX_FNCACT_POLICE",
+        "WB_1014_CRIMINAL_JUSTICE",
+        "WB_2433_CONFLICT_AND_VIOLENCE",
+        "CRISISLEX_C03_WELLBEING_HEALTH",
+        "CRISISLEX_C07_SAFETY",
+        "WB_2670_JOBS",
+        "WB_840_JUSTICE"
+      ],
+      "problems": []
+    },
+    {
+      "window": 60,
+      "as_of": 1748973600000000,
+      "status": "ok",
+      "history_windows": 260,
+      "topics": [
+        "TAX_FNCACT_LAWYER",
+        "TAX_DISEASE",
+        "EPU_CATS_MIGRATION_FEAR_MIGRATION",
+        "WB_2836_MIGRATION_POLICIES_AND_JOBS",
+        "IMMIGRATION",
+        "WB_2837_IMMIGRATION",
+        "UNGP_HEALTHCARE",
+        "WB_2495_DETENTION_PRISON_AND_CORRECTIONS_REFORM",
+        "TAX_FNCACT_MAYOR",
+        "TRIAL"
+      ],
+      "problems": []
+    },
+    {
+      "window": 60,
+      "as_of": 1749211200000000,
+      "status": "ok",
+      "history_windows": 524,
+      "topics": [
+        "TAX_FNCACT_JUDGE",
+        "EPU_UNCERTAINTY",
+        "SOC_INNOVATION",
+        "DISASTER_FIRE",
+        "TAX_FNCACT_LEADERS",
+        "WB_2470_PEACE_OPERATIONS_AND_CONFLICT_MANAGEMENT",
+        "TAX_FNCACT_SPOKESPERSON",
+        "WB_2490_NATIONAL_PROTECTION_AND_SECURITY",
+        "TAX_FNCACT_WOMEN",
+        "WB_831_GOVERNANCE"
+      ],
+      "problems": []
+    },
+    {
+      "window": 60,
+      "as_of": 1749448800000000,
+      "status": "ok",
+      "history_windows": 788,
+      "topics": [
+        "TAX_ETHNICITY_ASIAN",
+        "TAX_WORLDLANGUAGES_FRENCH",
+        "TAX_ETHNICITY_FRENCH",
+        "DEMOCRACY",
+        "WB_2769_JOBS_STRATEGIES",
+        "WB_2837_IMMIGRATION",
+        "WB_2836_MIGRATION_POLICIES_AND_JOBS",
+        "IMMIGRATION",
+        "WB_135_TRANSPORT",
+        "SOC_USSECURITYAGENCIES"
+      ],
+      "problems": []
+    },
+    {
+      "window": 60,
+      "as_of": 1749686400000000,
+      "status": "ok",
+      "history_windows": 1052,
+      "topics": [
+        "TAX_FNCACT_PRODUCER",
+        "SOC_USSECURITYAGENCIES",
+        "TAX_FNCACT_POLICE",
+        "TAX_FNCACT_FATHER",
+        "SECURITY_SERVICES",
+        "TRIAL",
+        "WB_328_FINANCIAL_INTEGRITY",
+        "WB_2670_JOBS",
+        "WB_2433_CONFLICT_AND_VIOLENCE",
+        "WB_2082_LAW_ENFORCEMENT"
+      ],
+      "problems": []
+    },
+    {
+      "window": 1440,
+      "as_of": 1748973600000000,
+      "status": "ok",
+      "history_windows": 168,
+      "topics": [
+        "NATURAL_DISASTER_STRONG_WINDS",
+        "TAX_FNCACT_INSTRUCTOR",
+        "MANMADE_DISASTER_CAR_ACCIDENT",
+        "TAX_FNCACT_LIEUTENANT_GOVERNOR",
+        "TAX_FNCACT_ELDER",
+        "DISCRIMINATION_LGBT",
+        "TAX_FNCACT_PROSECUTOR",
+        "TAX_WORLDMAMMALS_LIONS",
+        "DISCRIMINATION_LGBT_HOMOPHOBIC",
+        "TAX_WORLDLANGUAGES_DUTCH"
+      ],
+      "problems": []
+    },
+    {
+      "window": 1440,
+      "as_of": 1749211200000000,
+      "status": "ok",
+      "history_windows": 432,
+      "topics": [
+        "TAX_DISEASE_SEPSIS",
+        "WB_901_ENVIRONMENTAL_SAFEGUARDS",
+        "TAX_WEAPONS_AIR_DEFENSE_SYSTEMS",
+        "TAX_FNCACT_INTERPRETER",
+        "TAX_FNCACT_GOVERNMENT_MINISTER",
+        "TAX_WEAPONS_CRUISE_MISSILES",
+        "WB_1948_SUBSIDIES",
+        "TAX_FNCACT_DISTRICT_ATTORNEY",
+        "WB_706_EVIDENCE_BASED_POLICY",
+        "TAX_FNCACT_SURGEONS"
+      ],
+      "problems": []
+    },
+    {
+      "window": 1440,
+      "as_of": 1749448800000000,
+      "status": "ok",
+      "history_windows": 696,
+      "topics": [
+        "TAX_WEAPONS_RUBBER_BULLETS",
+        "TAX_DISEASE_TOOTH_DECAY",
+        "TAX_WORLDMAMMALS_FOXES",
+        "TAX_FNCACT_COMMANDOS",
+        "MANMADE_DISASTER_PLANE_CRASH",
+        "WB_1048_MARINE_PROTECTED_AREAS",
+        "WB_1983_HEALTHY_OCEANS",
+        "TAX_WORLDMAMMALS_ZEBRA",
+        "TAX_FNCACT_INSTIGATORS",
+        "TAX_WORLDLANGUAGES_FRENCH"
+      ],
+      "problems": []
+    },
+    {
+      "window": 1440,
+      "as_of": 1749686400000000,
+      "status": "ok",
+      "history_windows": 960,
+      "topics": [
+        "TAX_WORLDLANGUAGES_UYGHURS",
+        "TAX_ETHNICITY_UYGHURS",
+        "TAX_RELIGION_UYGHURS",
+        "WB_1669_FORCED_LABOR",
+        "TAX_WORLDMAMMALS_WOLVES",
+        "CURFEW",
+        "CRISISLEX_C01_CHILDREN_AND_EDUCATION",
+        "TAX_FNCACT_PSYCHOLOGIST",
+        "TAX_WEAPONS_WATER_CANNON",
+        "TAX_FNCACT_ATTENDANTS"
+      ],
+      "problems": []
+    }
+  ],
+  "failed_checks": 0,
+  "ready_checks": 12
+}

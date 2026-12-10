@@ -1,0 +1,37 @@
+{
+  "run_id": "sink_kafka_b88ac0",
+  "name": "sink_kafka",
+  "group": "sink_kafka",
+  "phase": "sinks",
+  "slice": "full",
+  "sink": "kafka",
+  "window": "incremental",
+  "windows": "15,60,1440",
+  "workers": 4,
+  "parallelism": 8,
+  "protocol": "drain",
+  "speed": 0,
+  "rate": 0,
+  "fault": "none",
+  "verify": "digest",
+  "oversubscribed": false,
+  "oracle": "results/suite_b88ac0467404/oracle/full_a59904e4ec.parquet",
+  "input_rows": 89228661,
+  "verification": {
+    "kafka": "PASS"
+  },
+  "semantics": {
+    "output_topic_messages": 123205132
+  },
+  "processing_s": 3000.402,
+  "bounded_records_per_s": 29738.901987133722,
+  "steady_records_per_s": 26293.753333333334,
+  "steady_status": "MEASURED",
+  "steady_raw_GBps": 0.007236854198540109,
+  "kafka_lag_p95": 74726661.0,
+  "kafka_lag_max": 76107161.0,
+  "max_backpressure_ms_per_s": 947.2027027027027,
+  "offered_records_per_s": null,
+  "status": "PASS",
+  "total_s": 3046.414976161992
+}

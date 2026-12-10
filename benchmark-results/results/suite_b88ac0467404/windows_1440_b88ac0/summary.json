@@ -1,0 +1,37 @@
+{
+  "run_id": "windows_1440_b88ac0",
+  "name": "windows_1440",
+  "group": "windows_1440",
+  "phase": "windows",
+  "slice": "full",
+  "sink": "blackhole",
+  "window": "incremental",
+  "windows": "1440",
+  "workers": 4,
+  "parallelism": 8,
+  "protocol": "drain",
+  "speed": 0,
+  "rate": 0,
+  "fault": "none",
+  "verify": "digest",
+  "oversubscribed": false,
+  "oracle": "results/suite_b88ac0467404/oracle/full_cdbeaeed70.parquet",
+  "input_rows": 89228661,
+  "verification": {
+    "blackhole": "PASS"
+  },
+  "semantics": {
+    "output_topic_messages": 0
+  },
+  "processing_s": 2063.941,
+  "bounded_records_per_s": 43232.17621046338,
+  "steady_records_per_s": 39508.37637647578,
+  "steady_status": "MEASURED",
+  "steady_raw_GBps": 0.010873927196051443,
+  "kafka_lag_p95": 68672635.99999999,
+  "kafka_lag_max": 70733661.0,
+  "max_backpressure_ms_per_s": 908.9459459459459,
+  "offered_records_per_s": null,
+  "status": "PASS",
+  "total_s": 2314.908346678989
+}

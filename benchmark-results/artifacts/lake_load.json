@@ -1,0 +1,44 @@
+{
+  "dataset_hash": "59d5e8a1704fa6e98cfc089fd0e04a50500c988bb5c7bcb408976c90fb052570",
+  "files": 3201,
+  "complete": true,
+  "raw_objects": 3201,
+  "silver_objects": 3201,
+  "raw_bytes": 6408302270,
+  "silver_bytes": 928770785,
+  "uploaded_bytes_this_run": 7337073055,
+  "seconds": 203.9673424020002,
+  "workers": 8,
+  "sha256_verified": true,
+  "silver": {
+    "export": {
+      "files": 1056,
+      "registered_files": 1056,
+      "iceberg_rows": 1306982,
+      "validated_rows": 1306982,
+      "status": "PASS"
+    },
+    "mentions": {
+      "files": 1056,
+      "registered_files": 1056,
+      "iceberg_rows": 3543400,
+      "validated_rows": 3543400,
+      "status": "PASS"
+    },
+    "gkg": {
+      "files": 1056,
+      "registered_files": 1056,
+      "iceberg_rows": 1335467,
+      "validated_rows": 1335467,
+      "status": "PASS"
+    },
+    "trades": {
+      "files": 33,
+      "registered_files": 33,
+      "iceberg_rows": 83042812,
+      "validated_rows": 83042812,
+      "status": "PASS"
+    }
+  },
+  "status": "PASS"
+}

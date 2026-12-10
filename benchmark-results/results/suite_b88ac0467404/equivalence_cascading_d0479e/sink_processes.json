@@ -1,0 +1,9 @@
+[
+  {
+    "event": "start",
+    "mode": "kafka",
+    "attempt": 1,
+    "pid": 39111,
+    "wall_ms": 1796767826949
+  }
+]

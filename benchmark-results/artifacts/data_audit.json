@@ -1,0 +1,39 @@
+{
+  "status": "PASS",
+  "days": 11,
+  "start_utc": "2025-06-01T00:00:00Z",
+  "end_utc_exclusive": "2025-06-12T00:00:00Z",
+  "expanded_bytes": 24558487402,
+  "expanded_GB": 24.558487402,
+  "expanded_GiB": 22.871873715892434,
+  "manifest_sha256": "59d5e8a1704fa6e98cfc089fd0e04a50500c988bb5c7bcb408976c90fb052570",
+  "totals": {
+    "trades": {
+      "files": 33,
+      "rows": 83042812,
+      "zip_bytes": 708302655,
+      "expanded_bytes": 6272226060
+    },
+    "export": {
+      "files": 1056,
+      "rows": 1306982,
+      "zip_bytes": 84043436,
+      "expanded_bytes": 533381129
+    },
+    "gkg": {
+      "files": 1056,
+      "rows": 1335467,
+      "zip_bytes": 5495059833,
+      "expanded_bytes": 17001593999
+    },
+    "mentions": {
+      "files": 1056,
+      "rows": 3543400,
+      "zip_bytes": 120896346,
+      "expanded_bytes": 751286214
+    }
+  },
+  "hash_recheck": false,
+  "integrity": "Every ZIP checked against publisher checksum and CRC during acquisition; expanded SHA256 recorded",
+  "synchronization": "96 GDELT UTC slots/day for each kind + full UTC day for each of three symbols; no missing archive slots"
+}

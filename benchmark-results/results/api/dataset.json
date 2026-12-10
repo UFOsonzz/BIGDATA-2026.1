@@ -1,0 +1,34 @@
+{
+ "path": "/api/dataset",
+ "status": 200,
+ "body": {
+  "dataset_id": "gdelt_binance_2025-06-01_2025-06-11",
+  "start_utc": "2025-06-01T00:00:00Z",
+  "end_utc_exclusive": "2025-06-12T00:00:00Z",
+  "days": [
+   "2025-06-01",
+   "2025-06-02",
+   "2025-06-03",
+   "2025-06-04",
+   "2025-06-05",
+   "2025-06-06",
+   "2025-06-07",
+   "2025-06-08",
+   "2025-06-09",
+   "2025-06-10",
+   "2025-06-11"
+  ],
+  "symbols": [
+   "BTCUSDT",
+   "ETHUSDT",
+   "SOLUSDT"
+  ],
+  "expanded_bytes": 24558487402,
+  "zip_bytes": 6408302270,
+  "rows": 89228661,
+  "complete_slots_per_day": 96,
+  "size_unit": "GB = 1000000000 bytes",
+  "news_publication_delay_s": 900,
+  "manifest_sha256": "59d5e8a1704fa6e98cfc089fd0e04a50500c988bb5c7bcb408976c90fb052570"
+ }
+}

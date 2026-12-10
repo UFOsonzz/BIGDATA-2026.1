@@ -1,0 +1,10 @@
+{
+  "mode": "cold",
+  "attempt": 1,
+  "pid": 564,
+  "started_ms": 1796757765617,
+  "batches": 245,
+  "rows": 123205132,
+  "snapshot_id": 9049739975337241542,
+  "finished_ms": 1796760843955
+}

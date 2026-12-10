@@ -1,0 +1,17 @@
+[
+  {
+    "event": "armed",
+    "wall_ms": 1796866332037,
+    "fault": "clickhouse",
+    "after_s": 120
+  },
+  {
+    "event": "kill",
+    "wall_ms": 1796866332160,
+    "platform": "kubernetes",
+    "target": "clickhouse",
+    "victim": "clickhouse-0",
+    "kill_ms": 1796866332038,
+    "method": "pod force-delete"
+  }
+]

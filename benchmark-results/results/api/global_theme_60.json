@@ -1,0 +1,3011 @@
+{
+ "path": "/api/global/golden_full_69c147?window=60&metric=theme",
+ "status": 200,
+ "body": {
+  "metric": "theme",
+  "window_minutes": 60,
+  "rows": [
+   {
+    "dimension": "TAX_FNCACT",
+    "window_end": 1749686400000000,
+    "count": 6130,
+    "sources": 1015
+   },
+   {
+    "dimension": "CRISISLEX_CRISISLEXREC",
+    "window_end": 1749686400000000,
+    "count": 2976,
+    "sources": 732
+   },
+   {
+    "dimension": "EPU_POLICY",
+    "window_end": 1749686400000000,
+    "count": 2663,
+    "sources": 709
+   },
+   {
+    "dimension": "WB_696_PUBLIC_SECTOR_MANAGEMENT",
+    "window_end": 1749686400000000,
+    "count": 2362,
+    "sources": 654
+   },
+   {
+    "dimension": "UNGP_FORESTS_RIVERS_OCEANS",
+    "window_end": 1749686400000000,
+    "count": 2179,
+    "sources": 674
+   },
+   {
+    "dimension": "TAX_ETHNICITY",
+    "window_end": 1749686400000000,
+    "count": 2099,
+    "sources": 681
+   },
+   {
+    "dimension": "CRISISLEX_C07_SAFETY",
+    "window_end": 1749686400000000,
+    "count": 2068,
+    "sources": 608
+   },
+   {
+    "dimension": "SOC_POINTSOFINTEREST",
+    "window_end": 1749686400000000,
+    "count": 2052,
+    "sources": 653
+   },
+   {
+    "dimension": "USPEC_POLITICS_GENERAL1",
+    "window_end": 1749686400000000,
+    "count": 2012,
+    "sources": 609
+   },
+   {
+    "dimension": "LEADER",
+    "window_end": 1749686400000000,
+    "count": 1970,
+    "sources": 599
+   },
+   {
+    "dimension": "MANMADE_DISASTER_IMPLIED",
+    "window_end": 1749686400000000,
+    "count": 1754,
+    "sources": 573
+   },
+   {
+    "dimension": "WB_2432_FRAGILITY_CONFLICT_AND_VIOLENCE",
+    "window_end": 1749686400000000,
+    "count": 1752,
+    "sources": 539
+   },
+   {
+    "dimension": "USPEC_POLICY1",
+    "window_end": 1749686400000000,
+    "count": 1558,
+    "sources": 581
+   },
+   {
+    "dimension": "WB_621_HEALTH_NUTRITION_AND_POPULATION",
+    "window_end": 1749686400000000,
+    "count": 1556,
+    "sources": 599
+   },
+   {
+    "dimension": "WB_840_JUSTICE",
+    "window_end": 1749686400000000,
+    "count": 1542,
+    "sources": 507
+   },
+   {
+    "dimension": "GENERAL_HEALTH",
+    "window_end": 1749686400000000,
+    "count": 1502,
+    "sources": 551
+   },
+   {
+    "dimension": "TAX_WORLDLANGUAGES",
+    "window_end": 1749686400000000,
+    "count": 1492,
+    "sources": 554
+   },
+   {
+    "dimension": "WB_2670_JOBS",
+    "window_end": 1749686400000000,
+    "count": 1471,
+    "sources": 476
+   },
+   {
+    "dimension": "TRIAL",
+    "window_end": 1749686400000000,
+    "count": 1457,
+    "sources": 453
+   },
+   {
+    "dimension": "TAX_FNCACT_PRESIDENT",
+    "window_end": 1749686400000000,
+    "count": 1391,
+    "sources": 465
+   },
+   {
+    "dimension": "CRISISLEX_T11_UPDATESSYMPATHY",
+    "window_end": 1749686400000000,
+    "count": 1388,
+    "sources": 527
+   },
+   {
+    "dimension": "EDUCATION",
+    "window_end": 1749686400000000,
+    "count": 1383,
+    "sources": 588
+   },
+   {
+    "dimension": "GENERAL_GOVERNMENT",
+    "window_end": 1749686400000000,
+    "count": 1372,
+    "sources": 497
+   },
+   {
+    "dimension": "MEDICAL",
+    "window_end": 1749686400000000,
+    "count": 1340,
+    "sources": 527
+   },
+   {
+    "dimension": "WB_133_INFORMATION_AND_COMMUNICATION_TECHNOLOGIES",
+    "window_end": 1749686400000000,
+    "count": 1319,
+    "sources": 536
+   },
+   {
+    "dimension": "KILL",
+    "window_end": 1749686400000000,
+    "count": 1299,
+    "sources": 516
+   },
+   {
+    "dimension": "EPU_ECONOMY_HISTORIC",
+    "window_end": 1749686400000000,
+    "count": 1277,
+    "sources": 567
+   },
+   {
+    "dimension": "LEGISLATION",
+    "window_end": 1749686400000000,
+    "count": 1276,
+    "sources": 448
+   },
+   {
+    "dimension": "WB_678_DIGITAL_GOVERNMENT",
+    "window_end": 1749686400000000,
+    "count": 1263,
+    "sources": 526
+   },
+   {
+    "dimension": "TAX_DISEASE",
+    "window_end": 1749686400000000,
+    "count": 1254,
+    "sources": 491
+   },
+   {
+    "dimension": "WB_1014_CRIMINAL_JUSTICE",
+    "window_end": 1749686400000000,
+    "count": 1229,
+    "sources": 429
+   },
+   {
+    "dimension": "SECURITY_SERVICES",
+    "window_end": 1749686400000000,
+    "count": 1217,
+    "sources": 453
+   },
+   {
+    "dimension": "MEDIA_MSM",
+    "window_end": 1749686400000000,
+    "count": 1207,
+    "sources": 491
+   },
+   {
+    "dimension": "EPU_POLICY_GOVERNMENT",
+    "window_end": 1749686400000000,
+    "count": 1127,
+    "sources": 436
+   },
+   {
+    "dimension": "MEDIA_SOCIAL",
+    "window_end": 1749686400000000,
+    "count": 1126,
+    "sources": 429
+   },
+   {
+    "dimension": "WB_694_BROADCAST_AND_MEDIA",
+    "window_end": 1749686400000000,
+    "count": 1094,
+    "sources": 474
+   },
+   {
+    "dimension": "WB_2433_CONFLICT_AND_VIOLENCE",
+    "window_end": 1749686400000000,
+    "count": 1077,
+    "sources": 428
+   },
+   {
+    "dimension": "ARREST",
+    "window_end": 1749686400000000,
+    "count": 1076,
+    "sources": 379
+   },
+   {
+    "dimension": "TAX_WORLDMAMMALS",
+    "window_end": 1749686400000000,
+    "count": 1050,
+    "sources": 475
+   },
+   {
+    "dimension": "EPU_POLICY_LAW",
+    "window_end": 1749686400000000,
+    "count": 1030,
+    "sources": 398
+   },
+   {
+    "dimension": "CRISISLEX_C03_WELLBEING_HEALTH",
+    "window_end": 1749686400000000,
+    "count": 1023,
+    "sources": 419
+   },
+   {
+    "dimension": "CRISISLEX_T03_DEAD",
+    "window_end": 1749686400000000,
+    "count": 1022,
+    "sources": 433
+   },
+   {
+    "dimension": "EPU_CATS_MIGRATION_FEAR_FEAR",
+    "window_end": 1749686400000000,
+    "count": 1013,
+    "sources": 441
+   },
+   {
+    "dimension": "SOC_GENERALCRIME",
+    "window_end": 1749686400000000,
+    "count": 1009,
+    "sources": 394
+   },
+   {
+    "dimension": "UNGP_CRIME_VIOLENCE",
+    "window_end": 1749686400000000,
+    "count": 952,
+    "sources": 393
+   },
+   {
+    "dimension": "TAX_MILITARY_TITLE",
+    "window_end": 1749686400000000,
+    "count": 912,
+    "sources": 392
+   },
+   {
+    "dimension": "AFFECT",
+    "window_end": 1749686400000000,
+    "count": 907,
+    "sources": 431
+   },
+   {
+    "dimension": "TAX_FNCACT_POLICE",
+    "window_end": 1749686400000000,
+    "count": 904,
+    "sources": 390
+   },
+   {
+    "dimension": "WB_135_TRANSPORT",
+    "window_end": 1749686400000000,
+    "count": 862,
+    "sources": 405
+   },
+   {
+    "dimension": "WB_2470_PEACE_OPERATIONS_AND_CONFLICT_MANAGEMENT",
+    "window_end": 1749686400000000,
+    "count": 860,
+    "sources": 343
+   },
+   {
+    "dimension": "WB_831_GOVERNANCE",
+    "window_end": 1749686400000000,
+    "count": 857,
+    "sources": 369
+   },
+   {
+    "dimension": "TAX_ECON_PRICE",
+    "window_end": 1749686400000000,
+    "count": 825,
+    "sources": 430
+   },
+   {
+    "dimension": "TAX_FNCACT_OFFICIALS",
+    "window_end": 1749686400000000,
+    "count": 810,
+    "sources": 356
+   },
+   {
+    "dimension": "WB_1406_DISEASES",
+    "window_end": 1749686400000000,
+    "count": 809,
+    "sources": 426
+   },
+   {
+    "dimension": "NATURAL_DISASTER",
+    "window_end": 1749686400000000,
+    "count": 778,
+    "sources": 385
+   },
+   {
+    "dimension": "WB_832_ANTI_CORRUPTION",
+    "window_end": 1749686400000000,
+    "count": 772,
+    "sources": 339
+   },
+   {
+    "dimension": "TAX_FNCACT_MAN",
+    "window_end": 1749686400000000,
+    "count": 771,
+    "sources": 303
+   },
+   {
+    "dimension": "TAX_FNCACT_DIRECTOR",
+    "window_end": 1749686400000000,
+    "count": 755,
+    "sources": 363
+   },
+   {
+    "dimension": "WB_658_ENTERPRISE_APPLICATIONS",
+    "window_end": 1749686400000000,
+    "count": 742,
+    "sources": 344
+   },
+   {
+    "dimension": "WB_652_ICT_APPLICATIONS",
+    "window_end": 1749686400000000,
+    "count": 742,
+    "sources": 344
+   },
+   {
+    "dimension": "WB_662_SOCIAL_MEDIA",
+    "window_end": 1749686400000000,
+    "count": 735,
+    "sources": 339
+   },
+   {
+    "dimension": "TAX_ETHNICITY_AMERICAN",
+    "window_end": 1749686400000000,
+    "count": 733,
+    "sources": 342
+   },
+   {
+    "dimension": "WB_470_EDUCATION",
+    "window_end": 1749686400000000,
+    "count": 720,
+    "sources": 396
+   },
+   {
+    "dimension": "WB_2024_ANTI_CORRUPTION_AUTHORITIES",
+    "window_end": 1749686400000000,
+    "count": 720,
+    "sources": 317
+   },
+   {
+    "dimension": "WB_2490_NATIONAL_PROTECTION_AND_SECURITY",
+    "window_end": 1749686400000000,
+    "count": 710,
+    "sources": 298
+   },
+   {
+    "dimension": "ARMEDCONFLICT",
+    "window_end": 1749686400000000,
+    "count": 685,
+    "sources": 330
+   },
+   {
+    "dimension": "CRISISLEX_T02_INJURED",
+    "window_end": 1749686400000000,
+    "count": 685,
+    "sources": 347
+   },
+   {
+    "dimension": "WB_1427_NON_COMMUNICABLE_DISEASE_AND_INJURY",
+    "window_end": 1749686400000000,
+    "count": 682,
+    "sources": 383
+   },
+   {
+    "dimension": "WB_723_PUBLIC_ADMINISTRATION",
+    "window_end": 1749686400000000,
+    "count": 675,
+    "sources": 318
+   },
+   {
+    "dimension": "SOC_USSECURITYAGENCIES",
+    "window_end": 1749686400000000,
+    "count": 659,
+    "sources": 211
+   },
+   {
+    "dimension": "WB_1920_FINANCIAL_SECTOR_DEVELOPMENT",
+    "window_end": 1749686400000000,
+    "count": 649,
+    "sources": 330
+   },
+   {
+    "dimension": "WB_724_HUMAN_RESOURCES_FOR_PUBLIC_SECTOR",
+    "window_end": 1749686400000000,
+    "count": 645,
+    "sources": 301
+   },
+   {
+    "dimension": "PROTEST",
+    "window_end": 1749686400000000,
+    "count": 640,
+    "sources": 325
+   },
+   {
+    "dimension": "WB_2048_COMPENSATION_CAREERS_AND_INCENTIVES",
+    "window_end": 1749686400000000,
+    "count": 637,
+    "sources": 298
+   },
+   {
+    "dimension": "WB_2769_JOBS_STRATEGIES",
+    "window_end": 1749686400000000,
+    "count": 633,
+    "sources": 261
+   },
+   {
+    "dimension": "USPEC_UNCERTAINTY1",
+    "window_end": 1749686400000000,
+    "count": 630,
+    "sources": 337
+   },
+   {
+    "dimension": "TAX_FNCACT_ATTORNEY",
+    "window_end": 1749686400000000,
+    "count": 629,
+    "sources": 246
+   },
+   {
+    "dimension": "TAX_FNCACT_SECRETARY",
+    "window_end": 1749686400000000,
+    "count": 619,
+    "sources": 295
+   },
+   {
+    "dimension": "EPU_CATS_MIGRATION_FEAR_MIGRATION",
+    "window_end": 1749686400000000,
+    "count": 617,
+    "sources": 258
+   },
+   {
+    "dimension": "WB_2025_INVESTIGATION",
+    "window_end": 1749686400000000,
+    "count": 615,
+    "sources": 261
+   },
+   {
+    "dimension": "WB_635_PUBLIC_HEALTH",
+    "window_end": 1749686400000000,
+    "count": 600,
+    "sources": 312
+   },
+   {
+    "dimension": "TAX_FNCACT_CHILDREN",
+    "window_end": 1749686400000000,
+    "count": 599,
+    "sources": 325
+   },
+   {
+    "dimension": "WB_2836_MIGRATION_POLICIES_AND_JOBS",
+    "window_end": 1749686400000000,
+    "count": 599,
+    "sources": 244
+   },
+   {
+    "dimension": "TAX_POLITICAL_PARTY",
+    "window_end": 1749686400000000,
+    "count": 593,
+    "sources": 284
+   },
+   {
+    "dimension": "IMMIGRATION",
+    "window_end": 1749686400000000,
+    "count": 587,
+    "sources": 233
+   },
+   {
+    "dimension": "SOC_POINTSOFINTEREST_SCHOOL",
+    "window_end": 1749686400000000,
+    "count": 582,
+    "sources": 340
+   },
+   {
+    "dimension": "WB_2495_DETENTION_PRISON_AND_CORRECTIONS_REFORM",
+    "window_end": 1749686400000000,
+    "count": 570,
+    "sources": 234
+   },
+   {
+    "dimension": "MILITARY",
+    "window_end": 1749686400000000,
+    "count": 565,
+    "sources": 261
+   },
+   {
+    "dimension": "TAX_FNCACT_JUDGE",
+    "window_end": 1749686400000000,
+    "count": 561,
+    "sources": 252
+   },
+   {
+    "dimension": "TAX_FNCACT_OFFICIAL",
+    "window_end": 1749686400000000,
+    "count": 560,
+    "sources": 278
+   },
+   {
+    "dimension": "EPU_POLICY_POLICY",
+    "window_end": 1749686400000000,
+    "count": 546,
+    "sources": 297
+   },
+   {
+    "dimension": "WB_2837_IMMIGRATION",
+    "window_end": 1749686400000000,
+    "count": 545,
+    "sources": 218
+   },
+   {
+    "dimension": "EPU_ECONOMY",
+    "window_end": 1749686400000000,
+    "count": 541,
+    "sources": 307
+   },
+   {
+    "dimension": "WB_1803_TRANSPORT_INFRASTRUCTURE",
+    "window_end": 1749686400000000,
+    "count": 538,
+    "sources": 258
+   },
+   {
+    "dimension": "CRISISLEX_T01_CAUTION_ADVICE",
+    "window_end": 1749686400000000,
+    "count": 537,
+    "sources": 317
+   },
+   {
+    "dimension": "TAX_FNCACT_OFFICERS",
+    "window_end": 1749686400000000,
+    "count": 514,
+    "sources": 268
+   },
+   {
+    "dimension": "EPU_CATS_REGULATION",
+    "window_end": 1749686400000000,
+    "count": 508,
+    "sources": 208
+   },
+   {
+    "dimension": "TAX_FNCACT_CRIMINAL",
+    "window_end": 1749686400000000,
+    "count": 495,
+    "sources": 227
+   },
+   {
+    "dimension": "WB_328_FINANCIAL_INTEGRITY",
+    "window_end": 1749686400000000,
+    "count": 495,
+    "sources": 233
+   },
+   {
+    "dimension": "TAX_WEAPONS",
+    "window_end": 1749686400000000,
+    "count": 495,
+    "sources": 249
+   },
+   {
+    "dimension": "TAX_FNCACT_CHIEF",
+    "window_end": 1749686400000000,
+    "count": 493,
+    "sources": 268
+   },
+   {
+    "dimension": "DELAY",
+    "window_end": 1749686400000000,
+    "count": 489,
+    "sources": 293
+   },
+   {
+    "dimension": "WB_2082_LAW_ENFORCEMENT",
+    "window_end": 1749686400000000,
+    "count": 482,
+    "sources": 227
+   },
+   {
+    "dimension": "TAX_FNCACT_OFFICER",
+    "window_end": 1749686400000000,
+    "count": 481,
+    "sources": 278
+   },
+   {
+    "dimension": "WB_1921_PRIVATE_SECTOR_DEVELOPMENT",
+    "window_end": 1749686400000000,
+    "count": 476,
+    "sources": 309
+   },
+   {
+    "dimension": "TAX_FNCACT_EXECUTIVE",
+    "window_end": 1749686400000000,
+    "count": 458,
+    "sources": 271
+   },
+   {
+    "dimension": "TAX_FNCACT_WOMEN",
+    "window_end": 1749686400000000,
+    "count": 452,
+    "sources": 234
+   },
+   {
+    "dimension": "SCIENCE",
+    "window_end": 1749686400000000,
+    "count": 449,
+    "sources": 271
+   },
+   {
+    "dimension": "EPU_CATS_NATIONAL_SECURITY",
+    "window_end": 1749686400000000,
+    "count": 439,
+    "sources": 270
+   },
+   {
+    "dimension": "TAX_FNCACT_FATHER",
+    "window_end": 1749686400000000,
+    "count": 428,
+    "sources": 184
+   },
+   {
+    "dimension": "TAX_FNCACT_MINISTER",
+    "window_end": 1749686400000000,
+    "count": 426,
+    "sources": 214
+   },
+   {
+    "dimension": "TAX_FNCACT_GUARD",
+    "window_end": 1749686400000000,
+    "count": 416,
+    "sources": 177
+   },
+   {
+    "dimension": "WB_698_TRADE",
+    "window_end": 1749686400000000,
+    "count": 411,
+    "sources": 253
+   },
+   {
+    "dimension": "TAX_FNCACT_WOMAN",
+    "window_end": 1749686400000000,
+    "count": 410,
+    "sources": 198
+   },
+   {
+    "dimension": "SOC_POINTSOFINTEREST_UNIVERSITY",
+    "window_end": 1749686400000000,
+    "count": 408,
+    "sources": 250
+   },
+   {
+    "dimension": "SOC_POINTSOFINTEREST_PRISON",
+    "window_end": 1749686400000000,
+    "count": 405,
+    "sources": 162
+   },
+   {
+    "dimension": "SOC_POINTSOFINTEREST_HOSPITAL",
+    "window_end": 1749686400000000,
+    "count": 400,
+    "sources": 191
+   },
+   {
+    "dimension": "WB_137_WATER",
+    "window_end": 1749686400000000,
+    "count": 398,
+    "sources": 259
+   },
+   {
+    "dimension": "TAX_FNCACT_AUTHORITIES",
+    "window_end": 1749686400000000,
+    "count": 395,
+    "sources": 244
+   },
+   {
+    "dimension": "EPU_POLICY_AUTHORITIES",
+    "window_end": 1749686400000000,
+    "count": 393,
+    "sources": 244
+   },
+   {
+    "dimension": "TAX_MILITARY_TITLE_OFFICERS",
+    "window_end": 1749686400000000,
+    "count": 391,
+    "sources": 204
+   },
+   {
+    "dimension": "WB_1467_EDUCATION_FOR_ALL",
+    "window_end": 1749686400000000,
+    "count": 383,
+    "sources": 257
+   },
+   {
+    "dimension": "EPU_POLICY_WHITE_HOUSE",
+    "window_end": 1749686400000000,
+    "count": 381,
+    "sources": 183
+   },
+   {
+    "dimension": "WB_1484_EDUCATION_SKILLS_DEVELOPMENT_AND_LABOR_MARKET",
+    "window_end": 1749686400000000,
+    "count": 378,
+    "sources": 256
+   },
+   {
+    "dimension": "TAX_MILITARY_TITLE_OFFICER",
+    "window_end": 1749686400000000,
+    "count": 373,
+    "sources": 217
+   },
+   {
+    "dimension": "WB_697_SOCIAL_PROTECTION_AND_LABOR",
+    "window_end": 1749686400000000,
+    "count": 373,
+    "sources": 259
+   },
+   {
+    "dimension": "TAX_FNCACT_LEADERS",
+    "window_end": 1749686400000000,
+    "count": 372,
+    "sources": 236
+   },
+   {
+    "dimension": "TAX_FNCACT_CHILD",
+    "window_end": 1749686400000000,
+    "count": 371,
+    "sources": 239
+   },
+   {
+    "dimension": "WB_1331_HEALTH_TECHNOLOGIES",
+    "window_end": 1749686400000000,
+    "count": 362,
+    "sources": 236
+   },
+   {
+    "dimension": "WB_2131_EMPLOYABILITY_SKILLS_AND_JOBS",
+    "window_end": 1749686400000000,
+    "count": 358,
+    "sources": 248
+   },
+   {
+    "dimension": "TAX_WORLDMAMMALS_HUMAN",
+    "window_end": 1749686400000000,
+    "count": 357,
+    "sources": 214
+   },
+   {
+    "dimension": "WB_1350_PHARMACEUTICALS",
+    "window_end": 1749686400000000,
+    "count": 355,
+    "sources": 233
+   },
+   {
+    "dimension": "TAX_FNCACT_GOVERNOR",
+    "window_end": 1749686400000000,
+    "count": 348,
+    "sources": 188
+   },
+   {
+    "dimension": "EPU_CATS_TAXES",
+    "window_end": 1749686400000000,
+    "count": 347,
+    "sources": 232
+   },
+   {
+    "dimension": "EPU_POLICY_POLITICAL",
+    "window_end": 1749686400000000,
+    "count": 346,
+    "sources": 202
+   },
+   {
+    "dimension": "WB_2453_ORGANIZED_CRIME",
+    "window_end": 1749686400000000,
+    "count": 346,
+    "sources": 209
+   },
+   {
+    "dimension": "MARITIME",
+    "window_end": 1749686400000000,
+    "count": 344,
+    "sources": 232
+   },
+   {
+    "dimension": "TAX_RELIGION",
+    "window_end": 1749686400000000,
+    "count": 343,
+    "sources": 200
+   },
+   {
+    "dimension": "WB_1458_HEALTH_PROMOTION_AND_DISEASE_PREVENTION",
+    "window_end": 1749686400000000,
+    "count": 343,
+    "sources": 177
+   },
+   {
+    "dimension": "UNGP_HEALTHCARE",
+    "window_end": 1749686400000000,
+    "count": 343,
+    "sources": 226
+   },
+   {
+    "dimension": "CRISISLEX_C04_LOGISTICS_TRANSPORT",
+    "window_end": 1749686400000000,
+    "count": 341,
+    "sources": 234
+   },
+   {
+    "dimension": "NATURAL_DISASTER_ICE",
+    "window_end": 1749686400000000,
+    "count": 339,
+    "sources": 203
+   },
+   {
+    "dimension": "WB_2689_JOBS_DIAGNOSTICS",
+    "window_end": 1749686400000000,
+    "count": 328,
+    "sources": 145
+   },
+   {
+    "dimension": "TAX_FNCACT_TROOPS",
+    "window_end": 1749686400000000,
+    "count": 327,
+    "sources": 156
+   },
+   {
+    "dimension": "ELECTION",
+    "window_end": 1749686400000000,
+    "count": 326,
+    "sources": 193
+   },
+   {
+    "dimension": "TAX_FNCACT_CEO",
+    "window_end": 1749686400000000,
+    "count": 323,
+    "sources": 198
+   },
+   {
+    "dimension": "WB_435_AGRICULTURE_AND_FOOD_SECURITY",
+    "window_end": 1749686400000000,
+    "count": 323,
+    "sources": 204
+   },
+   {
+    "dimension": "URBAN",
+    "window_end": 1749686400000000,
+    "count": 321,
+    "sources": 192
+   },
+   {
+    "dimension": "TAX_WORLDFISH",
+    "window_end": 1749686400000000,
+    "count": 321,
+    "sources": 214
+   },
+   {
+    "dimension": "TAX_FNCACT_LEADER",
+    "window_end": 1749686400000000,
+    "count": 320,
+    "sources": 223
+   },
+   {
+    "dimension": "TAX_FNCACT_MAYOR",
+    "window_end": 1749686400000000,
+    "count": 319,
+    "sources": 192
+   },
+   {
+    "dimension": "MOVEMENT_GENERAL",
+    "window_end": 1749686400000000,
+    "count": 316,
+    "sources": 193
+   },
+   {
+    "dimension": "TAX_FNCACT_EMPLOYEES",
+    "window_end": 1749686400000000,
+    "count": 315,
+    "sources": 197
+   },
+   {
+    "dimension": "TAX_FNCACT_STUDENTS",
+    "window_end": 1749686400000000,
+    "count": 315,
+    "sources": 211
+   },
+   {
+    "dimension": "ECON_TAXATION",
+    "window_end": 1749686400000000,
+    "count": 308,
+    "sources": 208
+   },
+   {
+    "dimension": "EPU_POLICY_TAX",
+    "window_end": 1749686400000000,
+    "count": 307,
+    "sources": 207
+   },
+   {
+    "dimension": "TAX_FNCACT_WORKERS",
+    "window_end": 1749686400000000,
+    "count": 307,
+    "sources": 225
+   },
+   {
+    "dimension": "BAN",
+    "window_end": 1749686400000000,
+    "count": 301,
+    "sources": 201
+   },
+   {
+    "dimension": "WB_507_ENERGY_AND_EXTRACTIVES",
+    "window_end": 1749686400000000,
+    "count": 300,
+    "sources": 220
+   },
+   {
+    "dimension": "TAX_FNCACT_SPOKESPERSON",
+    "window_end": 1749686400000000,
+    "count": 294,
+    "sources": 194
+   },
+   {
+    "dimension": "TAX_ETHNICITY_AMERICANS",
+    "window_end": 1749686400000000,
+    "count": 294,
+    "sources": 166
+   },
+   {
+    "dimension": "TAX_FNCACT_ACTOR",
+    "window_end": 1749686400000000,
+    "count": 292,
+    "sources": 98
+   },
+   {
+    "dimension": "WOUND",
+    "window_end": 1749686400000000,
+    "count": 290,
+    "sources": 210
+   },
+   {
+    "dimension": "WB_2456_DRUGS_AND_NARCOTICS",
+    "window_end": 1749686400000000,
+    "count": 289,
+    "sources": 200
+   },
+   {
+    "dimension": "WB_405_BUSINESS_CLIMATE",
+    "window_end": 1749686400000000,
+    "count": 289,
+    "sources": 202
+   },
+   {
+    "dimension": "EPU_POLICY_BUDGET",
+    "window_end": 1749686400000000,
+    "count": 288,
+    "sources": 200
+   },
+   {
+    "dimension": "TAX_FNCACT_AGENTS",
+    "window_end": 1749686400000000,
+    "count": 288,
+    "sources": 171
+   },
+   {
+    "dimension": "DEMOCRACY",
+    "window_end": 1749686400000000,
+    "count": 286,
+    "sources": 179
+   },
+   {
+    "dimension": "WB_2530_BUSINESS_ENVIRONMENT",
+    "window_end": 1749686400000000,
+    "count": 278,
+    "sources": 198
+   },
+   {
+    "dimension": "TAX_POLITICAL_PARTY_REPUBLICAN",
+    "window_end": 1749686400000000,
+    "count": 278,
+    "sources": 150
+   },
+   {
+    "dimension": "EPU_POLICY_SPENDING",
+    "window_end": 1749686400000000,
+    "count": 276,
+    "sources": 156
+   },
+   {
+    "dimension": "WB_2531_INSPECTIONS_LICENSING_AND_PERMITS",
+    "window_end": 1749686400000000,
+    "count": 276,
+    "sources": 196
+   },
+   {
+    "dimension": "CORRUPTION",
+    "window_end": 1749686400000000,
+    "count": 275,
+    "sources": 112
+   },
+   {
+    "dimension": "TAX_ETHNICITY_BLACK",
+    "window_end": 1749686400000000,
+    "count": 272,
+    "sources": 191
+   },
+   {
+    "dimension": "WB_1462_WATER_SANITATION_AND_HYGIENE",
+    "window_end": 1749686400000000,
+    "count": 271,
+    "sources": 128
+   },
+   {
+    "dimension": "CRISISLEX_O01_WEATHER",
+    "window_end": 1749686400000000,
+    "count": 265,
+    "sources": 190
+   },
+   {
+    "dimension": "TAX_FNCACT_PRODUCER",
+    "window_end": 1749686400000000,
+    "count": 256,
+    "sources": 108
+   },
+   {
+    "dimension": "WB_1804_AIRPORTS",
+    "window_end": 1749686400000000,
+    "count": 256,
+    "sources": 111
+   },
+   {
+    "dimension": "UNREST_BELLIGERENT",
+    "window_end": 1749686400000000,
+    "count": 256,
+    "sources": 186
+   },
+   {
+    "dimension": "TRANSPARENCY",
+    "window_end": 1749686400000000,
+    "count": 255,
+    "sources": 197
+   },
+   {
+    "dimension": "UNGP_POLITICAL_FREEDOMS",
+    "window_end": 1749686400000000,
+    "count": 254,
+    "sources": 157
+   },
+   {
+    "dimension": "WB_1428_INJURY",
+    "window_end": 1749686400000000,
+    "count": 254,
+    "sources": 171
+   },
+   {
+    "dimension": "AGRICULTURE",
+    "window_end": 1749686400000000,
+    "count": 248,
+    "sources": 183
+   },
+   {
+    "dimension": "WB_566_ENVIRONMENT_AND_NATURAL_RESOURCES",
+    "window_end": 1749686400000000,
+    "count": 246,
+    "sources": 176
+   },
+   {
+    "dimension": "EPU_POLICY_LEGISLATION",
+    "window_end": 1749686400000000,
+    "count": 245,
+    "sources": 155
+   },
+   {
+    "dimension": "EPU_POLICY_CONGRESS",
+    "window_end": 1749686400000000,
+    "count": 241,
+    "sources": 156
+   },
+   {
+    "dimension": "WB_134_SOCIAL_DEVELOPMENT",
+    "window_end": 1749686400000000,
+    "count": 241,
+    "sources": 173
+   },
+   {
+    "dimension": "WB_1430_MENTAL_HEALTH",
+    "window_end": 1749686400000000,
+    "count": 241,
+    "sources": 159
+   },
+   {
+    "dimension": "SOC_INNOVATION",
+    "window_end": 1749686400000000,
+    "count": 238,
+    "sources": 135
+   },
+   {
+    "dimension": "SOC_POINTSOFINTEREST_AIRPORT",
+    "window_end": 1749686400000000,
+    "count": 237,
+    "sources": 96
+   },
+   {
+    "dimension": "WB_2745_JOB_QUALITY_AND_LABOR_MARKET_PERFORMANCE",
+    "window_end": 1749686400000000,
+    "count": 236,
+    "sources": 83
+   },
+   {
+    "dimension": "TAX_FNCACT_AUTHOR",
+    "window_end": 1749686400000000,
+    "count": 231,
+    "sources": 119
+   },
+   {
+    "dimension": "TRAFFIC",
+    "window_end": 1749686400000000,
+    "count": 230,
+    "sources": 158
+   },
+   {
+    "dimension": "TAX_FNCACT_PROSECUTORS",
+    "window_end": 1749686400000000,
+    "count": 228,
+    "sources": 149
+   },
+   {
+    "dimension": "WB_855_LABOR_MARKETS",
+    "window_end": 1749686400000000,
+    "count": 227,
+    "sources": 175
+   },
+   {
+    "dimension": "TERROR",
+    "window_end": 1749686400000000,
+    "count": 225,
+    "sources": 152
+   },
+   {
+    "dimension": "SELF_IDENTIFIED_HUMAN_RIGHTS",
+    "window_end": 1749686400000000,
+    "count": 219,
+    "sources": 142
+   },
+   {
+    "dimension": "WB_2019_ANTI_CORRUPTION_LEGISLATION",
+    "window_end": 1749686400000000,
+    "count": 219,
+    "sources": 81
+   },
+   {
+    "dimension": "TAX_FNCACT_DISTRICT_ATTORNEY",
+    "window_end": 1749686400000000,
+    "count": 218,
+    "sources": 74
+   },
+   {
+    "dimension": "WB_2020_BRIBERY_FRAUD_AND_COLLUSION",
+    "window_end": 1749686400000000,
+    "count": 218,
+    "sources": 80
+   },
+   {
+    "dimension": "WB_2165_HEALTH_EMERGENCIES",
+    "window_end": 1749686400000000,
+    "count": 216,
+    "sources": 163
+   },
+   {
+    "dimension": "TAX_FNCACT_DEPUTY",
+    "window_end": 1749686400000000,
+    "count": 213,
+    "sources": 153
+   },
+   {
+    "dimension": "TAX_FNCACT_SHERIFF",
+    "window_end": 1749686400000000,
+    "count": 213,
+    "sources": 117
+   },
+   {
+    "dimension": "TAX_FNCACT_VICTIM",
+    "window_end": 1749686400000000,
+    "count": 213,
+    "sources": 152
+   },
+   {
+    "dimension": "TAX_FNCACT_EMPLOYEE",
+    "window_end": 1749686400000000,
+    "count": 211,
+    "sources": 62
+   },
+   {
+    "dimension": "SOC_POINTSOFINTEREST_COLLEGE",
+    "window_end": 1749686400000000,
+    "count": 209,
+    "sources": 150
+   },
+   {
+    "dimension": "TAX_POLITICAL_PARTY_DEMOCRATS",
+    "window_end": 1749686400000000,
+    "count": 209,
+    "sources": 132
+   },
+   {
+    "dimension": "TAX_FNCACT_STUDENT",
+    "window_end": 1749686400000000,
+    "count": 207,
+    "sources": 158
+   },
+   {
+    "dimension": "CONSTITUTIONAL",
+    "window_end": 1749686400000000,
+    "count": 206,
+    "sources": 134
+   },
+   {
+    "dimension": "RAPE",
+    "window_end": 1749686400000000,
+    "count": 204,
+    "sources": 139
+   },
+   {
+    "dimension": "MARITIME_INCIDENT",
+    "window_end": 1749686400000000,
+    "count": 201,
+    "sources": 144
+   },
+   {
+    "dimension": "NEGOTIATIONS",
+    "window_end": 1749686400000000,
+    "count": 201,
+    "sources": 150
+   },
+   {
+    "dimension": "EPU_POLICY_LAWMAKERS",
+    "window_end": 1749686400000000,
+    "count": 199,
+    "sources": 133
+   },
+   {
+    "dimension": "PUBLIC_TRANSPORT",
+    "window_end": 1749686400000000,
+    "count": 198,
+    "sources": 143
+   },
+   {
+    "dimension": "TAX_FNCACT_IMMIGRANTS",
+    "window_end": 1749686400000000,
+    "count": 198,
+    "sources": 133
+   },
+   {
+    "dimension": "TAX_FNCACT_LAWMAKERS",
+    "window_end": 1749686400000000,
+    "count": 198,
+    "sources": 132
+   },
+   {
+    "dimension": "WB_2748_EMPLOYMENT",
+    "window_end": 1749686400000000,
+    "count": 198,
+    "sources": 49
+   },
+   {
+    "dimension": "TAX_FNCACT_PRIME_MINISTER",
+    "window_end": 1749686400000000,
+    "count": 197,
+    "sources": 112
+   },
+   {
+    "dimension": "TAX_FNCACT_ARTISTS",
+    "window_end": 1749686400000000,
+    "count": 196,
+    "sources": 140
+   },
+   {
+    "dimension": "WB_738_SOCIAL_COHESION",
+    "window_end": 1749686400000000,
+    "count": 194,
+    "sources": 137
+   },
+   {
+    "dimension": "SOC_POINTSOFINTEREST_SCHOOLS",
+    "window_end": 1749686400000000,
+    "count": 191,
+    "sources": 140
+   },
+   {
+    "dimension": "TAX_FNCACT_MANAGER",
+    "window_end": 1749686400000000,
+    "count": 191,
+    "sources": 152
+   },
+   {
+    "dimension": "APPOINTMENT",
+    "window_end": 1749686400000000,
+    "count": 190,
+    "sources": 144
+   },
+   {
+    "dimension": "WB_164_MODES_OF_TRANSPORT",
+    "window_end": 1749686400000000,
+    "count": 188,
+    "sources": 61
+   },
+   {
+    "dimension": "BORDER",
+    "window_end": 1749686400000000,
+    "count": 187,
+    "sources": 141
+   },
+   {
+    "dimension": "WB_165_AIR_TRANSPORT",
+    "window_end": 1749686400000000,
+    "count": 186,
+    "sources": 59
+   },
+   {
+    "dimension": "WB_695_POVERTY",
+    "window_end": 1749686400000000,
+    "count": 186,
+    "sources": 117
+   },
+   {
+    "dimension": "CRISISLEX_O02_RESPONSEAGENCIESATCRISIS",
+    "window_end": 1749686400000000,
+    "count": 184,
+    "sources": 144
+   },
+   {
+    "dimension": "TAX_FNCACT_PROFESSOR",
+    "window_end": 1749686400000000,
+    "count": 184,
+    "sources": 137
+   },
+   {
+    "dimension": "TAX_ETHNICITY_CANADIAN",
+    "window_end": 1749686400000000,
+    "count": 183,
+    "sources": 86
+   },
+   {
+    "dimension": "IDEOLOGY",
+    "window_end": 1749686400000000,
+    "count": 182,
+    "sources": 109
+   },
+   {
+    "dimension": "TAX_FNCACT_ASSISTANT",
+    "window_end": 1749686400000000,
+    "count": 181,
+    "sources": 135
+   },
+   {
+    "dimension": "DISASTER_FIRE",
+    "window_end": 1749686400000000,
+    "count": 180,
+    "sources": 139
+   },
+   {
+    "dimension": "ALLIANCE",
+    "window_end": 1749686400000000,
+    "count": 179,
+    "sources": 131
+   },
+   {
+    "dimension": "SOC_POINTSOFINTEREST_HIGH_SCHOOL",
+    "window_end": 1749686400000000,
+    "count": 179,
+    "sources": 134
+   },
+   {
+    "dimension": "TAX_FNCACT_ARTIST",
+    "window_end": 1749686400000000,
+    "count": 179,
+    "sources": 110
+   },
+   {
+    "dimension": "TAX_FNCACT_REPRESENTATIVE",
+    "window_end": 1749686400000000,
+    "count": 179,
+    "sources": 116
+   },
+   {
+    "dimension": "EPU_UNCERTAINTY",
+    "window_end": 1749686400000000,
+    "count": 178,
+    "sources": 145
+   },
+   {
+    "dimension": "TAX_FNCACT_ATTORNEYS",
+    "window_end": 1749686400000000,
+    "count": 178,
+    "sources": 102
+   },
+   {
+    "dimension": "TAX_FNCACT_SINGER",
+    "window_end": 1749686400000000,
+    "count": 178,
+    "sources": 121
+   },
+   {
+    "dimension": "WB_1104_MACROECONOMIC_VULNERABILITY_AND_DEBT",
+    "window_end": 1749686400000000,
+    "count": 176,
+    "sources": 123
+   },
+   {
+    "dimension": "CRISISLEX_C06_WATER_SANITATION",
+    "window_end": 1749686400000000,
+    "count": 174,
+    "sources": 138
+   },
+   {
+    "dimension": "TAX_POLITICAL_PARTY_REPUBLICANS",
+    "window_end": 1749686400000000,
+    "count": 174,
+    "sources": 98
+   },
+   {
+    "dimension": "WB_471_ECONOMIC_GROWTH",
+    "window_end": 1749686400000000,
+    "count": 174,
+    "sources": 131
+   },
+   {
+    "dimension": "WB_742_YOUTH_AND_GENDER_BASED_VIOLENCE",
+    "window_end": 1749686400000000,
+    "count": 174,
+    "sources": 122
+   },
+   {
+    "dimension": "EPU_CATS_HEALTHCARE",
+    "window_end": 1749686400000000,
+    "count": 173,
+    "sources": 123
+   },
+   {
+    "dimension": "TAX_FOODSTAPLES",
+    "window_end": 1749686400000000,
+    "count": 172,
+    "sources": 124
+   },
+   {
+    "dimension": "TAX_FNCACT_KING",
+    "window_end": 1749686400000000,
+    "count": 172,
+    "sources": 127
+   },
+   {
+    "dimension": "TAX_FNCACT_DRIVER",
+    "window_end": 1749686400000000,
+    "count": 172,
+    "sources": 127
+   },
+   {
+    "dimension": "WB_895_MINING_SYSTEMS",
+    "window_end": 1749686400000000,
+    "count": 170,
+    "sources": 135
+   },
+   {
+    "dimension": "UNGP_FREEDOM_FROM_DISCRIMINATION",
+    "window_end": 1749686400000000,
+    "count": 168,
+    "sources": 119
+   },
+   {
+    "dimension": "WB_2471_PEACEKEEPING",
+    "window_end": 1749686400000000,
+    "count": 166,
+    "sources": 122
+   },
+   {
+    "dimension": "WB_845_LEGAL_AND_REGULATORY_FRAMEWORK",
+    "window_end": 1749686400000000,
+    "count": 165,
+    "sources": 118
+   },
+   {
+    "dimension": "WB_2166_HEALTH_EMERGENCY_PREPAREDNESS_AND_DISASTER_RESPONSE",
+    "window_end": 1749686400000000,
+    "count": 165,
+    "sources": 126
+   },
+   {
+    "dimension": "WB_2167_PANDEMICS",
+    "window_end": 1749686400000000,
+    "count": 165,
+    "sources": 126
+   },
+   {
+    "dimension": "TAX_FNCACT_REPORTER",
+    "window_end": 1749686400000000,
+    "count": 164,
+    "sources": 98
+   },
+   {
+    "dimension": "WB_2473_DIPLOMACY_AND_NEGOTIATIONS",
+    "window_end": 1749686400000000,
+    "count": 164,
+    "sources": 121
+   },
+   {
+    "dimension": "TAX_WORLDFISH_BASS",
+    "window_end": 1749686400000000,
+    "count": 159,
+    "sources": 107
+   },
+   {
+    "dimension": "TAX_TERROR_GROUP",
+    "window_end": 1749686400000000,
+    "count": 156,
+    "sources": 116
+   },
+   {
+    "dimension": "TAX_FNCACT_PILOTS",
+    "window_end": 1749686400000000,
+    "count": 156,
+    "sources": 34
+   },
+   {
+    "dimension": "WB_843_DISPUTE_RESOLUTION",
+    "window_end": 1749686400000000,
+    "count": 156,
+    "sources": 118
+   },
+   {
+    "dimension": "UNREST_CRACKDOWN",
+    "window_end": 1749686400000000,
+    "count": 154,
+    "sources": 105
+   },
+   {
+    "dimension": "WB_346_COMPETITIVE_INDUSTRIES",
+    "window_end": 1749686400000000,
+    "count": 154,
+    "sources": 123
+   },
+   {
+    "dimension": "TAX_ETHNICITY_CHINESE",
+    "window_end": 1749686400000000,
+    "count": 153,
+    "sources": 115
+   },
+   {
+    "dimension": "TAX_FNCACT_LAWYER",
+    "window_end": 1749686400000000,
+    "count": 153,
+    "sources": 124
+   },
+   {
+    "dimension": "TAX_WORLDLANGUAGES_CHINESE",
+    "window_end": 1749686400000000,
+    "count": 153,
+    "sources": 115
+   },
+   {
+    "dimension": "WB_936_ALTERNATIVE_DISPUTE_RESOLUTION",
+    "window_end": 1749686400000000,
+    "count": 152,
+    "sources": 115
+   },
+   {
+    "dimension": "ECON_WORLDCURRENCIES",
+    "window_end": 1749686400000000,
+    "count": 150,
+    "sources": 114
+   },
+   {
+    "dimension": "ECON_STOCKMARKET",
+    "window_end": 1749686400000000,
+    "count": 150,
+    "sources": 89
+   },
+   {
+    "dimension": "TAX_FNCACT_CITIZENS",
+    "window_end": 1749686400000000,
+    "count": 150,
+    "sources": 107
+   },
+   {
+    "dimension": "VIOLENT_UNREST",
+    "window_end": 1749686400000000,
+    "count": 150,
+    "sources": 100
+   },
+   {
+    "dimension": "TAX_WEAPONS_GUN",
+    "window_end": 1749686400000000,
+    "count": 148,
+    "sources": 99
+   },
+   {
+    "dimension": "WB_1466_SOCIAL_ASSISTANCE",
+    "window_end": 1749686400000000,
+    "count": 148,
+    "sources": 112
+   },
+   {
+    "dimension": "DRUG_TRADE",
+    "window_end": 1749686400000000,
+    "count": 147,
+    "sources": 107
+   },
+   {
+    "dimension": "WB_818_INDUSTRY_POLICY_AND_REAL_SECTORS",
+    "window_end": 1749686400000000,
+    "count": 147,
+    "sources": 119
+   },
+   {
+    "dimension": "WB_168_ROADS_AND_HIGHWAYS",
+    "window_end": 1749686400000000,
+    "count": 146,
+    "sources": 100
+   },
+   {
+    "dimension": "WB_939_NEGOTIATION",
+    "window_end": 1749686400000000,
+    "count": 146,
+    "sources": 111
+   },
+   {
+    "dimension": "TAX_DISEASE_DISEASE",
+    "window_end": 1749686400000000,
+    "count": 145,
+    "sources": 106
+   },
+   {
+    "dimension": "TAX_DISEASE_DEMENTIA",
+    "window_end": 1749686400000000,
+    "count": 145,
+    "sources": 26
+   },
+   {
+    "dimension": "WB_1809_HIGHWAYS",
+    "window_end": 1749686400000000,
+    "count": 145,
+    "sources": 99
+   },
+   {
+    "dimension": "TAX_FNCACT_LAWYERS",
+    "window_end": 1749686400000000,
+    "count": 144,
+    "sources": 109
+   },
+   {
+    "dimension": "WB_1699_METAL_ORE_MINING",
+    "window_end": 1749686400000000,
+    "count": 144,
+    "sources": 111
+   },
+   {
+    "dimension": "WB_2203_HUMAN_RIGHTS",
+    "window_end": 1749686400000000,
+    "count": 144,
+    "sources": 99
+   },
+   {
+    "dimension": "TAX_FNCACT_SOLDIERS",
+    "window_end": 1749686400000000,
+    "count": 142,
+    "sources": 105
+   },
+   {
+    "dimension": "TAX_FNCACT_EXECUTIVE_DIRECTOR",
+    "window_end": 1749686400000000,
+    "count": 138,
+    "sources": 105
+   },
+   {
+    "dimension": "WB_1967_AGRICULTURAL_RISK_AND_SECURITY",
+    "window_end": 1749686400000000,
+    "count": 138,
+    "sources": 112
+   },
+   {
+    "dimension": "EXTREMISM",
+    "window_end": 1749686400000000,
+    "count": 137,
+    "sources": 109
+   },
+   {
+    "dimension": "WB_1497_EDUCATION_MANAGEMENT_AND_ADMINISTRATION",
+    "window_end": 1749686400000000,
+    "count": 137,
+    "sources": 107
+   },
+   {
+    "dimension": "TAX_FNCACT_DOCTOR",
+    "window_end": 1749686400000000,
+    "count": 137,
+    "sources": 115
+   },
+   {
+    "dimension": "CURFEW",
+    "window_end": 1749686400000000,
+    "count": 136,
+    "sources": 78
+   },
+   {
+    "dimension": "DISCRIMINATION",
+    "window_end": 1749686400000000,
+    "count": 136,
+    "sources": 92
+   },
+   {
+    "dimension": "SOC_POINTSOFINTEREST_JAIL",
+    "window_end": 1749686400000000,
+    "count": 136,
+    "sources": 89
+   },
+   {
+    "dimension": "TAX_FNCACT_THERAPIST",
+    "window_end": 1749686400000000,
+    "count": 136,
+    "sources": 36
+   },
+   {
+    "dimension": "TAX_FNCACT_BABY",
+    "window_end": 1749686400000000,
+    "count": 136,
+    "sources": 108
+   },
+   {
+    "dimension": "UNGP_CLIMATE_CHANGE_ACTION",
+    "window_end": 1749686400000000,
+    "count": 134,
+    "sources": 108
+   },
+   {
+    "dimension": "GOV_LOCALGOV",
+    "window_end": 1749686400000000,
+    "count": 132,
+    "sources": 107
+   },
+   {
+    "dimension": "WB_1979_NATURAL_RESOURCE_MANAGEMENT",
+    "window_end": 1749686400000000,
+    "count": 131,
+    "sources": 75
+   },
+   {
+    "dimension": "TAX_WORLDMAMMALS_DOGS",
+    "window_end": 1749686400000000,
+    "count": 130,
+    "sources": 79
+   },
+   {
+    "dimension": "TAX_WORLDLANGUAGES_MASSACHUSETTS",
+    "window_end": 1749686400000000,
+    "count": 129,
+    "sources": 85
+   },
+   {
+    "dimension": "HEALTH_PANDEMIC",
+    "window_end": 1749686400000000,
+    "count": 128,
+    "sources": 99
+   },
+   {
+    "dimension": "TAX_POLITICAL_PARTY_DEMOCRAT",
+    "window_end": 1749686400000000,
+    "count": 128,
+    "sources": 91
+   },
+   {
+    "dimension": "TAX_WORLDMAMMALS_DOG",
+    "window_end": 1749686400000000,
+    "count": 126,
+    "sources": 93
+   },
+   {
+    "dimension": "TAX_DISEASE_HEART_FAILURE",
+    "window_end": 1749686400000000,
+    "count": 125,
+    "sources": 10
+   },
+   {
+    "dimension": "TAX_FNCACT_ATTENDANTS",
+    "window_end": 1749686400000000,
+    "count": 125,
+    "sources": 3
+   },
+   {
+    "dimension": "WB_590_ECOSYSTEMS",
+    "window_end": 1749686400000000,
+    "count": 125,
+    "sources": 102
+   },
+   {
+    "dimension": "TAX_FNCACT_ATTENDANT",
+    "window_end": 1749686400000000,
+    "count": 125,
+    "sources": 4
+   },
+   {
+    "dimension": "CRISISLEX_T08_MISSINGFOUNDTRAPPEDPEOPLE",
+    "window_end": 1749686400000000,
+    "count": 124,
+    "sources": 82
+   },
+   {
+    "dimension": "TAX_FNCACT_FLIGHT_ATTENDANT",
+    "window_end": 1749686400000000,
+    "count": 124,
+    "sources": 3
+   },
+   {
+    "dimension": "WB_1973_FINANCIAL_RISK_REDUCTION",
+    "window_end": 1749686400000000,
+    "count": 124,
+    "sources": 101
+   },
+   {
+    "dimension": "WB_337_INSURANCE",
+    "window_end": 1749686400000000,
+    "count": 124,
+    "sources": 101
+   },
+   {
+    "dimension": "TAX_FNCACT_FLIGHT_ATTENDANTS",
+    "window_end": 1749686400000000,
+    "count": 124,
+    "sources": 3
+   },
+   {
+    "dimension": "POLITICAL_TURMOIL",
+    "window_end": 1749686400000000,
+    "count": 123,
+    "sources": 85
+   },
+   {
+    "dimension": "TAX_FNCACT_SUPPORTERS",
+    "window_end": 1749686400000000,
+    "count": 123,
+    "sources": 101
+   },
+   {
+    "dimension": "TAX_WORLDLANGUAGES_TIRON",
+    "window_end": 1749686400000000,
+    "count": 123,
+    "sources": 2
+   },
+   {
+    "dimension": "TAX_MILITARY_TITLE_SOLDIERS",
+    "window_end": 1749686400000000,
+    "count": 122,
+    "sources": 93
+   },
+   {
+    "dimension": "TAX_FNCACT_VICTIMS",
+    "window_end": 1749686400000000,
+    "count": 122,
+    "sources": 81
+   },
+   {
+    "dimension": "TAX_FNCACT_DOCTORS",
+    "window_end": 1749686400000000,
+    "count": 121,
+    "sources": 104
+   },
+   {
+    "dimension": "TAX_FNCACT_REPRESENTATIVES",
+    "window_end": 1749686400000000,
+    "count": 120,
+    "sources": 87
+   },
+   {
+    "dimension": "WB_1986_MOUNTAINS",
+    "window_end": 1749686400000000,
+    "count": 120,
+    "sources": 70
+   },
+   {
+    "dimension": "TAX_FNCACT_VICE_PRESIDENT",
+    "window_end": 1749686400000000,
+    "count": 119,
+    "sources": 86
+   },
+   {
+    "dimension": "TAX_FNCACT_SENATOR",
+    "window_end": 1749686400000000,
+    "count": 118,
+    "sources": 94
+   },
+   {
+    "dimension": "TAX_FNCACT_COMMISSIONER",
+    "window_end": 1749686400000000,
+    "count": 118,
+    "sources": 88
+   },
+   {
+    "dimension": "WB_1431_CANCER",
+    "window_end": 1749686400000000,
+    "count": 118,
+    "sources": 85
+   },
+   {
+    "dimension": "INFO_RUMOR",
+    "window_end": 1749686400000000,
+    "count": 116,
+    "sources": 48
+   },
+   {
+    "dimension": "TAX_FNCACT_MUSICIAN",
+    "window_end": 1749686400000000,
+    "count": 116,
+    "sources": 80
+   },
+   {
+    "dimension": "TAX_WORLDMAMMALS_FOX",
+    "window_end": 1749686400000000,
+    "count": 116,
+    "sources": 49
+   },
+   {
+    "dimension": "ACT_HARMTHREATEN",
+    "window_end": 1749686400000000,
+    "count": 115,
+    "sources": 4
+   },
+   {
+    "dimension": "TAX_FNCACT_PIONEER",
+    "window_end": 1749686400000000,
+    "count": 115,
+    "sources": 17
+   },
+   {
+    "dimension": "TAX_RELIGION_CHURCH",
+    "window_end": 1749686400000000,
+    "count": 115,
+    "sources": 78
+   },
+   {
+    "dimension": "TAX_FNCACT_AGENT",
+    "window_end": 1749686400000000,
+    "count": 114,
+    "sources": 92
+   },
+   {
+    "dimension": "ACT_MAKESTATEMENT",
+    "window_end": 1749686400000000,
+    "count": 113,
+    "sources": 72
+   },
+   {
+    "dimension": "TAX_AIDGROUPS",
+    "window_end": 1749686400000000,
+    "count": 113,
+    "sources": 87
+   },
+   {
+    "dimension": "REBELLION",
+    "window_end": 1749686400000000,
+    "count": 113,
+    "sources": 67
+   },
+   {
+    "dimension": "WB_2443_RAPE_AND_SEXUAL_VIOLENCE",
+    "window_end": 1749686400000000,
+    "count": 113,
+    "sources": 97
+   },
+   {
+    "dimension": "KIDNAP",
+    "window_end": 1749686400000000,
+    "count": 112,
+    "sources": 86
+   },
+   {
+    "dimension": "TAX_FNCACT_FOUNDER",
+    "window_end": 1749686400000000,
+    "count": 112,
+    "sources": 88
+   },
+   {
+    "dimension": "TAX_FNCACT_ADVISER",
+    "window_end": 1749686400000000,
+    "count": 111,
+    "sources": 96
+   },
+   {
+    "dimension": "MANMADE_DISASTER",
+    "window_end": 1749686400000000,
+    "count": 110,
+    "sources": 85
+   },
+   {
+    "dimension": "TAX_FNCACT_GOVERNORS",
+    "window_end": 1749686400000000,
+    "count": 110,
+    "sources": 73
+   },
+   {
+    "dimension": "WB_2026_PREVENTION",
+    "window_end": 1749686400000000,
+    "count": 110,
+    "sources": 84
+   },
+   {
+    "dimension": "WB_567_CLIMATE_CHANGE",
+    "window_end": 1749686400000000,
+    "count": 110,
+    "sources": 86
+   },
+   {
+    "dimension": "TOURISM",
+    "window_end": 1749686400000000,
+    "count": 109,
+    "sources": 90
+   },
+   {
+    "dimension": "WB_667_ICT_INFRASTRUCTURE",
+    "window_end": 1749686400000000,
+    "count": 109,
+    "sources": 74
+   },
+   {
+    "dimension": "TAX_DISEASE_DISEASES",
+    "window_end": 1749686400000000,
+    "count": 108,
+    "sources": 93
+   },
+   {
+    "dimension": "EPU_POLICY_CONGRESSIONAL",
+    "window_end": 1749686400000000,
+    "count": 108,
+    "sources": 81
+   },
+   {
+    "dimension": "WB_644_NUTRITION",
+    "window_end": 1749686400000000,
+    "count": 108,
+    "sources": 87
+   },
+   {
+    "dimension": "WB_1502_EDUCATIONAL_DECENTRALIZATION",
+    "window_end": 1749686400000000,
+    "count": 107,
+    "sources": 78
+   },
+   {
+    "dimension": "TAX_FNCACT_GUIDE",
+    "window_end": 1749686400000000,
+    "count": 107,
+    "sources": 85
+   },
+   {
+    "dimension": "ENV_CLIMATECHANGE",
+    "window_end": 1749686400000000,
+    "count": 106,
+    "sources": 88
+   },
+   {
+    "dimension": "TAX_FNCACT_PROSECUTOR",
+    "window_end": 1749686400000000,
+    "count": 105,
+    "sources": 81
+   },
+   {
+    "dimension": "TAX_FNCACT_SECRETARY_OF_STATE",
+    "window_end": 1749686400000000,
+    "count": 104,
+    "sources": 87
+   },
+   {
+    "dimension": "VANDALIZE",
+    "window_end": 1749686400000000,
+    "count": 104,
+    "sources": 84
+   },
+   {
+    "dimension": "CRIME_ILLEGAL_DRUGS",
+    "window_end": 1749686400000000,
+    "count": 103,
+    "sources": 69
+   },
+   {
+    "dimension": "WB_1078_DETERMINANTS_OF_GROWTH",
+    "window_end": 1749686400000000,
+    "count": 103,
+    "sources": 83
+   },
+   {
+    "dimension": "POVERTY",
+    "window_end": 1749686400000000,
+    "count": 102,
+    "sources": 78
+   },
+   {
+    "dimension": "TREASON",
+    "window_end": 1749686400000000,
+    "count": 102,
+    "sources": 70
+   },
+   {
+    "dimension": "EPU_POLICY_REGULATORY",
+    "window_end": 1749686400000000,
+    "count": 101,
+    "sources": 74
+   },
+   {
+    "dimension": "TAX_ETHNICITY_AUSTRALIAN",
+    "window_end": 1749686400000000,
+    "count": 101,
+    "sources": 45
+   },
+   {
+    "dimension": "TAX_WORLDBIRDS",
+    "window_end": 1749686400000000,
+    "count": 101,
+    "sources": 75
+   },
+   {
+    "dimension": "WB_2445_NON_STATE_SECURITY_ACTORS",
+    "window_end": 1749686400000000,
+    "count": 101,
+    "sources": 70
+   },
+   {
+    "dimension": "SHORTAGE",
+    "window_end": 1749686400000000,
+    "count": 100,
+    "sources": 84
+   },
+   {
+    "dimension": "WB_699_URBAN_DEVELOPMENT",
+    "window_end": 1749686400000000,
+    "count": 100,
+    "sources": 86
+   },
+   {
+    "dimension": "RURAL",
+    "window_end": 1749686400000000,
+    "count": 99,
+    "sources": 76
+   },
+   {
+    "dimension": "TAX_FNCACT_COMMANDER",
+    "window_end": 1749686400000000,
+    "count": 99,
+    "sources": 55
+   },
+   {
+    "dimension": "TAX_FNCACT_CITIZEN",
+    "window_end": 1749686400000000,
+    "count": 98,
+    "sources": 77
+   },
+   {
+    "dimension": "WB_1438_ALCOHOL_AND_SUBSTANCE_ABUSE",
+    "window_end": 1749686400000000,
+    "count": 98,
+    "sources": 93
+   },
+   {
+    "dimension": "WB_2690_CATEGORIES_OF_EMPLOYMENT",
+    "window_end": 1749686400000000,
+    "count": 98,
+    "sources": 75
+   },
+   {
+    "dimension": "WB_1437_SOCIAL_DETERMINANTS_FOR_HEALTH",
+    "window_end": 1749686400000000,
+    "count": 98,
+    "sources": 93
+   },
+   {
+    "dimension": "TAX_DISEASE_CANCER",
+    "window_end": 1749686400000000,
+    "count": 97,
+    "sources": 65
+   },
+   {
+    "dimension": "TAX_FNCACT_CANDIDATE",
+    "window_end": 1749686400000000,
+    "count": 97,
+    "sources": 76
+   },
+   {
+    "dimension": "WB_1673_PASSIVE_LABOR_MARKETS_POLICIES",
+    "window_end": 1749686400000000,
+    "count": 97,
+    "sources": 77
+   },
+   {
+    "dimension": "WB_2462_POLITICAL_VIOLENCE_AND_WAR",
+    "window_end": 1749686400000000,
+    "count": 97,
+    "sources": 67
+   },
+   {
+    "dimension": "VETO",
+    "window_end": 1749686400000000,
+    "count": 97,
+    "sources": 68
+   },
+   {
+    "dimension": "TAX_FNCACT_NAVY",
+    "window_end": 1749686400000000,
+    "count": 96,
+    "sources": 80
+   },
+   {
+    "dimension": "SOC_EXPRESSREGRET",
+    "window_end": 1749686400000000,
+    "count": 95,
+    "sources": 68
+   },
+   {
+    "dimension": "EPU_CATS_ENTITLEMENT_PROGRAMS",
+    "window_end": 1749686400000000,
+    "count": 94,
+    "sources": 62
+   },
+   {
+    "dimension": "EVACUATION",
+    "window_end": 1749686400000000,
+    "count": 93,
+    "sources": 72
+   },
+   {
+    "dimension": "WB_639_REPRODUCTIVE_MATERNAL_AND_CHILD_HEALTH",
+    "window_end": 1749686400000000,
+    "count": 93,
+    "sources": 73
+   },
+   {
+    "dimension": "TAX_FNCACT_PRESS_SECRETARY",
+    "window_end": 1749686400000000,
+    "count": 92,
+    "sources": 59
+   },
+   {
+    "dimension": "WB_450_DEBT",
+    "window_end": 1749686400000000,
+    "count": 92,
+    "sources": 75
+   },
+   {
+    "dimension": "TAX_FNCACT_DRIVERS",
+    "window_end": 1749686400000000,
+    "count": 92,
+    "sources": 65
+   },
+   {
+    "dimension": "ENV_OIL",
+    "window_end": 1749686400000000,
+    "count": 91,
+    "sources": 55
+   },
+   {
+    "dimension": "TAX_ETHNICITY_FRENCH",
+    "window_end": 1749686400000000,
+    "count": 91,
+    "sources": 76
+   },
+   {
+    "dimension": "TAX_WORLDLANGUAGES_ENGLISH",
+    "window_end": 1749686400000000,
+    "count": 91,
+    "sources": 85
+   },
+   {
+    "dimension": "WB_1609_FOOD_AND_IN_KIND_TRANSFERS",
+    "window_end": 1749686400000000,
+    "count": 91,
+    "sources": 71
+   },
+   {
+    "dimension": "TAX_ETHNICITY_ENGLISH",
+    "window_end": 1749686400000000,
+    "count": 91,
+    "sources": 85
+   },
+   {
+    "dimension": "TAX_FNCACT_WRITER",
+    "window_end": 1749686400000000,
+    "count": 91,
+    "sources": 70
+   },
+   {
+    "dimension": "TAX_WORLDLANGUAGES_FRENCH",
+    "window_end": 1749686400000000,
+    "count": 91,
+    "sources": 76
+   },
+   {
+    "dimension": "WB_1039_PROPERTY_LAWS_AND_REGULATIONS",
+    "window_end": 1749686400000000,
+    "count": 90,
+    "sources": 69
+   },
+   {
+    "dimension": "SEIZE",
+    "window_end": 1749686400000000,
+    "count": 89,
+    "sources": 74
+   },
+   {
+    "dimension": "NATURAL_DISASTER_WILDFIRES",
+    "window_end": 1749686400000000,
+    "count": 89,
+    "sources": 73
+   },
+   {
+    "dimension": "RATIFY",
+    "window_end": 1749686400000000,
+    "count": 89,
+    "sources": 75
+   },
+   {
+    "dimension": "CRISISLEX_T04_INFRASTRUCTURE",
+    "window_end": 1749686400000000,
+    "count": 89,
+    "sources": 70
+   },
+   {
+    "dimension": "TAX_FNCACT_ADMINISTRATOR",
+    "window_end": 1749686400000000,
+    "count": 89,
+    "sources": 62
+   },
+   {
+    "dimension": "TAX_FNCACT_ACTIVISTS",
+    "window_end": 1749686400000000,
+    "count": 88,
+    "sources": 60
+   },
+   {
+    "dimension": "CRISISLEX_T09_DISPLACEDRELOCATEDEVACUATED",
+    "window_end": 1749686400000000,
+    "count": 87,
+    "sources": 68
+   },
+   {
+    "dimension": "ECON_DEBT",
+    "window_end": 1749686400000000,
+    "count": 87,
+    "sources": 72
+   },
+   {
+    "dimension": "ECON_INFLATION",
+    "window_end": 1749686400000000,
+    "count": 87,
+    "sources": 65
+   },
+   {
+    "dimension": "TAX_FNCACT_DIRECTORS",
+    "window_end": 1749686400000000,
+    "count": 87,
+    "sources": 77
+   },
+   {
+    "dimension": "TAX_FNCACT_SPEAKER",
+    "window_end": 1749686400000000,
+    "count": 87,
+    "sources": 71
+   },
+   {
+    "dimension": "TAX_FNCACT_DEMONSTRATORS",
+    "window_end": 1749686400000000,
+    "count": 87,
+    "sources": 63
+   },
+   {
+    "dimension": "TAX_MILITARY_TITLE_COMMANDER",
+    "window_end": 1749686400000000,
+    "count": 87,
+    "sources": 47
+   },
+   {
+    "dimension": "WB_670_ICT_SECURITY",
+    "window_end": 1749686400000000,
+    "count": 87,
+    "sources": 64
+   },
+   {
+    "dimension": "TAX_FNCACT_SENATORS",
+    "window_end": 1749686400000000,
+    "count": 85,
+    "sources": 68
+   },
+   {
+    "dimension": "TAX_FNCACT_WORKER",
+    "window_end": 1749686400000000,
+    "count": 85,
+    "sources": 70
+   },
+   {
+    "dimension": "SLFID_DICTATORSHIP",
+    "window_end": 1749686400000000,
+    "count": 84,
+    "sources": 66
+   },
+   {
+    "dimension": "TAX_FNCACT_CHAIRMAN",
+    "window_end": 1749686400000000,
+    "count": 84,
+    "sources": 57
+   },
+   {
+    "dimension": "WB_332_CAPITAL_MARKETS",
+    "window_end": 1749686400000000,
+    "count": 84,
+    "sources": 73
+   },
+   {
+    "dimension": "UNGP_JOB_OPPORTUNITIES_EMPLOYMENT",
+    "window_end": 1749686400000000,
+    "count": 84,
+    "sources": 69
+   },
+   {
+    "dimension": "SURVEILLANCE",
+    "window_end": 1749686400000000,
+    "count": 83,
+    "sources": 44
+   },
+   {
+    "dimension": "TAX_DISEASE_COVID-19",
+    "window_end": 1749686400000000,
+    "count": 82,
+    "sources": 63
+   },
+   {
+    "dimension": "EPU_POLICY_REGULATION",
+    "window_end": 1749686400000000,
+    "count": 82,
+    "sources": 69
+   },
+   {
+    "dimension": "CRISISLEX_C05_NEED_OF_SHELTERS",
+    "window_end": 1749686400000000,
+    "count": 82,
+    "sources": 63
+   },
+   {
+    "dimension": "TAX_FNCACT_SPOKESMAN",
+    "window_end": 1749686400000000,
+    "count": 82,
+    "sources": 54
+   },
+   {
+    "dimension": "WB_1281_MANUFACTURING",
+    "window_end": 1749686400000000,
+    "count": 82,
+    "sources": 65
+   },
+   {
+    "dimension": "TAX_FNCACT_RESEARCHER",
+    "window_end": 1749686400000000,
+    "count": 81,
+    "sources": 74
+   },
+   {
+    "dimension": "ECON_WORLDCURRENCIES_DOLLARS",
+    "window_end": 1749686400000000,
+    "count": 80,
+    "sources": 66
+   },
+   {
+    "dimension": "CRIME_LOOTING",
+    "window_end": 1749686400000000,
+    "count": 80,
+    "sources": 50
+   },
+   {
+    "dimension": "EPU_POLICY_REFORM",
+    "window_end": 1749686400000000,
+    "count": 80,
+    "sources": 58
+   },
+   {
+    "dimension": "TAX_FNCACT_VETERAN",
+    "window_end": 1749686400000000,
+    "count": 80,
+    "sources": 68
+   },
+   {
+    "dimension": "WB_442_INFLATION",
+    "window_end": 1749686400000000,
+    "count": 80,
+    "sources": 58
+   },
+   {
+    "dimension": "WB_1160_SHOCKS_AND_VULNERABILITY",
+    "window_end": 1749686400000000,
+    "count": 80,
+    "sources": 62
+   },
+   {
+    "dimension": "TAX_FNCACT_JOURNALIST",
+    "window_end": 1749686400000000,
+    "count": 79,
+    "sources": 45
+   },
+   {
+    "dimension": "WATER_SECURITY",
+    "window_end": 1749686400000000,
+    "count": 79,
+    "sources": 60
+   },
+   {
+    "dimension": "EPU_CATS_FISCAL_POLICY",
+    "window_end": 1749686400000000,
+    "count": 78,
+    "sources": 62
+   },
+   {
+    "dimension": "TAX_FNCACT_CHIEF_OF_STAFF",
+    "window_end": 1749686400000000,
+    "count": 78,
+    "sources": 65
+   },
+   {
+    "dimension": "WB_713_PUBLIC_FINANCE",
+    "window_end": 1749686400000000,
+    "count": 78,
+    "sources": 55
+   },
+   {
+    "dimension": "WB_2936_GOLD",
+    "window_end": 1749686400000000,
+    "count": 78,
+    "sources": 68
+   },
+   {
+    "dimension": "TAX_FNCACT_FARMERS",
+    "window_end": 1749686400000000,
+    "count": 77,
+    "sources": 62
+   },
+   {
+    "dimension": "TAX_MILITARY_TITLE_CHIEF_OF_STAFF",
+    "window_end": 1749686400000000,
+    "count": 77,
+    "sources": 64
+   },
+   {
+    "dimension": "TAX_FNCACT_POLICE_OFFICER",
+    "window_end": 1749686400000000,
+    "count": 77,
+    "sources": 61
+   },
+   {
+    "dimension": "WB_642_CHILD_HEALTH",
+    "window_end": 1749686400000000,
+    "count": 77,
+    "sources": 63
+   },
+   {
+    "dimension": "DRONES",
+    "window_end": 1749686400000000,
+    "count": 76,
+    "sources": 56
+   },
+   {
+    "dimension": "REFUGEES",
+    "window_end": 1749686400000000,
+    "count": 76,
+    "sources": 56
+   },
+   {
+    "dimension": "ENV_SOLAR",
+    "window_end": 1749686400000000,
+    "count": 76,
+    "sources": 37
+   },
+   {
+    "dimension": "WB_336_NON_BANK_FINANCIAL_INSTITUTIONS",
+    "window_end": 1749686400000000,
+    "count": 76,
+    "sources": 67
+   },
+   {
+    "dimension": "TAX_FNCACT_STAFFERS",
+    "window_end": 1749686400000000,
+    "count": 76,
+    "sources": 51
+   },
+   {
+    "dimension": "HEALTH_VACCINATION",
+    "window_end": 1749686400000000,
+    "count": 75,
+    "sources": 62
+   },
+   {
+    "dimension": "WB_793_TRANSPORT_AND_LOGISTICS_SERVICES",
+    "window_end": 1749686400000000,
+    "count": 75,
+    "sources": 59
+   },
+   {
+    "dimension": "WB_1174_WAREHOUSING_AND_STORAGE",
+    "window_end": 1749686400000000,
+    "count": 75,
+    "sources": 59
+   },
+   {
+    "dimension": "RECRUITMENT",
+    "window_end": 1749686400000000,
+    "count": 74,
+    "sources": 62
+   },
+   {
+    "dimension": "TAX_FNCACT_SCIENTIST",
+    "window_end": 1749686400000000,
+    "count": 74,
+    "sources": 66
+   },
+   {
+    "dimension": "ORGANIZED_CRIME",
+    "window_end": 1749686400000000,
+    "count": 73,
+    "sources": 54
+   },
+   {
+    "dimension": "ENV_GREEN",
+    "window_end": 1749686400000000,
+    "count": 73,
+    "sources": 65
+   },
+   {
+    "dimension": "CYBER_ATTACK",
+    "window_end": 1749686400000000,
+    "count": 73,
+    "sources": 54
+   },
+   {
+    "dimension": "TAX_FNCACT_EDITOR",
+    "window_end": 1749686400000000,
+    "count": 73,
+    "sources": 59
+   },
+   {
+    "dimension": "WB_1459_IMMUNIZATIONS",
+    "window_end": 1749686400000000,
+    "count": 73,
+    "sources": 60
+   },
+   {
+    "dimension": "TAX_FNCACT_IMMIGRANT",
+    "window_end": 1749686400000000,
+    "count": 72,
+    "sources": 49
+   },
+   {
+    "dimension": "TAX_WEAPONS_FIREARM",
+    "window_end": 1749686400000000,
+    "count": 72,
+    "sources": 51
+   },
+   {
+    "dimension": "GEN_HOLIDAY",
+    "window_end": 1749686400000000,
+    "count": 71,
+    "sources": 60
+   },
+   {
+    "dimension": "FREESPEECH",
+    "window_end": 1749686400000000,
+    "count": 71,
+    "sources": 53
+   },
+   {
+    "dimension": "TAX_FNCACT_CRITIC",
+    "window_end": 1749686400000000,
+    "count": 71,
+    "sources": 58
+   },
+   {
+    "dimension": "TAX_FNCACT_SUPPORTER",
+    "window_end": 1749686400000000,
+    "count": 71,
+    "sources": 47
+   },
+   {
+    "dimension": "WB_838_PUBLIC_ACCOUNTABILITY_MECHANISMS",
+    "window_end": 1749686400000000,
+    "count": 71,
+    "sources": 57
+   },
+   {
+    "dimension": "TAX_WORLDMAMMALS_BEAR",
+    "window_end": 1749686400000000,
+    "count": 71,
+    "sources": 53
+   },
+   {
+    "dimension": "ENV_COAL",
+    "window_end": 1749686400000000,
+    "count": 70,
+    "sources": 58
+   },
+   {
+    "dimension": "SANCTIONS",
+    "window_end": 1749686400000000,
+    "count": 69,
+    "sources": 59
+   },
+   {
+    "dimension": "TAX_FNCACT_MINISTERS",
+    "window_end": 1749686400000000,
+    "count": 69,
+    "sources": 60
+   },
+   {
+    "dimension": "WB_1079_COMMODITIES_AND_RESOURCES",
+    "window_end": 1749686400000000,
+    "count": 69,
+    "sources": 56
+   },
+   {
+    "dimension": "TAX_WORLDLANGUAGES_RUSSIA",
+    "window_end": 1749686400000000,
+    "count": 69,
+    "sources": 45
+   },
+   {
+    "dimension": "SLFID_NATURAL_RESOURCES",
+    "window_end": 1749686400000000,
+    "count": 68,
+    "sources": 55
+   },
+   {
+    "dimension": "NATURAL_DISASTER_HURRICANE",
+    "window_end": 1749686400000000,
+    "count": 68,
+    "sources": 58
+   },
+   {
+    "dimension": "NATURAL_DISASTER_FLOOD",
+    "window_end": 1749686400000000,
+    "count": 68,
+    "sources": 64
+   },
+   {
+    "dimension": "CLOSURE",
+    "window_end": 1749686400000000,
+    "count": 68,
+    "sources": 53
+   },
+   {
+    "dimension": "TAX_FNCACT_CRIMINALS",
+    "window_end": 1749686400000000,
+    "count": 68,
+    "sources": 43
+   },
+   {
+    "dimension": "WB_167_PORTS",
+    "window_end": 1749686400000000,
+    "count": 68,
+    "sources": 51
+   },
+   {
+    "dimension": "SOVEREIGNTY",
+    "window_end": 1749686400000000,
+    "count": 67,
+    "sources": 61
+   },
+   {
+    "dimension": "WB_286_TELECOMMUNICATIONS_AND_BROADBAND_ACCESS",
+    "window_end": 1749686400000000,
+    "count": 67,
+    "sources": 55
+   },
+   {
+    "dimension": "PIRACY",
+    "window_end": 1749686400000000,
+    "count": 66,
+    "sources": 8
+   },
+   {
+    "dimension": "TAX_ETHNICITY_PALESTINIAN",
+    "window_end": 1749686400000000,
+    "count": 66,
+    "sources": 50
+   },
+   {
+    "dimension": "WB_1305_HEALTH_SERVICES_DELIVERY",
+    "window_end": 1749686400000000,
+    "count": 66,
+    "sources": 46
+   },
+   {
+    "dimension": "TAX_FNCACT_DETECTIVES",
+    "window_end": 1749686400000000,
+    "count": 66,
+    "sources": 33
+   },
+   {
+    "dimension": "RELIGION",
+    "window_end": 1749686400000000,
+    "count": 65,
+    "sources": 44
+   },
+   {
+    "dimension": "CRIME_COMMON_ROBBERY",
+    "window_end": 1749686400000000,
+    "count": 65,
+    "sources": 48
+   },
+   {
+    "dimension": "TAX_FNCACT_PRINCIPAL",
+    "window_end": 1749686400000000,
+    "count": 65,
+    "sources": 50
+   },
+   {
+    "dimension": "TAX_FNCACT_ACTIVIST",
+    "window_end": 1749686400000000,
+    "count": 65,
+    "sources": 41
+   },
+   {
+    "dimension": "TAX_FNCACT_SPOKESWOMAN",
+    "window_end": 1749686400000000,
+    "count": 65,
+    "sources": 59
+   },
+   {
+    "dimension": "TAX_FNCACT_BOARD_MEMBER",
+    "window_end": 1749686400000000,
+    "count": 65,
+    "sources": 58
+   },
+   {
+    "dimension": "ETH_INDIGINOUS",
+    "window_end": 1749686400000000,
+    "count": 64,
+    "sources": 50
+   },
+   {
+    "dimension": "STRIKE",
+    "window_end": 1749686400000000,
+    "count": 64,
+    "sources": 55
+   },
+   {
+    "dimension": "LGBT",
+    "window_end": 1749686400000000,
+    "count": 64,
+    "sources": 37
+   },
+   {
+    "dimension": "TAX_FNCACT_PILOT",
+    "window_end": 1749686400000000,
+    "count": 64,
+    "sources": 55
+   },
+   {
+    "dimension": "TAX_FNCACT_LADY",
+    "window_end": 1749686400000000,
+    "count": 64,
+    "sources": 40
+   },
+   {
+    "dimension": "TAX_ETHNICITY_SPANISH",
+    "window_end": 1749686400000000,
+    "count": 64,
+    "sources": 59
+   },
+   {
+    "dimension": "TAX_FNCACT_POLICE_CHIEF",
+    "window_end": 1749686400000000,
+    "count": 64,
+    "sources": 42
+   },
+   {
+    "dimension": "TAX_FNCACT_JUDGES",
+    "window_end": 1749686400000000,
+    "count": 64,
+    "sources": 55
+   },
+   {
+    "dimension": "RESIGNATION",
+    "window_end": 1749686400000000,
+    "count": 63,
+    "sources": 49
+   },
+   {
+    "dimension": "SOC_POINTSOFINTEREST_HEADQUARTERS",
+    "window_end": 1749686400000000,
+    "count": 63,
+    "sources": 54
+   },
+   {
+    "dimension": "TAX_FNCACT_POLITICIANS",
+    "window_end": 1749686400000000,
+    "count": 63,
+    "sources": 54
+   },
+   {
+    "dimension": "TAX_WORLDLANGUAGES_SPANISH",
+    "window_end": 1749686400000000,
+    "count": 63,
+    "sources": 58
+   },
+   {
+    "dimension": "WB_825_TOURISM",
+    "window_end": 1749686400000000,
+    "count": 63,
+    "sources": 58
+   },
+   {
+    "dimension": "TAX_ETHNICITY_ITALIAN",
+    "window_end": 1749686400000000,
+    "count": 62,
+    "sources": 48
+   },
+   {
+    "dimension": "TAX_FNCACT_VOLUNTEER",
+    "window_end": 1749686400000000,
+    "count": 62,
+    "sources": 57
+   },
+   {
+    "dimension": "TAX_FNCACT_ACTRESS",
+    "window_end": 1749686400000000,
+    "count": 62,
+    "sources": 46
+   },
+   {
+    "dimension": "TAX_WORLDLANGUAGES_ITALIAN",
+    "window_end": 1749686400000000,
+    "count": 62,
+    "sources": 48
+   },
+   {
+    "dimension": "TAX_FNCACT_PIRATES",
+    "window_end": 1749686400000000,
+    "count": 62,
+    "sources": 4
+   },
+   {
+    "dimension": "SOC_POINTSOFINTEREST_UNIVERSITIES",
+    "window_end": 1749686400000000,
+    "count": 61,
+    "sources": 49
+   },
+   {
+    "dimension": "WB_672_NETWORK_MANAGEMENT",
+    "window_end": 1749686400000000,
+    "count": 61,
+    "sources": 48
+   },
+   {
+    "dimension": "TAX_WORLDLANGUAGES_GERMAN",
+    "window_end": 1749686400000000,
+    "count": 61,
+    "sources": 31
+   },
+   {
+    "dimension": "WB_539_OIL_AND_GAS_POLICY_STRATEGY_AND_INSTITUTIONS",
+    "window_end": 1749686400000000,
+    "count": 61,
+    "sources": 53
+   }
+  ],
+  "hhi": null
+ }
+}

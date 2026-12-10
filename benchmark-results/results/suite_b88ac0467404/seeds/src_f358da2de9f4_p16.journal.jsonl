@@ -1,0 +1,10 @@
+{"seq": 0, "partition": 6, "offset": 0, "producer_ms": 1796766204007, "available_us": 1748736000286958}
+{"seq": 10000, "partition": 3, "offset": 575, "producer_ms": 1796766204038, "available_us": 1748753701648396}
+{"seq": 20000, "partition": 1, "offset": 1268, "producer_ms": 1796766204074, "available_us": 1748771280656387}
+{"seq": 30000, "partition": 9, "offset": 1877, "producer_ms": 1796766204129, "available_us": 1748789040949246}
+{"seq": 40000, "partition": 15, "offset": 2474, "producer_ms": 1796766204183, "available_us": 1748806620554448}
+{"seq": 50000, "partition": 9, "offset": 3171, "producer_ms": 1796766204417, "available_us": 1748824200544311}
+{"seq": 60000, "partition": 14, "offset": 3735, "producer_ms": 1796766204478, "available_us": 1748841960033113}
+{"seq": 70000, "partition": 9, "offset": 4424, "producer_ms": 1796766204519, "available_us": 1748859541234972}
+{"seq": 80000, "partition": 5, "offset": 5079, "producer_ms": 1796766204560, "available_us": 1748877241402808}
+{"seq": 90000, "partition": 14, "offset": 5594, "producer_ms": 1796766204602, "available_us": 1748894880032316}

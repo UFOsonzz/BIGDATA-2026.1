@@ -1,0 +1,12 @@
+{
+  "output_topic_messages": 123205132,
+  "physical_rows": 123205132,
+  "logical_keys": 123205132,
+  "distinct_payloads": 123205132,
+  "offset_inserts": 123205132,
+  "distinct_offsets": 123205132,
+  "consumer_attempts": 1,
+  "redelivered_offsets": 0,
+  "logical_output_keys": 123205132,
+  "duplicate_output_emissions": 0
+}

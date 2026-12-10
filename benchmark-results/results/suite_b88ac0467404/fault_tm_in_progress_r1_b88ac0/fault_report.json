@@ -1,0 +1,51 @@
+{
+  "fault": "taskmanager",
+  "victim": "flink-taskmanager-7f7f667f6-c2t62",
+  "kill_ms": 1796870791698,
+  "trigger": {
+    "event": "trigger",
+    "wall_ms": 1796870791698,
+    "checkpoint_id": 9,
+    "checkpoint_status": "IN_PROGRESS"
+  },
+  "restart": null,
+  "lag_metric": "pending_records",
+  "detection_s": 0.425,
+  "detection_basis": "JobManager exception history timestamp",
+  "restored_checkpoint": {
+    "id": 8,
+    "restore_timestamp": 1796870807295,
+    "is_savepoint": false,
+    "external_path": "s3://finstream/checkpoints/83ec42d8c3e6307b933e7419ba0574b1/chk-8"
+  },
+  "restore_s": 21.014,
+  "source_position_before_kill": 356788.0,
+  "source_position_after_restore": 297383.0,
+  "reprocessed_source_records": 59405.0,
+  "lag_baseline_records": 0.0,
+  "catchup_threshold_records": 5942.688,
+  "catchup_s": 1.346,
+  "total_recovery_s": 22.785,
+  "peak_lag_records": 1866.0,
+  "status": "MEASURED",
+  "logical_result_equals_oracle": true,
+  "semantics": {
+    "output_topic_messages": 14501281,
+    "physical_rows": 14426165,
+    "logical_keys": 14233777,
+    "distinct_payloads": 14233777,
+    "offset_inserts": 14501281,
+    "distinct_offsets": 14501281,
+    "consumer_attempts": 1,
+    "redelivered_offsets": 0,
+    "logical_output_keys": 14233777,
+    "duplicate_output_emissions": 267504
+  },
+  "recomputed": {
+    "detection_s": 0.425,
+    "restore_s": 21.014,
+    "catchup_s": 688.435,
+    "total_recovery_s": 709.874,
+    "reprocessed_source_records": 59405.0
+  }
+}
