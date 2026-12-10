@@ -51,4 +51,4 @@ fi
 gcloud container clusters get-credentials "$GKE_CLUSTER" --zone "$GCP_ZONE"
 [[ -n "${FINSTREAM_SKIP_BUILD:-}" && -f "$K8S/overlays/gke/.image-tag" ]] || "$(dirname "$0")/build.sh" gke
 kubectl create namespace "$NAMESPACE" --dry-run=client -o yaml | kubectl apply -f -
-"$(dirname "$0")/apply.sh" gke
+"$(dirname "$0")/apply.sh" "${GKE_OVERLAY:-gke}"   # gke-demo: smaller sizes for the live demo

@@ -1,7 +1,7 @@
 # Demo: tin tức và phân tích định lượng cập nhật trong lúc phát lại
 
-Demo chạy toàn bộ hệ thống trên một cụm Kubernetes cục bộ (kind): phát lại dữ liệu GDELT và Binance thật vào Kafka
-theo đồng hồ ảo, Flink xử lý trong lúc dữ liệu đang được phát, kết quả được ghi vào ClickHouse, và hai dashboard
+Demo chạy toàn bộ hệ thống trên một cụm GKE nhỏ (hoặc cụm kind trên máy, chậm hơn nhiều): phát lại dữ liệu GDELT
+và Binance thật vào Kafka theo đồng hồ ảo, Flink xử lý trong lúc dữ liệu đang được phát, kết quả được ghi vào ClickHouse, và hai dashboard
 Grafana cập nhật mỗi 10 giây:
 
 - **Global News**: bảng chủ đề nổi lên ở cửa sổ vừa đóng, cùng các thống kê theo quốc gia, chủ đề, thực thể.
@@ -16,19 +16,21 @@ Cấu hình demo: [`configs/demo.yaml`](../configs/demo.yaml).
 - Mô hình là mô hình M3 đã huấn luyện trong lượt chạy trên GKE, trên dữ liệu 01/06–06/06 và chọn tham số trên
   07–08/06. Các quyết định từ 00:15 ngày 09/06 trở đi là dự báo trên dữ liệu mô hình chưa thấy.
 - Tốc độ phát: 120 lần thời gian thực, tối đa 3.000 bản ghi/s; 1,9 triệu bản ghi được đưa hết vào Kafka trong
-  khoảng 15 phút. Trên Docker Desktop 8 GB (một TaskManager, độ song song 2), Flink xử lý khoảng 450 bản ghi/s
-  vì bước tính cửa sổ trượt chính xác cho tin tức không lấy mẫu là nút thắt, nên kết quả đi sau đồng hồ phát lại
-  và cả lượt mất khoảng 70 phút. Dashboard vẫn cập nhật liên tục theo phần đã xử lý: chủ đề nổi lên có từ khoảng
-  phút thứ 10, dự báo của ngày 09/06 bắt đầu xuất hiện sau khoảng 50 phút.
+  khoảng 15 phút.
+- Đo trong buổi tập dượt trên GKE (1 node hạ tầng n2-highmem-8, 1 worker e2-standard-4): cả lượt mất 17 phút,
+  Flink xử lý trung bình 1.870 bản ghi/s, kết quả `PASS` (khớp với bộ đối chứng cả kết quả nóng lẫn bảng chủ đề
+  nổi lên). Dashboard tin tức có bảng chủ đề nổi lên từ khoảng phút thứ 8, dự báo của ngày 09/06 xuất hiện từ
+  khoảng phút thứ 11 ([tóm tắt lượt chạy](demo/demo_run_summary.json)).
+- Trên Docker Desktop 8 GB (kind, một TaskManager, độ song song 2), Flink chỉ xử lý khoảng 450 bản ghi/s vì bước
+  tính cửa sổ trượt chính xác cho tin tức không lấy mẫu là nút thắt; cả lượt mất khoảng 70 phút.
 - Sau khi phát xong, kết quả được so khớp từng khoá với bộ đối chứng DuckDB. Database của lượt chạy được giữ lại
   để xem tiếp trên dashboard.
 
 ## Yêu cầu
 
-- Docker với ít nhất 8 GB RAM và 30 GB đĩa trống, cùng `kind`, `kubectl` và `uv`.
-- Khoảng 1 giờ cho lần chuẩn bị đầu tiên: build image, tải dữ liệu, dựng các lớp Bronze/Silver, cộng khoảng
-  70 phút cho lượt chạy thử. Trước người xem nên mở database của lượt chạy thử (đã có đủ kết quả) và chạy song song
-  một lượt mới để cho thấy dashboard đang cập nhật.
+- GKE: `gcloud` (kèm `gke-gcloud-auth-plugin`) và `kubectl`, project có quota 12 vCPU. Dựng cụm, build image trên
+  Cloud Build, tải và chuẩn bị dữ liệu mất khoảng 45 phút; nên dựng trước buổi demo khoảng 1 giờ và xoá ngay sau đó.
+- Kind (thay thế, không tốn phí): Docker với ít nhất 8 GB RAM và 30 GB đĩa trống, cùng `kind`, `kubectl` và `uv`.
 
 ## Chuẩn bị (làm trước buổi demo)
 
@@ -38,8 +40,15 @@ Cấu hình demo: [`configs/demo.yaml`](../configs/demo.yaml).
    scripts/bootstrap.sh
    ```
 
-2. Tạo cụm kind, build image và triển khai toàn bộ dịch vụ. `FINSTREAM_DATA` là thư mục trên máy chứa dữ liệu,
-   được gắn vào cụm; nên đặt ngoài các thư mục đồng bộ đám mây (mặc định là `data/` trong repo):
+2. Tạo cụm GKE nhỏ, build image trên Cloud Build và triển khai toàn bộ dịch vụ với overlay `gke-demo`
+   (`FINSTREAM_SKIP_BUILD=1` dùng lại image đã build lần trước trên Artifact Registry):
+
+   ```bash
+   GCP_PROJECT=bigdata20261 INFRA_MACHINE=n2-highmem-8 FLINK_NODES=1 GKE_OVERLAY=gke-demo deploy/k8s/scripts/up-gke.sh
+   ```
+
+   Hoặc tạo cụm kind trên máy. `FINSTREAM_DATA` là thư mục chứa dữ liệu được gắn vào cụm; nên đặt ngoài các thư mục
+   đồng bộ đám mây (mặc định là `data/` trong repo):
 
    ```bash
    FINSTREAM_DATA=$HOME/finstream-data deploy/k8s/scripts/up-kind.sh
@@ -123,6 +132,7 @@ Cấu hình demo: [`configs/demo.yaml`](../configs/demo.yaml).
 ## Dọn dẹp
 
 ```bash
-kind delete cluster --name finstream
+deploy/k8s/scripts/down-gke.sh --yes        # GKE: xoá cụm và ổ đĩa, giữ image trên Artifact Registry
+kind delete cluster --name finstream        # kind
 rm -rf ~/finstream-data
 ```

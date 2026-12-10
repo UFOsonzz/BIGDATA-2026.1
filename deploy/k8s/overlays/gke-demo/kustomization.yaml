@@ -1,0 +1,8 @@
+# GKE for the live demo (docs/DEMO.md): the gke overlay sized down for a ~2-million-record replay.
+#   infra (1 node, n2-highmem-8: 8 vCPU, 64 GB) and flink (1 node, e2-standard-4), created with
+#   INFRA_MACHINE=n2-highmem-8 FLINK_NODES=1 GKE_OVERLAY=gke-demo deploy/k8s/scripts/up-gke.sh
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: [../gke]
+patches:
+  - path: sizes.yaml

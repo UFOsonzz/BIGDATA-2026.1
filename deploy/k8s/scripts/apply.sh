@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# apply.sh kind|gke|single : render the overlay, point images at the right registry, apply and wait for readiness.
+# apply.sh kind|gke|gke-demo|single : render the overlay, point images at the right registry, apply and wait for readiness.
 source "$(dirname "$0")/common.sh"
-target="${1:?kind|gke|single}"
+target="${1:?kind|gke|gke-demo|single}"
 rendered="$(kubectl kustomize --load-restrictor LoadRestrictionsNone "$K8S/overlays/$target")"
-if [[ "$target" == gke ]]; then
+if [[ "$target" == gke* ]]; then
   tag="$(cat "$K8S/overlays/gke/.image-tag")"
   # sed, not ${var//}: bash pattern substitution is quadratic on the multi-MB manifest (dashboards).
   script="s#imagePullPolicy: IfNotPresent#imagePullPolicy: Always#g"
