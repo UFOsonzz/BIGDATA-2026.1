@@ -104,6 +104,15 @@ Nhận xét:
     \item Kafka không phải nút thắt: các broker chỉ dùng khoảng 0,06 lõi khi phục vụ việc đọc.
 \end{itemize}
 
+Hình~\ref{fig:shot-scale} là ảnh chụp dashboard hệ thống trong ba lượt chạy. Cột trái là số bản ghi mỗi TaskManager đọc được mỗi giây, cột phải là số bản ghi còn nằm trong Kafka mà Flink chưa đọc. Với 1 worker, số bản ghi tồn giảm dần từ 89 triệu về 0 trong hơn 4 giờ; với 4 worker, cùng lượng dữ liệu đó được xử lý trong khoảng 50 phút, và bốn TaskManager đọc với tốc độ gần như bằng nhau nên các đường chồng khít lên nhau. Các đường ở sát hai mép của mỗi biểu đồ thuộc lượt chạy liền trước và liền sau.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{shot_scale.png}
+    \caption{Dashboard hệ thống khi xử lý toàn bộ dữ liệu với 1, 2 và 4 worker: thông lượng của từng TaskManager và số bản ghi còn tồn trong Kafka.}
+    \label{fig:shot-scale}
+\end{figure}
+
 \section{Độ trễ theo tốc độ dữ liệu đến}
 \label{sec:res-rate}
 
@@ -289,9 +298,27 @@ Bảng~\ref{tab:faults} liệt kê kết quả từng lượt gây sự cố. H�
 \end{itemize}
 Trong cả hai trường hợp, state của Flink không đếm trùng bản ghi nào, nên kết quả khớp bộ đối chứng. Các message trùng tạo ra tới khoảng 193 nghìn dòng dư trong ClickHouse trước khi được gộp, nhưng truy vấn với \code{FINAL} chỉ thấy một dòng cho mỗi khoá.
 
+Hình~\ref{fig:shot-tm} là ảnh chụp dashboard hệ thống trong lượt mất TaskManager khi checkpoint đang chạy. Khoảng 02:47, đường của TaskManager bị xoá dừng lại; bộ đếm khởi động lại của job tăng từ 0 lên 3 vì Flink thử khởi động lại nhiều lần trong lúc chờ TaskManager mới. Khi job chạy lại, các TaskManager đọc nhanh hơn bình thường trong khoảng một phút để xử lý lại phần dữ liệu từ checkpoint trước, thời gian bận của các bước xử lý lên mức tối đa rồi giảm dần, sau đó thông lượng trở về mức 750 bản ghi/s mỗi TaskManager. Checkpoint đầu tiên sau khi phục hồi mất hơn 6 giây, các checkpoint sau trở lại mức 1--3 giây.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{shot_fault_tm.png}
+    \caption{Dashboard hệ thống khi một TaskManager bị xoá lúc checkpoint đang chạy: thông lượng từng TaskManager, số lần khởi động lại, thời gian bận của các bước xử lý và thời gian checkpoint.}
+    \label{fig:shot-tm}
+\end{figure}
+
 \paragraph{Mất consumer của ClickHouse.} Consumer thay thế khởi động sau 10 giây theo cấu hình. Nó cần khoảng 38 giây để tham gia consumer group và ghi lô đầu tiên, rồi thêm 47--57 giây để ghi hết khoảng 817 nghìn message đã dồn lại. Flink không bị ảnh hưởng: vị trí đọc nguồn không lùi và không có message trùng. Ở cả hai lượt, consumer bị dừng sau khi đã lưu vị trí đọc của lô cuối, nên không có message nào bị ghi lặp.
 
 \paragraph{Mất pod ClickHouse.} Đây là sự cố tốn thời gian nhất, tổng cộng 289--313 giây. Trong đó, 141--143 giây là thời gian từ lúc pod bị xoá tới khi consumer ghi được trở lại, gồm việc Kubernetes tạo lại pod, gắn lại ổ đĩa, khởi động ClickHouse và consumer kết nối lại. Thêm 146--172 giây để consumer ghi hết khoảng 2,47 triệu message đã dồn lại (Hình~\ref{fig:faultlag}). Ở lần thứ hai, 60.000 message đã được ClickHouse nhận nhưng consumer chưa kịp lưu vị trí đọc, nên chúng được ghi lại sau khi phục hồi. Kết quả vẫn đúng, vì các dòng ghi lặp có cùng khoá và cùng phiên bản.
+
+Hình~\ref{fig:shot-ch} cho thấy lượt thứ nhất trên dashboard hệ thống. Trong lúc ClickHouse không hoạt động, từ khoảng 02:02 tới 02:04, Flink vẫn đọc đều 750 bản ghi/s mỗi TaskManager và không bị nghẽn, vì kết quả được giữ trong topic Kafka. Khi ClickHouse chạy lại, consumer ghi với tốc độ khoảng 70.000 dòng/s, gấp đôi mức bình thường, cho tới khi hết phần dồn lại, sau đó trở về khoảng 35.000 dòng/s. Đường ghi đổi màu vì pod ClickHouse mới được giám sát như một nguồn số liệu mới.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{shot_fault_clickhouse.png}
+    \caption{Dashboard hệ thống khi pod ClickHouse bị xoá: thông lượng của Flink không đổi, trong khi số dòng ghi vào ClickHouse về 0 rồi tăng gấp đôi để bắt kịp.}
+    \label{fig:shot-ch}
+\end{figure}
 
 \paragraph{Mất một broker Kafka.} Sự cố này gần như không ảnh hưởng tới hệ thống: phục hồi trong 1,3--1,5 giây, không có bản ghi xử lý lại và không có message trùng. Vai trò leader của các partition chuyển sang bản sao còn lại, và vì mỗi lần ghi chỉ cần 2 bản sao xác nhận nên việc ghi vẫn tiếp tục. Job Flink không phải khởi động lại, nên không có giai đoạn phát hiện.
 

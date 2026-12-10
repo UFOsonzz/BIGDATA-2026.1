@@ -20,4 +20,5 @@ Sinh lại toàn bộ bảng và hình của báo cáo từ thư mục này:
 ```bash
 .venv/bin/python doc/report_final/figures/make_tables.py benchmark-results
 .venv/bin/python doc/report_final/figures/make_figures.py benchmark-results
+.venv/bin/python doc/report_final/figures/make_shots.py benchmark-results
 ```
