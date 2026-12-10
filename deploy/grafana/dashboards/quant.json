@@ -4,8 +4,8 @@
   "timezone": "utc",
   "refresh": "10s",
   "time": {
-    "from": "now-6h",
-    "to": "now"
+    "from": "2025-06-08T22:00:00.000Z",
+    "to": "2025-06-09T06:00:00.000Z"
   },
   "templating": {
     "list": [
@@ -38,6 +38,16 @@
           "text": "24",
           "value": "24"
         }
+      },
+      {
+        "name": "symbol",
+        "label": "Coin",
+        "type": "custom",
+        "query": "BTCUSDT,ETHUSDT,SOLUSDT",
+        "current": {
+          "text": "BTCUSDT",
+          "value": "BTCUSDT"
+        }
       }
     ]
   },
@@ -45,12 +55,333 @@
   "title": "Quant Research",
   "panels": [
     {
+      "id": 4,
+      "title": "Price index (first bar = 100)",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "description": "Closing price of the 1-minute bars computed by Flink, rebased to 100 at the first bar so the three coins share one axis.",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "WITH (SELECT argMin(close,window_end) FROM ${db}.outputs FINAL WHERE metric='market' AND dimension='BTCUSDT') AS b0,\n (SELECT argMin(close,window_end) FROM ${db}.outputs FINAL WHERE metric='market' AND dimension='ETHUSDT') AS e0,\n (SELECT argMin(close,window_end) FROM ${db}.outputs FINAL WHERE metric='market' AND dimension='SOLUSDT') AS s0\nSELECT fromUnixTimestamp64Micro(window_end) time,100*nullIf(maxIf(close,dimension='BTCUSDT'),0)/b0 BTC,\n 100*nullIf(maxIf(close,dimension='ETHUSDT'),0)/e0 ETH,100*nullIf(maxIf(close,dimension='SOLUSDT'),0)/s0 SOL\nFROM ${db}.outputs FINAL WHERE metric='market' GROUP BY window_end ORDER BY window_end",
+          "queryType": "sql",
+          "format": 1,
+          "editorType": "sql"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "lineWidth": 2
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "BTC"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#f2a600"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ETH"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#257de0"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "SOL"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#00b894"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "title": "Articles mentioning each coin (previous 60 minutes)",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "description": "News feature of each decision: GKG articles that name the coin directly, available in the 60 minutes before the decision.",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT fromUnixTimestamp64Micro(decision_us) time,\n maxIf(JSONExtractFloat(payload,'features','direct_60'),symbol='BTCUSDT') BTC,\n maxIf(JSONExtractFloat(payload,'features','direct_60'),symbol='ETHUSDT') ETH,\n maxIf(JSONExtractFloat(payload,'features','direct_60'),symbol='SOLUSDT') SOL\nFROM ${db}.research FINAL WHERE kind='signal' GROUP BY decision_us ORDER BY decision_us",
+          "queryType": "sql",
+          "format": 1,
+          "editorType": "sql"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 0,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "BTC"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#f2a600"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ETH"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#257de0"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "SOL"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#00b894"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "title": "${symbol}: forecast vs realized 15-minute return (%)",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 24,
+        "h": 9
+      },
+      "description": "Out-of-sample decisions: the model M3 forecast made at each decision and the return realized over the next 15 minutes (filled in once those trades are replayed). A position opens only above the cost threshold.",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT fromUnixTimestamp64Micro(s.decision_us) time,100*o.r realized,\n 100*JSONExtract(s.payload,'prediction','Nullable(Float64)') predicted,0.24 threshold,-0.24 threshold_short\nFROM (SELECT decision_us,payload FROM ${db}.research FINAL WHERE kind='signal' AND symbol='${symbol}'\n      AND JSONExtractString(payload,'status')='predicted') s\nLEFT JOIN (SELECT decision_us,JSONExtractFloat(payload,'return') r FROM ${db}.research FINAL\n           WHERE kind='outcome' AND horizon_minutes=15 AND symbol='${symbol}') o ON s.decision_us=o.decision_us\nORDER BY time SETTINGS join_use_nulls=1",
+          "queryType": "sql",
+          "format": 1,
+          "editorType": "sql"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "lineWidth": 2,
+            "showPoints": "always",
+            "pointSize": 5
+          },
+          "unit": "percent"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "predicted"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#00b894"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "realized"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#9a9a9a"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "threshold"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#ec4647"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    6
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "threshold_short"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#ec4647"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    6
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "id": 1,
       "title": "Online signals (latest decisions)",
       "type": "table",
       "gridPos": {
         "x": 0,
-        "y": 0,
+        "y": 17,
         "w": 24,
         "h": 14
       },
@@ -78,7 +409,7 @@
       "type": "table",
       "gridPos": {
         "x": 0,
-        "y": 14,
+        "y": 31,
         "w": 12,
         "h": 8
       },
@@ -106,7 +437,7 @@
       "title": "Availability-safe quantitative experiments",
       "gridPos": {
         "x": 12,
-        "y": 14,
+        "y": 31,
         "w": 12,
         "h": 8
       },

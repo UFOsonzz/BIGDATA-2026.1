@@ -4,10 +4,17 @@ Demo chạy toàn bộ hệ thống trên một cụm GKE nhỏ (hoặc cụm ki
 và Binance thật vào Kafka theo đồng hồ ảo, Flink xử lý trong lúc dữ liệu đang được phát, kết quả được ghi vào ClickHouse, và hai dashboard
 Grafana cập nhật mỗi 10 giây:
 
-- **Global News**: bảng chủ đề nổi lên ở cửa sổ vừa đóng, cùng các thống kê theo quốc gia, chủ đề, thực thể.
+- **Global News**: số bài mỗi 15 phút, biểu đồ và bảng chủ đề nổi lên ở cửa sổ vừa đóng, bản đồ vị trí sự kiện,
+  cùng các thống kê theo quốc gia, chủ đề, thực thể.
 - **Quant Research**: mỗi 15 phút thời gian dữ liệu, với mỗi đồng BTC, ETH, SOL, hệ thống tính đặc trưng tin tức
   và thị trường, áp mô hình đã huấn luyện để dự báo lợi suất 15 phút tới, quyết định vị thế, rồi điền lợi suất thực
-  tế khi 15 phút tiếp theo đã được phát.
+  tế khi 15 phút tiếp theo đã được phát. Dashboard có đường giá của ba đồng, số bài nhắc tới từng đồng, và đường
+  dự báo đặt cạnh lợi suất thực tế với dải ngưỡng chi phí.
+
+**Video demo** (90 giây, ghép từ ảnh Grafana chụp trong lúc một lượt phát lại đang chạy trên GKE):
+[`demo/demo.mp4`](demo/demo.mp4), bản GIF nhỏ: [`demo/demo.gif`](demo/demo.gif).
+
+![Demo](demo/demo.gif)
 
 Cấu hình demo: [`configs/demo.yaml`](../configs/demo.yaml).
 - Dữ liệu tải từ ngày 08/06/2025, khoảng 2 ngày. Phát lại tin tức đầy đủ từ 00:00 ngày 08/06 tới 06:00 ngày 09/06,
@@ -99,7 +106,9 @@ Cấu hình demo: [`configs/demo.yaml`](../configs/demo.yaml).
 3. Mở Grafana tại `http://localhost:3000`, dashboard **Global News** ([ảnh chụp](demo/global_news.png)):
    - `Run database`: chọn database `bench_demo_replay_…` của lượt đang chạy.
    - `window`: chọn `60`; `Hours before latest window`: chọn `24`.
-   - Bảng **Emerging topics now (live, cumulative baseline)** cho thấy 10 chủ đề có mức bùng nổ cao nhất ở cửa sổ
+   - Biểu đồ **Articles per 15 minutes** dài dần theo thời gian dữ liệu; bản đồ **Where events happen** cho thấy vị
+     trí các sự kiện ở cửa sổ vừa đóng.
+   - Biểu đồ **Emerging topics now: burst score** và bảng **Emerging topics now (live, cumulative baseline)** cho thấy 10 chủ đề có mức bùng nổ cao nhất ở cửa sổ
      vừa đóng, kèm số bài, số nguồn, số cửa sổ lịch sử, điểm bùng nổ và hệ số tăng. Bảng làm mới mỗi 10 giây,
      cột `window_end` tăng dần theo thời gian dữ liệu, và một chủ đề mới bùng nổ sẽ nhảy lên đầu bảng.
    - Các bảng còn lại (sự kiện theo quốc gia, loại sự kiện, chủ đề, thực thể, mức độ chú ý, ô địa lý) cập nhật
@@ -107,6 +116,10 @@ Cấu hình demo: [`configs/demo.yaml`](../configs/demo.yaml).
 
 4. Khi Flink đã xử lý qua 00:00 ngày 09/06, mở dashboard **Quant Research** với cùng database
    ([ảnh chụp trong lúc phát lại](demo/quant_live.png)):
+   - **Price index**: giá đóng cửa nến 1 phút của BTC, ETH, SOL, quy về 100 ở nến đầu tiên.
+   - **Articles mentioning each coin**: số bài nhắc trực tiếp tới từng đồng trong 60 phút trước mỗi quyết định.
+   - **forecast vs realized 15-minute return**: dự báo của mô hình (xanh) và lợi suất thực tế (xám) cho đồng chọn ở
+     ô `Coin`, cùng ngưỡng chi phí ±0,24% (đỏ). Đường dự báo nằm sát 0, trong dải ngưỡng, nên không mở vị thế.
    - **Online signals (latest decisions)**: mỗi dòng là một quyết định, gồm thời điểm, đồng tiền, số bài nhắc trực
      tiếp tới đồng tiền và tổng số bài trong 60 phút, sắc thái tin, lợi suất 15 phút vừa qua, dự báo lợi suất 15 phút
      tới, lợi suất thực tế 15 phút tới (điền sau 15 phút dữ liệu) và vị thế. Vị thế là `Long` chỉ khi dự báo vượt
@@ -128,6 +141,17 @@ Cấu hình demo: [`configs/demo.yaml`](../configs/demo.yaml).
    trong lúc phát. Giao diện Flink ở `http://localhost:8081` cho thấy đồ thị job.
 
 7. Khi phát xong, log in kết quả so khớp với bộ đối chứng và trạng thái `PASS`.
+
+## Quay lại video
+
+Trong lúc lượt phát lại đang chạy, chụp liên tục ba dashboard bằng renderer của Grafana trong cụm (mỗi dashboard
+khoảng 15 giây một ảnh), rồi ghép thành video có chú thích:
+
+```bash
+deploy/k8s/scripts/record-demo.sh RUN_ID results/demo_frames
+kubectl -n finstream exec deploy/finstream-runner -c runner -- sh -c 'cat /app/results/suite_*/RUN_ID/summary.json' > results/demo_frames/summary.json
+uv run python scripts/make_demo_video.py results/demo_frames results/demo_frames/summary.json docs/demo
+```
 
 ## Dọn dẹp
 

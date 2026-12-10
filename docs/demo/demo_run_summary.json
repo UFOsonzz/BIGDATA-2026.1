@@ -1,5 +1,5 @@
 {
-  "run_id": "demo_replay_55657e",
+  "run_id": "demo_replay_55657e_a404c",
   "name": "demo_replay",
   "group": "demo_replay",
   "phase": "demo",
@@ -33,18 +33,18 @@
     "logical_output_keys": 6728202,
     "duplicate_output_emissions": 0
   },
-  "processing_s": 1017.452,
-  "bounded_records_per_s": 1868.1864107594265,
+  "processing_s": 1032.783,
+  "bounded_records_per_s": 1840.4543839315716,
   "steady_records_per_s": null,
   "steady_status": "TOO_SHORT",
   "steady_raw_GBps": null,
-  "kafka_lag_p95": 4614.549999999953,
-  "kafka_lag_max": 11422.0,
-  "max_backpressure_ms_per_s": 356.3734939759036,
-  "offered_records_per_s": 2129.658399171999,
-  "source_latency_p50_ms": 2251.5,
-  "source_latency_p99_ms": 11505.0,
-  "final_latency_groups": 24,
+  "kafka_lag_p95": 9631.0,
+  "kafka_lag_max": 31559.0,
+  "max_backpressure_ms_per_s": 385.9861111111111,
+  "offered_records_per_s": 2129.6399842614937,
+  "source_latency_p50_ms": 6268.5,
+  "source_latency_p99_ms": 30883.25000000005,
+  "final_latency_groups": 23,
   "status": "PASS",
-  "total_s": 1065.8413898570002
+  "total_s": 1056.432379653
 }
