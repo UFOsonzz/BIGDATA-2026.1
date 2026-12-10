@@ -2,7 +2,7 @@
   "schemaVersion": 40,
   "version": 2,
   "timezone": "utc",
-  "refresh": "10s",
+  "refresh": "",
   "time": {
     "from": "now-6h",
     "to": "now"
@@ -61,7 +61,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT metric,window_minutes,count() logical_keys FROM ${db}.outputs FINAL GROUP BY metric,window_minutes ORDER BY metric,window_minutes",
+          "rawSql": "SELECT metric,window_minutes,uniqExact(cityHash64(dimension,window_end)) logical_keys FROM ${db}.outputs GROUP BY metric,window_minutes ORDER BY metric,window_minutes SETTINGS max_bytes_before_external_group_by=2000000000, max_threads=4",
           "queryType": "sql",
           "format": 1,
           "editorType": "sql"
@@ -69,7 +69,8 @@
       ],
       "options": {
         "showHeader": true
-      }
+      },
+      "description": "Exact distinct counts over 64-bit key hashes (collision probability ~4e-4 at 1e8 keys), spilling GROUP BY to disk: plain uniqExact over 123M tuples in three concurrent panels exceeded ClickHouse's memory limit."
     },
     {
       "id": 2,
@@ -88,7 +89,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT metric,count() physical_rows,uniqExact(tuple(dimension,window_minutes,window_end)) logical_keys FROM ${db}.outputs GROUP BY metric",
+          "rawSql": "SELECT metric,count() physical_rows,uniqExact(cityHash64(dimension,window_minutes,window_end)) logical_keys FROM ${db}.outputs GROUP BY metric SETTINGS max_bytes_before_external_group_by=2000000000, max_threads=4",
           "queryType": "sql",
           "format": 1,
           "editorType": "sql"
@@ -96,7 +97,8 @@
       ],
       "options": {
         "showHeader": true
-      }
+      },
+      "description": "Exact distinct counts over 64-bit key hashes (collision probability ~4e-4 at 1e8 keys), spilling GROUP BY to disk: plain uniqExact over 123M tuples in three concurrent panels exceeded ClickHouse's memory limit."
     },
     {
       "id": 3,
@@ -115,7 +117,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT attempt,count() offset_inserts,uniqExact(partition,offset) distinct_offsets FROM ${db}.attempts GROUP BY attempt ORDER BY attempt",
+          "rawSql": "SELECT attempt,count() offset_inserts,uniqExact(cityHash64(partition,offset)) distinct_offsets FROM ${db}.attempts GROUP BY attempt ORDER BY attempt SETTINGS max_bytes_before_external_group_by=2000000000, max_threads=4",
           "queryType": "sql",
           "format": 1,
           "editorType": "sql"
@@ -123,7 +125,8 @@
       ],
       "options": {
         "showHeader": true
-      }
+      },
+      "description": "Exact distinct counts over 64-bit key hashes (collision probability ~4e-4 at 1e8 keys), spilling GROUP BY to disk: plain uniqExact over 123M tuples in three concurrent panels exceeded ClickHouse's memory limit."
     }
   ]
 }
