@@ -273,4 +273,15 @@ for hh, mm in ((16, 0), (16, 30), (17, 0), (17, 15), (17, 30), (18, 0)):
                  f"{POS[x['position']]} \\\\")
 write('quant_day', lines)
 
+# Spread of held-out M3 forecasts vs realized 15-minute returns
+import statistics as _st
+preds = json.loads((ROOT / 'artifacts' / 'research' / 'predictions.json').read_text())
+lines = []
+for a, name in (('BTCUSDT', 'BTC'), ('ETHUSDT', 'ETH'), ('SOLUSDT', 'SOL')):
+    r = [x for x in preds if x['model'] == 'M3' and x['symbol'] == a]
+    px = [100 * x['prediction'] for x in r]; ry = [100 * x['return'] for x in r]
+    lines.append(f"{name} & {len(r)} & {vn(_st.pstdev(px), 3)} & {vn(min(px), 3)} & {vn(max(px), 3)} & "
+                 f"{vn(_st.pstdev(ry), 3)} & {sum(abs(v) > 0.24 for v in ry)} & 0 \\\\")
+write('research_spread', lines)
+
 print('tables ->', OUT)

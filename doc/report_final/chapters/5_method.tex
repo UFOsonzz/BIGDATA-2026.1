@@ -99,6 +99,142 @@ Ngoài thời gian, mỗi lượt còn đếm:
 \end{itemize}
 Một lượt sự cố chỉ đạt khi kết quả cuối cùng, sau khi gộp theo khoá, khớp bộ đối chứng. Nếu sự cố không được gây ra đúng thời điểm yêu cầu, ví dụ không có checkpoint nào đang chạy, lượt đó được tính là không hợp lệ và được chạy lại.
 
+\section{Mô hình dự báo lợi suất}
+\label{sec:model}
+
+Phần này mô tả mô hình dùng trong thí nghiệm dự báo ở Mục~\ref{sec:res-research} và trong phân tích định lượng trực tuyến. Mô hình được huấn luyện ngoại tuyến bằng Python, sau đó các hệ số được nạp vào job Flink để dự báo theo luồng.
+
+\subsection{Bài toán}
+
+Các thời điểm quyết định cách nhau 15 phút: $t \in \{t_0 + 15, t_0 + 30, \dots\}$ phút, với $t_0$ là đầu bộ dữ liệu. Tại mỗi thời điểm $t$ và với mỗi đồng tiền $s \in \{\text{BTC}, \text{ETH}, \text{SOL}\}$, mô hình dự báo lợi suất logarit trong $h$ phút tới:
+\begin{equation}
+    y_{s,t} = \ln \frac{P_{s,t+h}}{P_{s,t}}, \qquad h \in \{15, 60\},
+    \label{eq:target}
+\end{equation}
+trong đó $P_{s,t}$ là giá đóng cửa của nến một phút kết thúc tại $t$. Lợi suất logarit được dùng vì nó cộng được theo thời gian và gần đối xứng giữa chiều tăng và chiều giảm. Với lợi suất nhỏ, $y \approx P_{t+h}/P_t - 1$.
+
+\subsection{Đặc trưng}
+
+Mỗi quyết định dùng 11 đặc trưng, chỉ lấy từ thông tin đã có trước thời điểm $t$ (Hình~\ref{fig:model-timeline}):
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Thời điểm có tin.} GDELT phát hành dữ liệu theo tệp 15 phút. Một bài báo nằm trong tệp có nhãn thời gian $\tau$ chỉ được coi là đã có từ $a = \tau + 15$ phút, là lúc tệp thực sự xuất hiện. Mỗi bài, xác định bằng địa chỉ URL, chỉ được đếm một lần, ở lần xuất hiện đầu tiên.
+    \item \textbf{Nến giá đã đóng.} Giao dịch Binance được gộp thành nến một phút. Nến kết thúc tại $t$ là nến cuối cùng được dùng; nến đang mở không được dùng.
+\end{itemize}
+
+Gọi $\mathcal{A}_t(k)$ là tập bài báo có thời điểm có tin $a \in (t-k, t]$ phút, $\text{tone}(d)$ là điểm sắc thái của bài $d$ do GDELT tính, và $r_i = \ln(P_i / P_{i-1})$ là lợi suất logarit của nến phút thứ $i$. Bảng~\ref{tab:features} định nghĩa các đặc trưng.
+
+\begin{table}[H]
+\centering
+\caption{Các đặc trưng của một quyết định tại thời điểm $t$ cho đồng tiền $s$.}
+\label{tab:features}
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{5.2cm}L@{}}
+\toprule
+\textbf{Tên} & \textbf{Công thức} & \textbf{Ý nghĩa} \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Tin tức}} \\
+\texttt{news\_15}, \texttt{news\_60}, \texttt{news\_1440} & $|\mathcal{A}_t(k)|$, \ $k = 15, 60, 1440$ & Số bài báo trong 15 phút, 60 phút và 24 giờ qua \\
+\texttt{tone\_60} & $\dfrac{1}{|\mathcal{A}_t(60)|}\sum_{d \in \mathcal{A}_t(60)} \text{tone}(d)$ & Sắc thái trung bình của tin trong 60 phút; bằng 0 nếu không có bài \\
+\texttt{direct\_60} & $\sum_{d \in \mathcal{A}_t(60)} \mathbf{1}[d \in \mathcal{D}_s]$ & Số bài nhắc trực tiếp tới đồng tiền; $\mathcal{D}_s$ là các bài có tên đồng tiền (\emph{bitcoin} hoặc \emph{btc}; \emph{ethereum} hoặc \emph{eth}; \emph{solana}) trong thực thể, chủ đề hoặc URL \\
+\texttt{indirect\_60} & $\sum_{d \in \mathcal{A}_t(60)} \mathbf{1}[d \in \mathcal{T}]$ & Số bài liên quan gián tiếp; $\mathcal{T}$ là các bài có chủ đề tiền mã hoá, chính sách tiền tệ, lãi suất hoặc ngân hàng trung ương \\
+\addlinespace
+\multicolumn{3}{@{}l}{\textit{Thị trường}} \\
+\texttt{return\_15}, \texttt{return\_60} & $\ln(P_t / P_{t-15})$, \ $\ln(P_t / P_{t-60})$ & Lợi suất 15 phút và 60 phút vừa qua \\
+\texttt{volatility\_60} & $\sqrt{\sum_{i=t-59}^{t} r_i^2}$ & Độ biến động thực hiện trong 60 phút; cần đủ 60 nến \\
+\texttt{volume\_60} & $\sum$ khối lượng giao dịch trong $(t-60, t]$ & Khối lượng giao dịch 60 phút \\
+\texttt{trade\_count\_60} & Số giao dịch trong $(t-60, t]$ & Mức sôi động của thị trường \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{fig_model_timeline.png}
+    \caption{Thông tin mà một quyết định tại thời điểm $t$ được dùng. Các cửa sổ đặc trưng đều kết thúc tại $t$. Đại lượng cần dự báo và lệnh giao dịch giả định đều nằm sau $t$. Trục thời gian được co lại ở đoạn trước $t-60$ phút.}
+    \label{fig:model-timeline}
+\end{figure}
+
+\subsection{Hồi quy Ridge}
+
+Gọi $\mathbf{x}_{s,t} \in \mathbb{R}^p$ là véc-tơ đặc trưng. Mỗi đặc trưng được chuẩn hoá theo trung bình $\mu_j$ và độ lệch chuẩn $\sigma_j$ tính trên \emph{tập huấn luyện}:
+\begin{equation}
+    z_j = \frac{x_j - \mu_j}{\sigma_j}, \qquad j = 1, \dots, p.
+\end{equation}
+Sau chuẩn hoá, mọi đặc trưng có cùng thang đo, nên độ lớn của hệ số phản ánh mức ảnh hưởng của đặc trưng và hệ số phạt tác động đều lên các đặc trưng. Mô hình là một hàm tuyến tính:
+\begin{equation}
+    \hat{y} = \beta_0 + \sum_{j=1}^{p} \beta_j z_j = \beta_0 + \boldsymbol{\beta}^\top \mathbf{z}.
+    \label{eq:ridge-pred}
+\end{equation}
+Hồi quy Ridge~\cite{hoerl1970ridge} ước lượng hệ số bằng cách cực tiểu tổng bình phương sai số cộng một số hạng phạt độ lớn của hệ số:
+\begin{equation}
+    (\hat\beta_0, \hat{\boldsymbol\beta}) = \arg\min_{\beta_0, \boldsymbol\beta} \sum_{i=1}^{n} \left(y_i - \beta_0 - \boldsymbol\beta^\top \mathbf{z}_i\right)^2 + \alpha \, \|\boldsymbol\beta\|_2^2 .
+    \label{eq:ridge}
+\end{equation}
+Hệ số chặn $\beta_0$ không bị phạt và bằng trung bình của $y$ trên tập huấn luyện. Với $Z$ là ma trận đặc trưng đã chuẩn hoá và $\tilde{\mathbf{y}} = \mathbf{y} - \bar y$, bài toán có nghiệm đóng:
+\begin{equation}
+    \hat{\boldsymbol\beta} = \left(Z^\top Z + \alpha I\right)^{-1} Z^\top \tilde{\mathbf{y}} .
+\end{equation}
+Khi $\alpha = 0$, đây là hồi quy bình phương tối thiểu thông thường. Khi $\alpha$ tăng, các hệ số bị kéo dần về 0 và dự báo tiến về trung bình $\bar y$. Số hạng phạt giúp mô hình ổn định khi các đặc trưng tương quan mạnh với nhau, như ba đặc trưng đếm số bài hay khối lượng và số giao dịch, và khi tín hiệu yếu so với nhiễu, như với lợi suất ngắn hạn. Hệ số phạt được chọn trong $\alpha \in \{0{,}1;\ 1;\ 10;\ 100\}$ sao cho sai số bình phương trung bình trên tập kiểm định nhỏ nhất. Mô hình sau đó được huấn luyện lại trên tập huấn luyện với $\alpha$ đã chọn.
+
+Dữ liệu của ba đồng tiền được gộp làm một tập huấn luyện. Bốn biến thể được so sánh để tách đóng góp của từng nhóm đặc trưng:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{M0}: luôn dự báo $\hat y = 0$, tức giá không đổi. Đây là mốc so sánh.
+    \item \textbf{M1}: chỉ dùng 5 đặc trưng thị trường.
+    \item \textbf{M2}: chỉ dùng 6 đặc trưng tin tức.
+    \item \textbf{M3}: dùng cả 11 đặc trưng.
+\end{itemize}
+
+\subsection{Chia dữ liệu theo thời gian}
+
+Dữ liệu được chia theo ngày UTC, theo đúng thứ tự thời gian, với tỉ lệ khoảng 60/20/20:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Huấn luyện}: 01/06 đến 06/06. Ngày đầu tiên chỉ dùng để tích luỹ lịch sử 24 giờ cho \texttt{news\_1440}, nên các quyết định bắt đầu từ 02/06.
+    \item \textbf{Kiểm định}: 07/06 và 08/06, dùng để chọn $\alpha$ và khoảng dự phòng của luật giao dịch.
+    \item \textbf{Đánh giá}: 09/06 đến 11/06, chỉ dùng một lần để báo cáo kết quả.
+\end{itemize}
+Một mẫu của tập huấn luyện chỉ được giữ nếu cả khoảng $(t, t+h]$ của đại lượng cần dự báo nằm trước ranh giới với tập kiểm định; quy tắc tương tự áp dụng cho ranh giới giữa tập kiểm định và tập đánh giá. Nhờ vậy, giá của tập sau không lọt vào nhãn của tập trước~\cite{lopezdeprado2018}. Các mẫu thiếu nến giá trong 60 phút trước $t$ hoặc thiếu giá tại $t+h$ bị loại.
+
+\subsection{Số đo đánh giá}
+
+Trên tập đánh giá, với $N$ quyết định của một đồng tiền, dự báo $\hat y_i$ và lợi suất thực $y_i$:
+\begin{align}
+    \text{MAE} &= \frac{1}{N}\sum_{i=1}^{N} |y_i - \hat y_i|, &
+    \text{RMSE} &= \sqrt{\frac{1}{N}\sum_{i=1}^{N} (y_i - \hat y_i)^2}, \\
+    \text{DA} &= \frac{1}{N}\sum_{i=1}^{N} \mathbf{1}\!\left[\operatorname{sign}(\hat y_i) = \operatorname{sign}(y_i)\right], &
+    \text{IC} &= \rho_{\text{Spearman}}\!\left(\hat y, y\right).
+\end{align}
+MAE và RMSE đo độ lớn sai số. DA là tỉ lệ dự báo đúng chiều tăng hay giảm; một dự báo ngẫu nhiên có DA khoảng 50\%. IC (\emph{information coefficient}) là hệ số tương quan hạng Spearman giữa dự báo và thực tế: IC dương nghĩa là các thời điểm được dự báo cao hơn thực sự có lợi suất cao hơn, kể cả khi độ lớn dự báo chưa đúng.
+
+\subsection{Luật giao dịch và mô phỏng}
+
+Dự báo được chuyển thành vị thế bằng một ngưỡng. Mô hình chỉ mua khi lợi suất dự báo đủ bù chi phí:
+\begin{equation}
+    \text{vị thế}_{s,t} =
+    \begin{cases}
+        \text{Mua (Long)} & \text{nếu } \hat y_{s,t} > c + m, \\
+        \text{Đứng ngoài (Flat)} & \text{nếu ngược lại},
+    \end{cases}
+    \qquad c = 2\,(f + \ell),
+    \label{eq:rule}
+\end{equation}
+trong đó $f = 10$ điểm cơ bản là phí giao dịch mỗi chiều và $\ell$ là trượt giá mỗi chiều, nên $c$ là tổng chi phí của một lần mua rồi bán. Với $\ell = 2$ điểm cơ bản, $c = 0{,}24\%$. Khoảng dự phòng $m \in \{0;\ 0{,}1;\ 0{,}2;\ 0{,}5\}\%$ được chọn trên tập kiểm định sao cho lợi nhuận mô phỏng lớn nhất. Hệ thống không bán khống.
+
+Việc khớp lệnh được mô phỏng thận trọng. Sau quyết định tại $t$, lệnh chờ trọn một phút rồi mua ở giá mở cửa của nến bắt đầu lúc $t+1$, và bán ở giá đóng cửa của nến kết thúc lúc $t+16$, tức giữ đúng 15 phút. Lợi nhuận ròng của một lệnh và của danh mục tại mỗi thời điểm quyết định $\tau$ là:
+\begin{equation}
+    R^{\text{ròng}}_{s,\tau} = \frac{P^{\text{bán}}}{P^{\text{mua}}} - 1 - c, \qquad
+    R_\tau = \frac{1}{3}\sum_{s} R^{\text{ròng}}_{s,\tau}\,\mathbf{1}[\text{vị thế}_{s,\tau} = \text{Long}],
+\end{equation}
+với mỗi đồng tiền được phân bổ cố định một phần ba vốn; phần vốn không dùng được giữ nguyên. Giá trị danh mục là $E_\tau = \prod_{u \le \tau} (1 + R_u)$. Từ đó tính lợi nhuận tích luỹ $E_T - 1$, mức sụt giảm lớn nhất $\min_\tau \left(E_\tau / \max_{u \le \tau} E_u - 1\right)$ và hệ số Sharpe theo ngày quy ra năm. Mô phỏng được lặp lại với trượt giá $\ell \in \{0, 2, 5, 10\}$ điểm cơ bản để xem kết quả nhạy thế nào với chi phí.
+
+\subsection{Dự báo trực tuyến}
+
+Khi chạy theo luồng, job Flink tính lại đúng 11 đặc trưng trên mỗi đồng tiền mỗi 15 phút thời gian dữ liệu, từ tin tức đã có và các nến đã đóng. Các giá trị $\mu_j$, $\sigma_j$, $\beta_0$, $\beta_j$ và ngưỡng $c + m$ của mô hình M3 được xuất ra tệp sau khi huấn luyện và được nạp vào job, nên dự báo trực tuyến dùng đúng Công thức~\eqref{eq:ridge-pred}:
+\begin{equation}
+    \hat y_{s,t} = \beta_0 + \sum_{j=1}^{11} \beta_j \, \frac{x_{s,t,j} - \mu_j}{\sigma_j}.
+\end{equation}
+Mỗi quyết định được ghi kèm trạng thái. Quyết định có trạng thái \emph{đang khởi động} khi chưa đủ 24 giờ lịch sử, và \emph{mô hình chưa có} khi thời điểm quyết định còn nằm trong giai đoạn dùng để huấn luyện hay kiểm định, tức trước 09/06. Chỉ quyết định có trạng thái \emph{đã dự báo} mới là dự báo trên dữ liệu mô hình chưa thấy. Sau 15 phút thời gian dữ liệu, lợi suất thực tế được ghi bên cạnh quyết định để có thể so sánh liên tục.
+
 \section{Tính tái lập}
 \label{sec:provenance}
 

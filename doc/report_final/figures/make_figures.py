@@ -7,6 +7,7 @@ Writes PNGs into doc/report_final/images/.
 import csv
 import gzip
 import json
+import numpy as np
 import statistics as st
 import sys
 from pathlib import Path
@@ -294,5 +295,85 @@ ax.yaxis.set_major_formatter(FuncFormatter(lambda x, _: vn(x, 1)))
 ax.legend(loc='lower left', fontsize=8, ncol=2)
 ax.set_xlim(0, 24); ax.set_xticks(range(0, 25, 3))
 fig.align_ylabels(axes); fig.tight_layout(); fig.savefig(OUT / 'fig_quant_day.png'); plt.close(fig)
+
+# Forecasting model ------------------------------------------------------------------------------------------------
+# (a) What a decision at time t may use: feature windows end at t; the target and the simulated trade come after t.
+def tpos(m):
+    """Minutes relative to t -> x position; the stretch before t-60 is compressed."""
+    if m <= -60:
+        return -2 - (-60 - m) / 1380 * 1.2
+    return m / 30 if m <= 0 else m / 15 * 1.7
+
+
+rows_tl = [
+    ('news_1440', -1440, 0, C[1]),
+    ('news_60, tone_60, direct_60, indirect_60', -60, 0, C[1]),
+    ('news_15', -15, 0, C[1]),
+    ('return_60, volatility_60, volume_60, trade_count_60', -60, 0, C[0]),
+    ('return_15', -15, 0, C[0]),
+    ('mục tiêu $y=\\ln(P_{t+15}/P_t)$', 0, 15, C[2]),
+    ('lệnh giả định: mua $t{+}1$, bán $t{+}16$', 1, 16, C[3]),
+]
+fig, ax = plt.subplots(figsize=(8.6, 3.3))
+for i, (label, a0, a1, col) in enumerate(rows_tl):
+    ax.barh(i, tpos(a1) - tpos(a0), left=tpos(a0), height=0.56, color=col, linewidth=0)
+ax.set_yticks(range(len(rows_tl)), [r[0] for r in rows_tl], fontsize=8.5)
+ax.invert_yaxis()
+ticks = [-1440, -60, -15, 0, 1, 15, 16]
+ax.set_xticks([tpos(m) for m in ticks], ['$t-24$ giờ', '$t-60$', '$t-15$', '$t$\nquyết định', '', '$t+15$', ''])
+ax.axvline(0, color=INK, lw=1.2)
+ax.grid(axis='y', visible=False)
+ax.axvspan(tpos(-60) - 0.12, tpos(-60) - 0.05, color='white', zorder=3)  # break in the compressed axis
+ax.text(tpos(-60) - 0.08, len(rows_tl) - 0.35, '//', ha='center', va='center', fontsize=9, color=INK2)
+ax.text(1.0, -0.24, 'Tin GDELT trong tệp có nhãn $\\tau$ được dùng từ $\\tau+15$ phút; chỉ dùng nến giá đã đóng.',
+        transform=ax.transAxes, ha='right', va='top', fontsize=8, color=INK2)
+from matplotlib.patches import Patch
+ax.legend(handles=[Patch(color=C[1], label='đặc trưng tin tức'), Patch(color=C[0], label='đặc trưng thị trường'),
+                   Patch(color=C[2], label='đại lượng cần dự báo'), Patch(color=C[3], label='mô phỏng giao dịch')],
+          loc='lower left', bbox_to_anchor=(0, 1.0), ncol=4, fontsize=8)
+ax.set_xlim(tpos(-1440) - 0.05, tpos(16) + 0.1)
+fig.tight_layout(); fig.savefig(OUT / 'fig_model_timeline.png'); plt.close(fig)
+
+# (b) Standardized coefficients of M3 for the 15-minute return
+models = json.loads((ROOT / 'artifacts' / 'research' / 'models.json').read_text())['models']
+m3 = next(e for e in models if e['model'] == 'M3' and e['horizon'] == 15 and e['target'] == 'target_return')
+coef = [100 * c for c in m3['coef']]
+fig, ax = plt.subplots(figsize=(7.2, 3.4))
+yy = range(len(coef))
+cols = [C[1] if f in ('news_15', 'news_60', 'news_1440', 'tone_60', 'direct_60', 'indirect_60') else C[0] for f in m3['features']]
+ax.barh(yy, coef, color=cols, height=0.62, **BAR)
+ax.set_yticks(list(yy), m3['features'], fontsize=8.5); ax.invert_yaxis(); ax.grid(axis='y', visible=False)
+ax.axvline(0, color=INK2, lw=0.8)
+for i, v in zip(yy, coef):
+    ax.text(v + (0.0012 if v >= 0 else -0.0012), i, vn(v, 4), va='center', ha='left' if v >= 0 else 'right', fontsize=8, color=INK)
+lim = max(abs(v) for v in coef) * 1.45
+ax.set_xlim(-lim, lim)
+ax.xaxis.set_major_formatter(FuncFormatter(lambda x, _: vn(x, 2)))
+ax.set_xlabel('thay đổi của lợi suất dự báo (%) khi đặc trưng tăng một độ lệch chuẩn')
+ax.set_title(f"Hệ số của mô hình M3, khoảng dự báo 15 phút ($\\alpha$ = {vn(m3['alpha'])}, $\\beta_0$ = {vn(100 * m3['intercept'], 4)}%)")
+ax.legend(handles=[Patch(color=C[1], label='tin tức'), Patch(color=C[0], label='thị trường')], loc='lower right', fontsize=8)
+fig.tight_layout(); fig.savefig(OUT / 'fig_model_coef.png'); plt.close(fig)
+
+# (c) Held-out forecasts vs realized 15-minute returns: the forecasts never reach the cost threshold
+preds = json.load(open(ROOT / 'artifacts' / 'research' / 'predictions.json'))
+thr = 0.24
+fig, axes = plt.subplots(1, 3, figsize=(8.6, 3.2), sharey=True)
+for ax, sym, name in zip(axes, ('BTCUSDT', 'ETHUSDT', 'SOLUSDT'), ('BTC', 'ETH', 'SOL')):
+    r = [x for x in preds if x['model'] == 'M3' and x['symbol'] == sym]
+    px = [100 * x['prediction'] for x in r]; ry = [100 * x['return'] for x in r]
+    ax.axvspan(thr, 0.5, color='#e6f6f1', zorder=0)
+    ax.axhspan(-thr, thr, color='#f2f2f2', zorder=0)
+    ax.axvline(thr, color=C[2], lw=1, ls='--')
+    ax.scatter(px, ry, s=9, color=C[0], alpha=0.6, linewidth=0)
+    corr = float(np.corrcoef(px, ry)[0, 1])
+    ax.set_title(name)
+    ax.text(0.04, 0.97, f'r = {vn(corr, 2)}\n0 lệnh mua', transform=ax.transAxes, ha='left', va='top', fontsize=8, color=INK)
+    ax.set_xlim(-0.3, 0.4); ax.set_ylim(-1.6, 1.6)
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda x, _: vn(x, 1)))
+    ax.set_xlabel('lợi suất dự báo (%)')
+axes[0].set_ylabel('lợi suất thực tế 15 phút tới (%)')
+axes[0].yaxis.set_major_formatter(FuncFormatter(lambda x, _: vn(x, 1)))
+axes[2].text(thr + 0.01, 1.5, 'vùng mua', fontsize=8, color=C[2], va='top')
+fig.tight_layout(); fig.savefig(OUT / 'fig_model_scatter.png'); plt.close(fig)
 
 print('figures ->', OUT)

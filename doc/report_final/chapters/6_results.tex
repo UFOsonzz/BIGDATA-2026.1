@@ -390,12 +390,7 @@ Hàm này cũng trả lời được với cửa sổ 15 phút và 24 giờ.
 \section{Dự báo biến động giá từ tin tức}
 \label{sec:res-research}
 
-Phần này kiểm tra xem các đặc trưng tin tức, gồm số bài, mức bùng nổ, sắc thái và mức độ liên quan tới từng đồng tiền, có giúp dự báo lợi suất logarit trong 15 và 60 phút tới của BTC, ETH và SOL hay không.
-\begin{itemize}[leftmargin=*]
-    \item \textbf{Mô hình}: hồi quy Ridge~\cite{hoerl1970ridge} với bốn biến thể: M0 luôn dự báo 0, M1 chỉ dùng đặc trưng thị trường, M2 chỉ dùng đặc trưng tin tức, M3 dùng cả hai.
-    \item \textbf{Chia dữ liệu} theo ngày: huấn luyện từ 01/06 đến 06/06, chọn tham số trên 07--08/06, đánh giá trên 09--11/06. Các mẫu nằm sát ranh giới giữa hai tập, trong phạm vi bằng khoảng dự báo, bị loại bỏ để thông tin của tập sau không lọt vào tập trước~\cite{lopezdeprado2018}.
-    \item \textbf{Tránh dùng thông tin tương lai}: bộ chuẩn hoá chỉ học trên tập huấn luyện; hệ số phạt được chọn trên tập kiểm định. Đặc trưng chỉ dùng tin tức đã có sẵn và nến giá đã đóng.
-\end{itemize}
+Phần này kiểm tra xem các đặc trưng tin tức, gồm số bài, sắc thái và mức độ liên quan tới từng đồng tiền, có giúp dự báo lợi suất logarit trong 15 và 60 phút tới của BTC, ETH và SOL hay không. Mô hình, đặc trưng, cách chia dữ liệu và luật giao dịch được mô tả ở Mục~\ref{sec:model}. Bảng~\ref{tab:research} so sánh bốn biến thể M0--M3 trên tập đánh giá 09--11/06.
 
 \begin{table}[H]
 \centering
@@ -413,9 +408,50 @@ Phần này kiểm tra xem các đặc trưng tin tức, gồm số bài, mức 
 \end{tabular}
 \end{table}
 
-Kết quả là âm tính. M0 có sai số thấp nhất ở năm trên sáu trường hợp; trường hợp còn lại là SOL với khoảng 15 phút, M1 thấp hơn M0 chưa tới 0,2\%. Tỷ lệ dự báo đúng chiều dao động quanh 50\%, và hệ số tương quan hạng Spearman giữa dự báo và lợi suất thực nằm trong khoảng $-0{,}16$ đến $0{,}06$. Không dự báo nào vượt được chi phí giao dịch giả định 0,1\% mỗi chiều, nên mô phỏng giao dịch không mở vị thế nào. Với 11 ngày dữ liệu và tin tức cập nhật 15 phút một lần, kết quả này không bất ngờ: tin tức trong bộ dữ liệu không cho thấy khả năng dự báo biến động giá ngắn hạn. Phần này vẫn có giá trị về mặt hệ thống: đặc trưng tính trực tuyến trong Flink khớp hoàn toàn với cách tính bằng SQL, cho thấy đường xử lý đặc trưng không dùng nhầm thông tin tương lai và cho kết quả tất định.
+\paragraph{Sai số và tỉ lệ đúng chiều.} Kết quả là âm tính. M0 có sai số thấp nhất ở năm trên sáu trường hợp; trường hợp còn lại là SOL với khoảng 15 phút, M1 thấp hơn M0 chưa tới 0,2\%. Tỷ lệ dự báo đúng chiều dao động quanh 50\%, và hệ số tương quan hạng Spearman giữa dự báo và lợi suất thực nằm trong khoảng $-0{,}16$ đến $0{,}06$. Thêm đặc trưng tin tức vào đặc trưng thị trường (M3 so với M1) không làm giảm sai số và không làm tăng tỉ lệ đúng chiều ở đồng tiền nào.
 
-\paragraph{Ví dụ phân tích trực tuyến.} Trong lượt chạy trên toàn bộ dữ liệu, cứ mỗi 15 phút thời gian dữ liệu, hệ thống ra một quyết định cho mỗi đồng tiền: lấy các đặc trưng thị trường và tin tức tính tới thời điểm đó, áp mô hình M3 đã huấn luyện để dự báo lợi suất 15 phút tới, rồi so dự báo với ngưỡng mở vị thế 0,24\%, là chi phí giao dịch hai chiều cộng một khoảng dự phòng chọn trên tập kiểm định. Sau 15 phút, lợi suất thực tế được ghi lại bên cạnh quyết định. Hình~\ref{fig:quant-day} là toàn bộ các quyết định cho BTC trong ngày 10/06/2025, thuộc tập đánh giá, và Bảng~\ref{tab:quant-day} là một số quyết định quanh lúc tin tức về Bitcoin dày nhất.
+\paragraph{Mô hình học được gì.} Hình~\ref{fig:model-coef} là các hệ số của M3 với khoảng dự báo 15 phút. Vì đặc trưng đã được chuẩn hoá, mỗi hệ số cho biết lợi suất dự báo thay đổi bao nhiêu khi đặc trưng tăng một độ lệch chuẩn. Hai hệ số lớn nhất thuộc nhóm thị trường:
+\begin{itemize}[leftmargin=*]
+    \item \texttt{return\_15} có hệ số dương: giá vừa tăng trong 15 phút qua thì mô hình dự báo tăng nhẹ tiếp, một dạng quán tính ngắn hạn.
+    \item \texttt{volatility\_60} có hệ số âm: thị trường càng biến động thì lợi suất dự báo càng thấp.
+\end{itemize}
+Trong nhóm tin tức, \texttt{direct\_60} có hệ số dương, tức nhiều bài nhắc trực tiếp tới đồng tiền đi kèm dự báo tăng, còn \texttt{news\_60} có hệ số âm. Tuy vậy, mọi hệ số đều rất nhỏ: hệ số lớn nhất chỉ khoảng $0{,}026\%$ cho mỗi độ lệch chuẩn. Trên tập kiểm định, cả M1, M2 và M3 đều chọn $\alpha = 100$, mức phạt mạnh nhất trong các giá trị thử. Điều này có nghĩa là trên dữ liệu chưa thấy, kéo hệ số về gần 0 cho sai số thấp hơn là tin vào các quan hệ học được trên tập huấn luyện.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{fig_model_coef.png}
+    \caption{Hệ số chuẩn hoá của mô hình M3 với khoảng dự báo 15 phút. Mỗi cột là mức thay đổi của lợi suất dự báo khi đặc trưng tăng một độ lệch chuẩn, các đặc trưng khác giữ nguyên.}
+    \label{fig:model-coef}
+\end{figure}
+
+\paragraph{Vì sao không có lệnh nào.} Theo Công thức~\eqref{eq:rule}, mô hình chỉ mua khi lợi suất dự báo vượt $c + m = 0{,}24\%$; khoảng dự phòng chọn trên tập kiểm định là $m = 0$. Bảng~\ref{tab:research-spread} và Hình~\ref{fig:model-scatter} cho thấy dự báo dao động hẹp hơn lợi suất thực khoảng mười lần: độ lệch chuẩn của dự báo chỉ từ $0{,}018\%$ đến $0{,}036\%$, trong khi của lợi suất thực từ $0{,}17\%$ đến $0{,}41\%$. Dự báo lớn nhất là $0{,}174\%$ với SOL, chưa lần nào chạm ngưỡng, nên mô phỏng giao dịch không mở lệnh nào, với mọi mức trượt giá. Thị trường không thiếu biến động: lợi suất thực vượt $0{,}24\%$ ở 33 đến 126 trên 288 quyết định mỗi đồng tiền. Mô hình chỉ không phân biệt được trước những lúc đó. Hệ số tương quan giữa dự báo và thực tế chỉ từ $-0{,}07$ đến $0{,}05$, và các điểm trên Hình~\ref{fig:model-scatter} không có xu hướng nào.
+
+\begin{table}[H]
+\centering
+\caption{Dự báo của M3 so với lợi suất thực 15 phút trên tập đánh giá 09--11/06 (đơn vị \%).}
+\label{tab:research-spread}
+\footnotesize
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+& & \multicolumn{3}{c}{\textbf{Dự báo}} & \multicolumn{2}{c}{\textbf{Thực tế}} & \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-7}
+\textbf{Đồng tiền} & \shortstack[r]{\textbf{Số}\\\textbf{quyết định}} & \shortstack[r]{\textbf{Độ lệch}\\\textbf{chuẩn}} & \textbf{Nhỏ nhất} & \textbf{Lớn nhất} & \shortstack[r]{\textbf{Độ lệch}\\\textbf{chuẩn}} & \shortstack[r]{\textbf{Số lần}\\\textbf{$|y| > 0{,}24$}} & \shortstack[r]{\textbf{Số lệnh}\\\textbf{mua}} \\
+\midrule
+\tbl{research_spread}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{fig_model_scatter.png}
+    \caption{Lợi suất dự báo của M3 (trục ngang) và lợi suất thực 15 phút tới (trục dọc) cho mỗi quyết định trên tập đánh giá. Vùng xanh bên phải đường nét đứt là vùng dự báo đủ lớn để mua; dải xám là khoảng lợi suất không đủ bù chi phí $0{,}24\%$.}
+    \label{fig:model-scatter}
+\end{figure}
+
+Với 11 ngày dữ liệu và tin tức cập nhật 15 phút một lần, kết quả này không bất ngờ: tin tức trong bộ dữ liệu không cho thấy khả năng dự báo biến động giá ngắn hạn. Phần này vẫn có giá trị về mặt hệ thống: đặc trưng tính trực tuyến trong Flink khớp hoàn toàn với cách tính bằng SQL, cho thấy đường xử lý đặc trưng không dùng nhầm thông tin tương lai và cho kết quả tất định.
+
+\paragraph{Ví dụ phân tích trực tuyến.} Trong lượt chạy trên toàn bộ dữ liệu, cứ mỗi 15 phút thời gian dữ liệu, hệ thống ra một quyết định cho mỗi đồng tiền: lấy các đặc trưng thị trường và tin tức tính tới thời điểm đó, áp mô hình M3 đã huấn luyện theo Công thức~\eqref{eq:ridge-pred} để dự báo lợi suất 15 phút tới, rồi so dự báo với ngưỡng mở vị thế 0,24\% theo Công thức~\eqref{eq:rule}. Sau 15 phút, lợi suất thực tế được ghi lại bên cạnh quyết định. Hình~\ref{fig:quant-day} là toàn bộ các quyết định cho BTC trong ngày 10/06/2025, thuộc tập đánh giá, và Bảng~\ref{tab:quant-day} là một số quyết định quanh lúc tin tức về Bitcoin dày nhất.
 
 \begin{figure}[H]
     \centering
