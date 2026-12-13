@@ -39,6 +39,27 @@ Tập dữ liệu gồm 11 ngày liên tục theo giờ UTC, từ 01/06/2025 đ�
     \item \textbf{Chịu lỗi.} Trong cả 10 lượt gây sự cố, kết quả cuối cùng đều khớp bộ đối chứng. Thời gian phục hồi (trung vị) là 1,4 giây khi mất một broker Kafka, 20--26 giây khi mất một TaskManager của Flink, 99 giây khi consumer ghi vào ClickHouse bị dừng và 301 giây khi pod ClickHouse bị xoá.
 \end{itemize}
 
+\section{Phân công công việc}
+
+\begin{table}[H]
+\centering
+\caption{Phân công công việc và đóng góp đề xuất của các thành viên.}
+\label{tab:team}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{2.7cm}L>{\centering\arraybackslash}p{1.8cm}@{}}
+\toprule
+\textbf{Thành viên} & \textbf{Vai trò} & \textbf{Nội dung công việc} & \textbf{Đóng góp đề xuất} \\
+\midrule
+Trần Lê Ngọc Tâm -- 202416346 & Implementation -- V1 & Thiết kế kiến trúc, xây dựng phiên bản cơ sở, xử lý dữ liệu và mô hình dự đoán & 34\% \\
+\addlinespace
+Bùi Công Hào -- 202400042 & Implementation -- V2 & Phát triển phiên bản hoàn thiện, triển khai phân tán trên GKE, tối ưu hệ thống & 33\% \\
+\addlinespace
+Bùi Tuấn Đạt -- 202400096 & Testing \& Evaluation & Xây dựng kịch bản kiểm thử, benchmark, đánh giá hiệu năng và chất lượng dự đoán & 33\% \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
 \section{Cấu trúc báo cáo}
 
 Chương~\ref{chap:data} trình bày dữ liệu, quy trình thu thập và kiểm tra chất lượng. Chương~\ref{chap:arch} trình bày kiến trúc và lý do chọn từng công nghệ. Chương~\ref{chap:stream} trình bày cách xử lý thời gian, thuật toán cửa sổ, các phép phân tích và cách ghi kết quả. Chương~\ref{chap:method} mô tả phương pháp thí nghiệm và cách đo. Chương~\ref{chap:results} trình bày kết quả. Chương~\ref{chap:discussion} đánh giá, nêu hạn chế, hướng phát triển và kết luận.
