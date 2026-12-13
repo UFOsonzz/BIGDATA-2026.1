@@ -63,6 +63,8 @@ python doc/report_final/figures/make_shots.py benchmark-results
 
 \paragraph{Demo.} Hệ thống có thể chạy trên một cụm Kubernetes cục bộ để trình diễn: hai ngày dữ liệu thật được phát lại nhanh gấp 180 lần thời gian thực, Flink xử lý trong lúc dữ liệu đang đến, và dashboard tin tức toàn cầu cập nhật bảng chủ đề nổi lên mỗi 10 giây. Sau khi phát xong, kết quả của lượt demo cũng được so khớp từng khoá với bộ đối chứng. Các bước chạy demo được mô tả trong tệp \code{docs/DEMO.md}.
 
+Báo cáo của đồ án được lưu tại kho GitHub: \url{https://github.com/UFOsonzz/BIGDATA-2026.1}.
+
 \section{Kết luận}
 
 Nhóm đã xây dựng FinStream, một hệ thống xử lý luồng phân tán chạy trên Kubernetes, kết hợp tin tức GDELT với dữ liệu giao dịch Binance. Hệ thống xử lý 89,2 triệu bản ghi, tương đương 24,6~GB, qua Kafka, Flink, ClickHouse và Iceberg, và từng khoá trong 123 triệu khoá kết quả đều khớp với một bộ đối chứng độc lập. Bộ 34 thí nghiệm tự động cho thấy: thông lượng tăng vượt mức tuyến tính khi tăng số worker, và 4 worker xử lý toàn bộ dữ liệu trong 50 phút; ở một nửa công suất, 99\% bản ghi được xử lý trong 4 giây; cửa sổ 24 giờ làm thông lượng giảm 21\% và state tăng 1,7 lần; việc ghi vào các kho không làm chậm Flink; và sau cả năm kiểu sự cố, kết quả cuối cùng vẫn không thiếu và không trùng.
