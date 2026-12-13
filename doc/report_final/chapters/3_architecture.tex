@@ -69,7 +69,7 @@ Bảng~\ref{tab:tech} trình bày vai trò của từng thành phần và lý do
 \toprule
 \textbf{Thành phần} & \textbf{Vai trò} & \textbf{Lý do chọn} \\
 \midrule
-Kafka, 3 broker & Lưu bền vững dữ liệu nguồn và kết quả của Flink. Mỗi topic có 16 partition, mỗi partition có 3 bản sao. & Dữ liệu được đánh số theo offset, nên khi phục hồi, Flink đọc lại đúng từ vị trí đã lưu trong checkpoint~\cite{kreps2011kafka}. Mỗi lần ghi phải được ít nhất 2 bản sao xác nhận, nên mất một broker không làm mất dữ liệu. \\
+Kafka, 3 broker & Lưu bền vững dữ liệu nguồn và kết quả của Flink. Mỗi topic có 16 partition, mỗi partition có 3 bản sao. & Dữ liệu được đánh số theo offset, nên khi phục hồi, Flink đọc lại đúng từ vị trí đã lưu trong checkpoint. Mỗi lần ghi phải được ít nhất 2 bản sao xác nhận, nên mất một broker không làm mất dữ liệu. \\
 \addlinespace
 Flink 1.20 & Xử lý luồng có trạng thái theo thời gian sự kiện: khử trùng lặp, cửa sổ trượt, nến giá. & Checkpoint phân tán nhất quán cho phép phục hồi state chính xác~\cite{carbone2015snapshots}. Watermark được sinh riêng cho từng partition. Mỗi bản ghi được xử lý ngay khi đến, nên độ trễ thấp hơn cách xử lý theo lô nhỏ. \\
 \addlinespace
@@ -81,7 +81,7 @@ Iceberg & Lưu lịch sử: Silver, Gold và kết quả xử lý luồng. & M�
 \addlinespace
 ClickHouse 25.3 & Phục vụ truy vấn nhanh cho API và dashboard. & Bảng ReplacingMergeTree tự gộp các dòng trùng khoá và giữ phiên bản mới nhất~\cite{clickhouse}. Truy vấn tổng hợp trên 123 triệu dòng mất vài giây. \\
 \addlinespace
-DuckDB & Chuẩn hoá lớp Silver và làm bộ đối chứng. & Chạy nhúng trong Python~\cite{raasveldt2019duckdb} và đủ nhanh để tính lại mọi cửa sổ trên toàn bộ dữ liệu bằng SQL. Không dùng chung mã với Flink, nên kiểm chứng được độc lập. \\
+DuckDB & Chuẩn hoá lớp Silver và làm bộ đối chứng. & Chạy nhúng trong Python và đủ nhanh để tính lại mọi cửa sổ trên toàn bộ dữ liệu bằng SQL. Không dùng chung mã với Flink, nên kiểm chứng được độc lập. \\
 \addlinespace
 Prometheus, Grafana, FastAPI & Giám sát hệ thống và phục vụ kết quả. & Grafana đọc trực tiếp từ ClickHouse và Prometheus. FastAPI cung cấp hàm truy vấn các chủ đề đang nổi lên. \\
 \addlinespace
